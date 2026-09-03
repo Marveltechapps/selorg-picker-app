@@ -9,6 +9,14 @@ export const notificationApi = {
   },
   markAllRead() {
     if (config.USE_MOCKS) return mockResponse({ ok: true });
-    return request('/notifications/read-all', { method: 'POST' });
+    return request('/notifications/read-all', { method: 'PUT' });
+  },
+  markRead(notificationId: string) {
+    if (config.USE_MOCKS) return mockResponse({ ok: true });
+    return request(`/notifications/${notificationId}/read`, { method: 'PUT' });
+  },
+  registerPushToken(payload: { token: string; platform: 'ios' | 'android' }) {
+    if (config.USE_MOCKS) return mockResponse({ ok: true });
+    return request('/push-token', { method: 'POST', body: payload });
   },
 };

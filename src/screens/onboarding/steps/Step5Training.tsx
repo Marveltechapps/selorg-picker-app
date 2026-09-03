@@ -4,13 +4,18 @@ import { colors, weight } from '../../../theme';
 import { Icon } from '../../../components/icons/Icon';
 import { useOnboarding } from '../../../hooks/useOnboarding';
 import { useUI } from '../../../hooks/useUI';
+import { useApiResource } from '../../../hooks/useApiResource';
+import { onboardingApi } from '../../../services/api/onboardingApi';
 import { mockOnboardingTraining } from '../../../mock/onboarding';
 import { pct } from '../../../utils/formatters';
 
 export const Step5Training: React.FC = () => {
   const ob = useOnboarding();
   const { openVideo } = useUI();
+  const { data } = useApiResource(() => onboardingApi.getTraining());
+  const modules = data ?? mockOnboardingTraining;
   const doneCount = ob.trainDone.filter(Boolean).length;
+  const total = modules.length;
 
   return (
     <View>
@@ -21,12 +26,12 @@ export const Step5Training: React.FC = () => {
         <View>
           <Text style={[styles.bannerTitle, weight(800)]}>Complete all modules</Text>
           <Text style={styles.bannerSub}>
-            {doneCount} of 4 done · {pct(doneCount, 4)}
+            {doneCount} of {total} done · {pct(doneCount, total)}
           </Text>
         </View>
       </View>
 
-      {mockOnboardingTraining.map((m, i) => {
+      {modules.map((m, i) => {
         const done = ob.trainDone[i];
         return (
           <View key={m.name} style={[styles.row, { borderColor: done ? colors.primaryTintBorder : colors.border }]}>

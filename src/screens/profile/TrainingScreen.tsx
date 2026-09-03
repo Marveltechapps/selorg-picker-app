@@ -7,31 +7,36 @@ import { Icon } from '../../components/icons/Icon';
 import { colors, weight } from '../../theme';
 import { useStore } from '../../store/AppStore';
 import { useUI } from '../../hooks/useUI';
+import { useApiResource } from '../../hooks/useApiResource';
+import { trainingApi } from '../../services/api/trainingApi';
 import { mockProfileTraining } from '../../mock/training';
 import { pct } from '../../utils/formatters';
 
 export const TrainingScreen: React.FC = () => {
   const { state } = useStore();
   const { openVideo } = useUI();
+  const { data } = useApiResource(() => trainingApi.listVideos());
+  const modules = data ?? mockProfileTraining;
   const done = state.support.profTrainDone;
   const count = done.filter(Boolean).length;
-  const allDone = count === 4;
+  const total = modules.length;
+  const allDone = count >= total && total > 0;
 
   return (
     <Screen scroll edges={['top']}>
       <AppHeader title="Training" />
       <View style={styles.body}>
         <View style={styles.banner}>
-          <ProgressRing size={66} stroke={7} pct={(count / 4) * 100} track="#CDE7D5" label={pct(count, 4)} labelColor={colors.primaryDeep} labelSize={14} />
+          <ProgressRing size={66} stroke={7} pct={(count / Math.max(total, 1)) * 100} track="#CDE7D5" label={pct(count, total)} labelColor={colors.primaryDeep} labelSize={14} />
           <View style={styles.flex1}>
             <Text style={[styles.bannerTitle, weight(800)]}>{allDone ? 'All modules complete' : 'Complete your training'}</Text>
             <Text style={styles.bannerSub}>
-              {allDone ? '4 of 4 · certified picker' : `${count} of 4 watched · tap a lesson to play`}
+              {allDone ? `${total} of ${total} · certified picker` : `${count} of ${total} watched · tap a lesson to play`}
             </Text>
           </View>
         </View>
 
-        {mockProfileTraining.map((m, i) => {
+        {modules.map((m, i) => {
           const isDone = done[i];
           return (
             <Pressable key={m.name} style={styles.row} onPress={() => openVideo('profile', i, m.name)}>

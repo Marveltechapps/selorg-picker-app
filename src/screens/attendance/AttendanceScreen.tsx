@@ -9,6 +9,8 @@ import { Icon } from '../../components/icons/Icon';
 import { colors, weight, mono } from '../../theme';
 import { useAttendance } from '../../hooks/useAttendance';
 import { useUI } from '../../hooks/useUI';
+import { useApiResource } from '../../hooks/useApiResource';
+import { attendanceApi } from '../../services/api/attendanceApi';
 import { mockAttendance } from '../../mock/attendance';
 import type { AttendanceTab, IconName } from '../../types';
 
@@ -29,7 +31,8 @@ const MonthPager: React.FC<{ month: string }> = ({ month }) => (
 export const AttendanceScreen: React.FC = () => {
   const att = useAttendance();
   const { dataState } = useUI();
-  const a = mockAttendance;
+  const { data } = useApiResource(() => attendanceApi.getSummary());
+  const a = data ?? mockAttendance;
   const hours = att.liveHours ?? a.present.hoursToday;
 
   return (

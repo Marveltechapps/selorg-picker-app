@@ -8,4 +8,6 @@ export { notificationApi } from './notificationApi';
 export { performanceApi } from './performanceApi';
 export { trainingApi } from './trainingApi';
 export { supportApi } from './supportApi';
+export { bankApi } from './bankApi';
+export { documentApi } from './documentApi';
 export { ApiError, request } from './client';

@@ -6,12 +6,15 @@ import { Skeleton } from '../../components/feedback/Skeleton';
 import { IconChip } from '../../components/cards/IconChip';
 import { colors, weight, mono } from '../../theme';
 import { useUI } from '../../hooks/useUI';
+import { useApiResource } from '../../hooks/useApiResource';
+import { performanceApi } from '../../services/api/performanceApi';
 import { mockPerformance } from '../../mock/performance';
 
 export const PerformanceScreen: React.FC = () => {
   const { dataState } = useUI();
   const loading = dataState === 'loading';
-  const p = mockPerformance;
+  const { data } = useApiResource(() => performanceApi.getSummary());
+  const p = data ?? mockPerformance;
 
   return (
     <Screen scroll contentStyle={styles.content}>

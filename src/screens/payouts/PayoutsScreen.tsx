@@ -9,13 +9,18 @@ import { Icon } from '../../components/icons/Icon';
 import { colors, weight, mono } from '../../theme';
 import { useWallet } from '../../hooks/useWallet';
 import { useUI } from '../../hooks/useUI';
+import { useApiResource } from '../../hooks/useApiResource';
+import { walletApi } from '../../services/api/walletApi';
 import { mockPayouts, mockWalletSummary } from '../../mock/payouts';
 
 export const PayoutsScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const wallet = useWallet();
   const { dataState } = useUI();
-  const w = mockWalletSummary;
+  const { data: walletData } = useApiResource(() => walletApi.getBalance());
+  const { data: txnsData } = useApiResource(() => walletApi.getTransactions());
+  const w = walletData ?? mockWalletSummary;
+  const payouts = txnsData ?? mockPayouts;
   const empty = dataState === 'empty';
 
   return (
@@ -61,7 +66,7 @@ export const PayoutsScreen: React.FC = () => {
         {empty ? (
           <EmptyState icon="file" title="No transaction history yet" subtitle="Your monthly payouts will appear here" compact />
         ) : (
-          mockPayouts.map(p => (
+          payouts.map(p => (
             <View key={p.month} style={styles.txnRow}>
               <View>
                 <Text style={[styles.txnMonth, weight(800)]}>{p.month}</Text>

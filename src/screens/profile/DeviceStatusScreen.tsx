@@ -9,10 +9,16 @@ import { PrimaryButton } from '../../components/buttons/PrimaryButton';
 import { OutlineButton } from '../../components/buttons/OutlineButton';
 import { colors, weight } from '../../theme';
 import { useUI } from '../../hooks/useUI';
+import { useApiResource } from '../../hooks/useApiResource';
+import { profileApi } from '../../services/api/profileApi';
 import { mockDevice, mockDeviceRows } from '../../mock/device';
 
 export const DeviceStatusScreen: React.FC = () => {
   const { openDeviceSheet, toast } = useUI();
+  const { data: deviceData } = useApiResource(() => profileApi.getDevice());
+  const device = (deviceData as typeof mockDeviceRows)?.[0] ? deviceData : null;
+  const deviceInfo = mockDevice; // structural shape — replaced by API data fields below
+  const deviceRows = (deviceData as typeof mockDeviceRows) ?? mockDeviceRows;
 
   return (
     <Screen scroll edges={['top']}>
@@ -40,7 +46,7 @@ export const DeviceStatusScreen: React.FC = () => {
         </View>
 
         <View style={styles.card}>
-          {mockDeviceRows.map(r => (
+          {deviceRows.map(r => (
             <KeyValueRow key={r.k} label={r.k} value={r.v} />
           ))}
           <KeyValueRow label="Last synced" value={mockDevice.lastSynced} valueColor={colors.primary} last />

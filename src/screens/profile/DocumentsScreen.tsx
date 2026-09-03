@@ -7,15 +7,19 @@ import { StatusBadge } from '../../components/badges/StatusBadge';
 import { OutlineButton } from '../../components/buttons/OutlineButton';
 import { colors, weight } from '../../theme';
 import { useUI } from '../../hooks/useUI';
+import { useApiResource } from '../../hooks/useApiResource';
+import { profileApi } from '../../services/api/profileApi';
 import { mockDocuments } from '../../mock/documents';
 
 export const DocumentsScreen: React.FC = () => {
   const { toast } = useUI();
+  const { data } = useApiResource(() => profileApi.getDocuments());
+  const documents = data ?? mockDocuments;
   return (
     <Screen scroll edges={['top']}>
       <AppHeader title="Documents" />
       <View style={styles.body}>
-        {mockDocuments.map(d => (
+        {documents.map(d => (
           <Pressable
             key={d.id}
             style={styles.row}

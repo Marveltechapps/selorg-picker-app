@@ -56,6 +56,13 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     if (!res.ok) {
       throw new ApiError(res.status, parsed?.message || `HTTP ${res.status}`, parsed);
     }
+    // Unwrap the service envelope: { success, data, message }
+    if (parsed && typeof parsed === 'object' && 'success' in parsed) {
+      if (!parsed.success) {
+        throw new ApiError(res.status, parsed.message || 'Request failed', parsed);
+      }
+      return (parsed.data ?? parsed) as T;
+    }
     return parsed as T;
   } catch (err) {
     if (err instanceof ApiError) throw err;

@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { useStore } from '../store/AppStore';
 import { authApi } from '../services/api/authApi';
+import { storageService } from '../services/storage/storageService';
 import { isEmail, isPhone10, isOtp4 } from '../utils/validators';
 import { resetTo, navigate } from '../navigation/navigationRef';
 import type { LoginChannel } from '../types';
@@ -12,6 +13,8 @@ export function useAuth() {
   const contactOk = auth.channel === 'email' ? isEmail(auth.loginEmail) : isPhone10(auth.loginPhone);
   const canSend = contactOk && auth.agree;
   const canVerify = isOtp4(auth.otp);
+
+  const contact = auth.channel === 'email' ? auth.loginEmail : auth.loginPhone;
 
   const otpDest =
     auth.channel === 'email' ? auth.loginEmail || 'your email' : `+91 ${auth.loginPhone || ''}`;
@@ -44,27 +47,50 @@ export function useAuth() {
       dispatch({ type: 'ui/setToast', value: 'Enter the 4-digit OTP' });
       return;
     }
-    const res = await authApi.verifyOtp({ otp: auth.otp });
+    const res = await authApi.verifyOtp({
+      channel: auth.channel,
+      contact: auth.channel === 'email' ? auth.loginEmail : auth.loginPhone,
+      otp: auth.otp,
+    });
+    // Persist token to storage so authenticated requests work immediately
+    await storageService.set('token', res.token);
     dispatch({ type: 'auth/loginSuccess', token: res.token });
-    dispatch({ type: 'ob/setStep', step: 1 });
-    resetTo('Onboarding');
-  }, [auth.otp, dispatch]);
+
+    // Check onboarding state to decide navigation target
+    try {
+      const { state: obState } = await authApi.onboardingState();
+      if (obState === 'ACTIVE') {
+        resetTo('Main');
+      } else {
+        dispatch({ type: 'ob/setStep', step: 1 });
+        resetTo('Onboarding');
+      }
+    } catch {
+      dispatch({ type: 'ob/setStep', step: 1 });
+      resetTo('Onboarding');
+    }
+  }, [auth, dispatch]);
 
   const resendOtp = useCallback(async () => {
     if (auth.resendIn > 0) return;
-    await authApi.resendOtp();
+    await authApi.resendOtp({
+      channel: auth.channel,
+      contact: auth.channel === 'email' ? auth.loginEmail : auth.loginPhone,
+    });
     dispatch({ type: 'auth/startResend' });
     dispatch({ type: 'ui/setToast', value: 'OTP resent' });
-  }, [auth.resendIn, dispatch]);
+  }, [auth, dispatch]);
 
-  const logout = useCallback(() => {
+  const logout = useCallback(async () => {
     dispatch({ type: 'ui/setConfirmLogout', value: false });
+    await storageService.remove('token');
     dispatch({ type: 'auth/logout' });
     resetTo('Auth');
   }, [dispatch]);
 
   return {
     ...auth,
+    contact,
     contactOk,
     canSend,
     canVerify,

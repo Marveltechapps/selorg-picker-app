@@ -4,10 +4,13 @@ import { Screen } from '../../components/common/Screen';
 import { AppHeader } from '../../components/common/AppHeader';
 import { StatusBadge } from '../../components/badges/StatusBadge';
 import { colors, weight } from '../../theme';
+import { useApiResource } from '../../hooks/useApiResource';
+import { profileApi } from '../../services/api/profileApi';
 import { mockWorkHistory } from '../../mock/workHistory';
 
 export const WorkHistoryScreen: React.FC = () => {
-  const wh = mockWorkHistory;
+  const { data } = useApiResource(() => profileApi.getWorkHistory());
+  const wh = data ?? mockWorkHistory;
   return (
     <Screen scroll edges={['top']}>
       <AppHeader title="Work history" />
