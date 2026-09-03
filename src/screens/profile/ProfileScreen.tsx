@@ -1,0 +1,94 @@
+import React from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import { Screen } from '../../components/common/Screen';
+import { OfflineBanner } from '../../components/common/OfflineBanner';
+import { Avatar } from '../../components/common/Avatar';
+import { IconChip } from '../../components/cards/IconChip';
+import { Icon } from '../../components/icons/Icon';
+import { OutlineButton } from '../../components/buttons/OutlineButton';
+import { colors, weight } from '../../theme';
+import { useStore } from '../../store/AppStore';
+import { useUI } from '../../hooks/useUI';
+import { profileMenu } from '../../mock/profile';
+
+export const ProfileScreen: React.FC = () => {
+  const navigation = useNavigation<any>();
+  const { state } = useStore();
+  const { setConfirmLogout } = useUI();
+  const name = state.profile.edit.name;
+
+  return (
+    <Screen scroll contentStyle={styles.content}>
+      <OfflineBanner />
+      <View style={styles.pad}>
+        <Text style={[styles.title, weight(800)]}>Profile</Text>
+
+        <View style={styles.profileCard}>
+          <View style={styles.profileTop}>
+            <Avatar initials="RV" size={60} radius={18} bg="rgba(255,255,255,0.16)" fontSize={22} />
+            <View style={styles.flex1}>
+              <Text style={[styles.name, weight(800)]}>{name}</Text>
+              <Text style={styles.sub}>+91 98765 43210 · ID 4821</Text>
+            </View>
+            <Pressable style={styles.editBtn} onPress={() => navigation.navigate('EditProfile')}>
+              <Icon name="edit" size={15} color={colors.white} strokeWidth={1.8} />
+              <Text style={[styles.editLabel, weight(700)]}>Edit</Text>
+            </Pressable>
+          </View>
+          <View style={styles.statRow}>
+            <View style={styles.statChip}>
+              <Text style={styles.statLabel}>Account Status</Text>
+              <Text style={[styles.statValue, weight(800), { color: colors.mint }]}>Active</Text>
+            </View>
+            <View style={styles.statChip}>
+              <Text style={styles.statLabel}>Member Since</Text>
+              <Text style={[styles.statValue, weight(800)]}>Jan 2026</Text>
+            </View>
+          </View>
+        </View>
+
+        <View style={styles.menu}>
+          {profileMenu.map((m, i) => (
+            <Pressable
+              key={m.title}
+              style={[styles.menuRow, i < profileMenu.length - 1 && styles.menuDivider]}
+              onPress={() => navigation.navigate(m.target)}>
+              <IconChip name={m.icon as any} color={m.color} bg={m.bg} />
+              <View style={styles.flex1}>
+                <Text style={[styles.menuTitle, weight(700)]}>{m.title}</Text>
+                <Text style={styles.menuSub}>{m.sub}</Text>
+              </View>
+              <Icon name="chevronRight" size={18} color={colors.inkDisabled} strokeWidth={2} />
+            </Pressable>
+          ))}
+        </View>
+
+        <OutlineButton label="Logout" icon="logout" color={colors.danger} onPress={() => setConfirmLogout(true)} style={styles.logout} />
+      </View>
+    </Screen>
+  );
+};
+
+const styles = StyleSheet.create({
+  content: { paddingBottom: 24 },
+  pad: { padding: 16 },
+  flex1: { flex: 1 },
+  title: { fontSize: 22, marginBottom: 16 },
+  profileCard: { backgroundColor: colors.inkGreen, borderRadius: 20, padding: 20, marginBottom: 16 },
+  profileTop: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 16 },
+  name: { fontSize: 19, color: colors.white },
+  sub: { fontSize: 12.5, color: 'rgba(255,255,255,0.75)' },
+  editBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(255,255,255,0.16)', paddingHorizontal: 13, paddingVertical: 8, borderRadius: 10 },
+  editLabel: { color: colors.white, fontSize: 12.5 },
+  statRow: { flexDirection: 'row', gap: 12 },
+  statChip: { flex: 1, backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10 },
+  statLabel: { fontSize: 10.5, color: 'rgba(255,255,255,0.7)' },
+  statValue: { fontSize: 13, color: colors.white },
+  menu: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 18, overflow: 'hidden' },
+  menuRow: { flexDirection: 'row', alignItems: 'center', gap: 13, padding: 14 },
+  menuDivider: { borderBottomWidth: 1, borderBottomColor: colors.borderHair },
+  menuTitle: { fontSize: 14.5, color: colors.ink },
+  menuSub: { fontSize: 12, color: colors.inkMuted },
+  logout: { marginTop: 16, borderColor: colors.dangerBorder },
+});

@@ -1,0 +1,41 @@
+import React from 'react';
+import { StyleSheet, TextInput } from 'react-native';
+import { colors, fontFamily } from '../../theme';
+
+interface Props {
+  value: string;
+  onChangeText: (t: string) => void;
+  length?: number;
+  letterSpacing?: number;
+}
+
+/** Single wide monospace field with big tracking — mirrors the HTML OTP input. */
+export const OtpInput: React.FC<Props> = ({ value, onChangeText, length = 4, letterSpacing = 18 }) => (
+  <TextInput
+    value={value}
+    onChangeText={t => onChangeText(t.replace(/\D/g, '').slice(0, length))}
+    keyboardType="number-pad"
+    maxLength={length}
+    placeholder={'–'.repeat(length)}
+    placeholderTextColor={colors.inkMuted}
+    style={[styles.input, { letterSpacing }]}
+    accessibilityLabel="One-time passcode"
+  />
+);
+
+const styles = StyleSheet.create({
+  input: {
+    width: '100%',
+    height: 66,
+    borderWidth: 2,
+    borderColor: colors.primary,
+    backgroundColor: colors.surface,
+    borderRadius: 14,
+    textAlign: 'center',
+    fontSize: 30,
+    fontWeight: '800',
+    fontFamily: fontFamily.mono,
+    color: colors.ink,
+    paddingLeft: 18,
+  },
+});

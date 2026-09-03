@@ -1,0 +1,70 @@
+import type {
+  AttendanceTab, DataState, EditProfileForm, Language, LocationType,
+  SettingsState, ShiftStep, StatusGate,
+} from '../types';
+
+export type ProfileFormSection = 'edit' | 'personal' | 'bank';
+export type ObFormSection = 'obProfile' | 'obKyc' | 'obBank';
+
+export type Action =
+  // ---- auth ----
+  | { type: 'auth/setChannel'; channel: 'mobile' | 'whatsapp' | 'email' }
+  | { type: 'auth/setLoginPhone'; value: string }
+  | { type: 'auth/setLoginEmail'; value: string }
+  | { type: 'auth/toggleAgree' }
+  | { type: 'auth/setOtp'; value: string }
+  | { type: 'auth/startResend' }
+  | { type: 'auth/loginSuccess'; token: string }
+  | { type: 'auth/logout' }
+  // ---- profile forms ----
+  | { type: 'profile/setField'; section: ProfileFormSection; key: string; value: string }
+  | { type: 'profile/setAttempt'; section: ProfileFormSection | ObFormSection; value: boolean }
+  | { type: 'profile/replaceEdit'; value: EditProfileForm }
+  // ---- onboarding ----
+  | { type: 'ob/setStep'; step: number }
+  | { type: 'ob/setField'; section: ObFormSection; key: string; value: string }
+  | { type: 'ob/setLocType'; value: LocationType }
+  | { type: 'ob/setLocation'; value: string }
+  | { type: 'ob/setShift'; value: string }
+  | { type: 'ob/toggleTrain'; index: number }
+  | { type: 'ob/setFaceDone'; value: boolean }
+  | { type: 'ob/setGate'; value: StatusGate }
+  | { type: 'ob/setMgrOtp'; value: string }
+  | { type: 'ob/setMgrSent'; value: boolean }
+  | { type: 'ob/toggleDeviceAck' }
+  | { type: 'ob/setDeviceCollected'; value: boolean }
+  // ---- shift ----
+  | { type: 'shift/setStep'; step: ShiftStep }
+  | { type: 'shift/startWork' }
+  | { type: 'shift/checkout' }
+  | { type: 'shift/tick' }
+  // ---- attendance ----
+  | { type: 'attendance/setTab'; tab: AttendanceTab }
+  // ---- settings ----
+  | { type: 'settings/toggle'; key: keyof SettingsState }
+  | { type: 'settings/setLang'; value: Language }
+  // ---- wallet ----
+  | { type: 'wallet/openWithdraw' }
+  | { type: 'wallet/closeWithdraw' }
+  | { type: 'wallet/setAmount'; value: string }
+  // ---- support ----
+  | { type: 'support/setChatInput'; value: string }
+  | { type: 'support/pushMessage'; who: 'agent' | 'me'; text: string; time: string }
+  | { type: 'support/setTyping'; value: boolean }
+  | { type: 'support/markTrainingDone'; index: number }
+  // ---- ui ----
+  | { type: 'ui/setDataState'; value: DataState }
+  | { type: 'ui/setToast'; value: string | null }
+  | { type: 'ui/setConfirmLogout'; value: boolean }
+  | { type: 'ui/openDeviceSheet' }
+  | { type: 'ui/closeDeviceSheet' }
+  | { type: 'ui/setDeviceReason'; value: string }
+  | { type: 'ui/openCollectSheet' }
+  | { type: 'ui/closeCollectSheet' }
+  | { type: 'ui/setFaqOpen'; index: number }
+  | { type: 'ui/openVideo'; scope: 'ob' | 'profile'; index: number; title: string }
+  | { type: 'ui/toggleVideoPlay' }
+  | { type: 'ui/setVideoProgress'; value: number }
+  | { type: 'ui/closeVideo' }
+  // ---- hydration ----
+  | { type: 'hydrate'; partial: Partial<import('./state').AppState> };
