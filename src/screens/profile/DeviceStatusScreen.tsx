@@ -7,53 +7,102 @@ import { ProgressBar } from '../../components/common/ProgressBar';
 import { KeyValueRow } from '../../components/lists/KeyValueRow';
 import { PrimaryButton } from '../../components/buttons/PrimaryButton';
 import { OutlineButton } from '../../components/buttons/OutlineButton';
+import { Skeleton } from '../../components/feedback/Skeleton';
+import { ErrorState } from '../../components/feedback/ErrorState';
+import { EmptyState } from '../../components/feedback/EmptyState';
 import { colors, weight } from '../../theme';
 import { useUI } from '../../hooks/useUI';
 import { useApiResource } from '../../hooks/useApiResource';
 import { profileApi } from '../../services/api/profileApi';
-import { mockDevice, mockDeviceRows } from '../../mock/device';
 
 export const DeviceStatusScreen: React.FC = () => {
   const { openDeviceSheet, toast } = useUI();
-  const { data: deviceData } = useApiResource(() => profileApi.getDevice());
-  const device = (deviceData as typeof mockDeviceRows)?.[0] ? deviceData : null;
-  const deviceInfo = mockDevice; // structural shape — replaced by API data fields below
-  const deviceRows = (deviceData as typeof mockDeviceRows) ?? mockDeviceRows;
+  const { data, loading, error, refetch } = useApiResource(() => profileApi.getDevice());
+  const device = data?.device ?? null;
+  const rows = data?.rows ?? [];
+  const battery = device?.battery ?? 0;
 
   return (
     <Screen scroll edges={['top']}>
       <AppHeader title="Device status" />
       <View style={styles.body}>
-        <View style={styles.deviceCard}>
-          <View style={styles.deviceHeader}>
-            <View style={styles.deviceIcon}>
-              <Icon name="phoneDevice" size={26} color={colors.white} strokeWidth={1.8} />
-            </View>
-            <View style={styles.flex1}>
-              <Text style={[styles.deviceId, weight(800)]}>{mockDevice.id}</Text>
-              <Text style={styles.deviceModel}>{mockDevice.model}</Text>
-            </View>
-            <View style={styles.activePill}>
-              <View style={styles.activeDot} />
-              <Text style={[styles.activeText, weight(800)]}>Active</Text>
-            </View>
-          </View>
-          <View style={styles.batteryRow}>
-            <Text style={styles.batteryLabel}>Battery</Text>
-            <Text style={[styles.batteryPct, weight(800)]}>{mockDevice.battery}%</Text>
-          </View>
-          <ProgressBar pct={mockDevice.battery} color={colors.mint} track="rgba(255,255,255,0.15)" />
-        </View>
+        {loading && !data && (
+          <>
+            <Skeleton height={160} style={styles.mb16} />
+            <Skeleton height={120} />
+          </>
+        )}
 
-        <View style={styles.card}>
-          {deviceRows.map(r => (
-            <KeyValueRow key={r.k} label={r.k} value={r.v} />
-          ))}
-          <KeyValueRow label="Last synced" value={mockDevice.lastSynced} valueColor={colors.primary} last />
-        </View>
+        {error && !data && <ErrorState title="Couldn't load device" onRetry={refetch} />}
 
-        <PrimaryButton label="Report an issue" onPress={openDeviceSheet} height={54} fontSize={15} style={styles.reportBtn} />
-        <OutlineButton label="Request replacement" onPress={() => toast('Replacement requested')} />
+        {data && !device && (
+          <EmptyState icon="phoneDevice" title="No device assigned" subtitle="Collect your HHD from the hub to see status here" />
+        )}
+
+        {device && (
+          <>
+            <View style={styles.deviceCard}>
+              <View style={styles.deviceHeader}>
+                <View style={styles.deviceIcon}>
+                  <Icon name="phoneDevice" size={26} color={colors.white} strokeWidth={1.8} />
+                </View>
+                <View style={styles.flex1}>
+                  <Text style={[styles.deviceId, weight(800)]}>{device.id}</Text>
+                  <Text style={styles.deviceModel}>{device.model}</Text>
+                </View>
+                <View style={styles.activePill}>
+                  <View style={styles.activeDot} />
+                  <Text style={[styles.activeText, weight(800)]}>{device.status || 'Active'}</Text>
+                </View>
+              </View>
+              {device.battery != null && (
+                <>
+                  <View style={styles.batteryRow}>
+                    <Text style={styles.batteryLabel}>Battery</Text>
+                    <Text style={[styles.batteryPct, weight(800)]}>{battery}%</Text>
+                  </View>
+                  <ProgressBar pct={battery} color={colors.mint} track="rgba(255,255,255,0.15)" />
+                </>
+              )}
+            </View>
+
+            <View style={styles.card}>
+              {rows.map((r, i) => (
+                <KeyValueRow key={`${r.k}-${i}`} label={r.k} value={r.v} last={i === rows.length - 1 && !device.lastSynced} />
+              ))}
+              {device.lastSynced ? (
+                <KeyValueRow label="Last synced" value={device.lastSynced} valueColor={colors.primary} last />
+              ) : null}
+            </View>
+
+            <PrimaryButton label="Report an issue" onPress={openDeviceSheet} height={54} fontSize={15} style={styles.reportBtn} />
+            <OutlineButton
+              label="Request replacement"
+              onPress={async () => {
+                try {
+                  await profileApi.reportDeviceIssue({ reason: 'Request replacement' });
+                  toast('Replacement requested');
+                  refetch();
+                } catch (e) {
+                  toast(e instanceof Error ? e.message : 'Could not request replacement');
+                }
+              }}
+            />
+            <OutlineButton
+              label="Return device"
+              onPress={async () => {
+                try {
+                  await profileApi.returnDevice();
+                  toast('Device returned');
+                  refetch();
+                } catch (e) {
+                  toast(e instanceof Error ? e.message : 'Could not return device');
+                }
+              }}
+              style={styles.returnBtn}
+            />
+          </>
+        )}
       </View>
     </Screen>
   );
@@ -61,6 +110,7 @@ export const DeviceStatusScreen: React.FC = () => {
 
 const styles = StyleSheet.create({
   body: { padding: 16, paddingBottom: 28 },
+  mb16: { marginBottom: 16 },
   flex1: { flex: 1 },
   deviceCard: { backgroundColor: colors.inkGreen, borderRadius: 20, padding: 20, marginBottom: 16 },
   deviceHeader: { flexDirection: 'row', alignItems: 'center', gap: 13, marginBottom: 18 },
@@ -75,4 +125,5 @@ const styles = StyleSheet.create({
   batteryPct: { fontSize: 13, color: colors.white },
   card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 16, paddingHorizontal: 18, paddingVertical: 6, marginBottom: 16 },
   reportBtn: { marginBottom: 10 },
+  returnBtn: { marginTop: 10 },
 });

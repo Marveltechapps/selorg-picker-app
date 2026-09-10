@@ -3,50 +3,71 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Screen } from '../../components/common/Screen';
 import { AppHeader } from '../../components/common/AppHeader';
 import { StatusBadge } from '../../components/badges/StatusBadge';
+import { Skeleton } from '../../components/feedback/Skeleton';
+import { ErrorState } from '../../components/feedback/ErrorState';
+import { EmptyState } from '../../components/feedback/EmptyState';
 import { colors, weight } from '../../theme';
 import { useApiResource } from '../../hooks/useApiResource';
 import { profileApi } from '../../services/api/profileApi';
-import { mockWorkHistory } from '../../mock/workHistory';
 
 export const WorkHistoryScreen: React.FC = () => {
-  const { data } = useApiResource(() => profileApi.getWorkHistory());
-  const wh = data ?? mockWorkHistory;
+  const { data: wh, loading, error, refetch } = useApiResource(() => profileApi.getWorkHistory());
+  const rows = wh?.rows ?? [];
+
   return (
     <Screen scroll edges={['top']}>
       <AppHeader title="Work history" />
       <View style={styles.body}>
-        <View style={styles.pager}>
-          <Text style={styles.arrow}>‹</Text>
-          <Text style={[styles.month, weight(800)]}>{wh.month}</Text>
-          <Text style={styles.arrow}>›</Text>
-        </View>
+        {loading && !wh && (
+          <>
+            <Skeleton height={48} style={styles.mb18} />
+            <Skeleton height={80} style={styles.mb18} />
+            <Skeleton height={64} />
+          </>
+        )}
 
-        <View style={styles.tiles}>
-          <View style={[styles.tile, { backgroundColor: colors.primarySoftBg }]}>
-            <Text style={[styles.tileNum, { color: colors.primaryDeep }]}>{wh.summary.present}</Text>
-            <Text style={[styles.tileLabel, { color: colors.primaryDark }]}>Present</Text>
-          </View>
-          <View style={[styles.tile, { backgroundColor: colors.amberBg }]}>
-            <Text style={[styles.tileNum, { color: colors.amberText2 }]}>{wh.summary.overtime}</Text>
-            <Text style={[styles.tileLabel, { color: colors.amberText }]}>Overtime</Text>
-          </View>
-          <View style={[styles.tile, { backgroundColor: colors.tealBg }]}>
-            <Text style={[styles.tileNum, { color: colors.tealDeep }]}>{wh.summary.total}</Text>
-            <Text style={[styles.tileLabel, { color: colors.tealDeep }]}>Total</Text>
-          </View>
-        </View>
+        {error && !wh && <ErrorState title="Couldn't load work history" onRetry={refetch} />}
 
-        {wh.rows.map(r => (
-          <View key={r.date} style={styles.row}>
-            <View>
-              <Text style={[styles.date, weight(800)]}>{r.date}</Text>
-              <Text style={styles.meta}>
-                {r.hub} · {r.hrs}
-              </Text>
+        {wh && (
+          <>
+            <View style={styles.pager}>
+              <Text style={styles.arrow}>‹</Text>
+              <Text style={[styles.month, weight(800)]}>{wh.month || '—'}</Text>
+              <Text style={styles.arrow}>›</Text>
             </View>
-            <StatusBadge label={r.badge} tone={r.tone} />
-          </View>
-        ))}
+
+            <View style={styles.tiles}>
+              <View style={[styles.tile, { backgroundColor: colors.primarySoftBg }]}>
+                <Text style={[styles.tileNum, { color: colors.primaryDeep }]}>{wh.summary.present}</Text>
+                <Text style={[styles.tileLabel, { color: colors.primaryDark }]}>Present</Text>
+              </View>
+              <View style={[styles.tile, { backgroundColor: colors.amberBg }]}>
+                <Text style={[styles.tileNum, { color: colors.amberText2 }]}>{wh.summary.overtime}</Text>
+                <Text style={[styles.tileLabel, { color: colors.amberText }]}>Overtime</Text>
+              </View>
+              <View style={[styles.tile, { backgroundColor: colors.tealBg }]}>
+                <Text style={[styles.tileNum, { color: colors.tealDeep }]}>{wh.summary.total}</Text>
+                <Text style={[styles.tileLabel, { color: colors.tealDeep }]}>Total</Text>
+              </View>
+            </View>
+
+            {!rows.length ? (
+              <EmptyState icon="cal" title="No work history yet" subtitle="Completed shifts will appear here" compact />
+            ) : (
+              rows.map((r, i) => (
+                <View key={`${r.date}-${i}`} style={styles.row}>
+                  <View>
+                    <Text style={[styles.date, weight(800)]}>{r.date}</Text>
+                    <Text style={styles.meta}>
+                      {r.hub} · {r.hrs}
+                    </Text>
+                  </View>
+                  <StatusBadge label={r.badge} tone={r.tone} />
+                </View>
+              ))
+            )}
+          </>
+        )}
       </View>
     </Screen>
   );
@@ -54,6 +75,7 @@ export const WorkHistoryScreen: React.FC = () => {
 
 const styles = StyleSheet.create({
   body: { padding: 16, paddingBottom: 28 },
+  mb18: { marginBottom: 18 },
   pager: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 12, paddingHorizontal: 16, paddingVertical: 14, marginBottom: 18 },
   arrow: { fontSize: 22, color: colors.inkMuted2 },
   month: { fontSize: 15 },

@@ -1,16 +1,30 @@
 import { config } from '../../constants/config';
 import { request, mockResponse } from './client';
+import type { BankAccountDto } from '../../types/api';
 
 export const bankApi = {
-  listAccounts() {
+  async listAccounts(): Promise<BankAccountDto[]> {
     if (config.USE_MOCKS) return mockResponse([]);
-    return request<unknown[]>('/bank/accounts');
+    const rows = await request<BankAccountDto[]>('/bank/accounts');
+    return Array.isArray(rows) ? rows : [];
   },
-  addAccount(payload: { accountNumber: string; ifsc: string; holderName: string }) {
+  addAccount(payload: {
+    accountNumber?: string;
+    ifsc?: string;
+    holderName?: string;
+    holder?: string;
+    bank?: string;
+    acc?: string;
+  }) {
     if (config.USE_MOCKS) return mockResponse({ ok: true, id: 'mock-account' });
-    return request<{ ok: boolean; id: string }>('/bank/accounts', {
+    return request('/bank/accounts', {
       method: 'POST',
-      body: payload,
+      body: {
+        holder: payload.holder || payload.holderName,
+        bank: payload.bank,
+        acc: payload.acc || payload.accountNumber,
+        ifsc: payload.ifsc,
+      },
     });
   },
   updateAccount(accountId: string, payload: Record<string, unknown>) {
@@ -26,8 +40,8 @@ export const bankApi = {
     return request(`/bank/accounts/${accountId}/delete`, { method: 'POST' });
   },
   verify(payload: { accountNumber: string; ifsc: string }) {
-    if (config.USE_MOCKS) return mockResponse({ valid: true, holderName: 'Mock Holder' });
-    return request<{ valid: boolean; holderName: string }>('/bank/verify', {
+    if (config.USE_MOCKS) return mockResponse({ valid: true, holderName: '' });
+    return request<{ valid: boolean; holderName: string | null }>('/bank/verify', {
       method: 'POST',
       body: payload,
     });

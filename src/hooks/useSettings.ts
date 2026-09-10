@@ -1,11 +1,55 @@
+import { useCallback, useEffect } from 'react';
 import { useStore } from '../store/AppStore';
-import type { Language, SettingsState } from '../types';
+import { supportApi } from '../services/api/supportApi';
+import { ApiError } from '../services/api/client';
+import type { SettingsState } from '../types';
 
 export function useSettings() {
   const { state, dispatch } = useStore();
+
+  useEffect(() => {
+    let cancelled = false;
+    void supportApi
+      .getPreferences()
+      .then((prefs) => {
+        if (cancelled) return;
+        dispatch({
+          type: 'settings/hydrate',
+          value: {
+            push: prefs.push ?? prefs.pushNotifications,
+            shiftRem: prefs.shiftRem ?? prefs.shiftReminders ?? true,
+            payout: prefs.payout ?? prefs.payoutAlerts ?? true,
+            incentive: prefs.incentive ?? prefs.incentiveUpdates ?? false,
+            sound: prefs.sound ?? prefs.orderSoundAlerts,
+          },
+        });
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [dispatch]);
+
+  const toggle = useCallback(
+    async (key: keyof SettingsState) => {
+      const nextValue = !state.settings[key];
+      dispatch({ type: 'settings/toggle', key });
+      try {
+        await supportApi.updatePreferences({ [key]: nextValue });
+      } catch (e) {
+        dispatch({ type: 'settings/toggle', key });
+        dispatch({
+          type: 'ui/setToast',
+          value: e instanceof ApiError ? e.message : 'Could not save setting',
+        });
+      }
+    },
+    [dispatch, state.settings],
+  );
+
   return {
     ...state.settings,
-    toggle: (key: keyof SettingsState) => dispatch({ type: 'settings/toggle', key }),
-    setLang: (value: Language) => dispatch({ type: 'settings/setLang', value }),
+    toggle,
+    setLang: (value: import('../types').Language) => dispatch({ type: 'settings/setLang', value }),
   };
 }

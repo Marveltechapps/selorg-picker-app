@@ -2,6 +2,7 @@ import type { AppState } from '../state';
 import type { Action } from '../actions';
 import type { ObStep } from '../../types';
 import { digitsOnly } from '../../utils/validators';
+import { mapApplicationSnapshot, mapApplicationStatus } from '../../services/api/mappers';
 
 const OB_KEY = { obProfile: 'profile', obKyc: 'kyc', obBank: 'bank' } as const;
 
@@ -35,6 +36,36 @@ export function onboardingSlice(state: AppState, action: Action): AppState | nul
       return { ...state, onboarding: { ...ob, faceDone: action.value } };
     case 'ob/setGate':
       return { ...state, onboarding: { ...ob, gate: action.value } };
+    case 'ob/statusLoading':
+      return { ...state, onboarding: { ...ob, statusLoading: true, statusError: ob.statusHydrated ? ob.statusError : null } };
+    case 'ob/statusFetched': {
+      const incoming = mapApplicationStatus(action.dto);
+      // Keep a local auto-success while the backend catch-up poll is still PENDING.
+      const gate = ob.gate === 'approved' && incoming === 'under_review' ? 'approved' : incoming;
+      const step = action.dto.step;
+      return {
+        ...state,
+        onboarding: {
+          ...ob,
+          gate,
+          statusHydrated: true,
+          statusLoading: false,
+          statusError: null,
+          application: mapApplicationSnapshot(action.dto),
+          deviceCollected: Boolean(action.dto.deviceCollected) || ob.deviceCollected,
+          ...(step && step >= 1 && step <= 8 ? { step: step as ObStep } : {}),
+        },
+      };
+    }
+    case 'ob/statusFailed':
+      return {
+        ...state,
+        onboarding: {
+          ...ob,
+          statusLoading: false,
+          statusError: action.error,
+        },
+      };
     case 'ob/setMgrOtp':
       return { ...state, onboarding: { ...ob, mgrOtp: digitsOnly(action.value, 4) } };
     case 'ob/setMgrSent':

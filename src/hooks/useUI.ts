@@ -22,8 +22,8 @@ export function useUI() {
     openCollectSheet: () => dispatch({ type: 'ui/openCollectSheet' }),
     closeCollectSheet: () => dispatch({ type: 'ui/closeCollectSheet' }),
     setFaqOpen: (index: number) => dispatch({ type: 'ui/setFaqOpen', index }),
-    openVideo: (scope: 'ob' | 'profile', index: number, title: string) =>
-      dispatch({ type: 'ui/openVideo', scope, index, title }),
+    openVideo: (scope: 'ob' | 'profile', index: number, title: string, videoId?: string) =>
+      dispatch({ type: 'ui/openVideo', scope, index, title, videoId }),
     toggleVideoPlay: () => dispatch({ type: 'ui/toggleVideoPlay' }),
     closeVideo: () => dispatch({ type: 'ui/closeVideo' }),
   };

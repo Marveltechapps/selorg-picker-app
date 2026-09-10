@@ -7,9 +7,7 @@ export const mockWorkLocations: WorkLocation[] = [
 ];
 
 export const mockShiftOptions: ShiftOption[] = [
-  { id: 'morning', title: 'Morning · 9:00 AM – 6:00 PM', sub: '18 slots open' },
-  { id: 'evening', title: 'Evening · 2:00 PM – 11:00 PM', sub: '9 slots open' },
-  { id: 'night', title: 'Night · 10:00 PM – 7:00 AM', sub: '4 slots open' },
+  { id: 'fullday', title: 'Full day · 12:00 AM – 11:59 PM', sub: '24h · always open' },
 ];
 
 export const mockOnboardingTraining: TrainingModule[] = [

@@ -6,6 +6,7 @@ import { OtpInput } from '../../components/inputs/OtpInput';
 import { PrimaryButton } from '../../components/buttons/PrimaryButton';
 import { colors, weight } from '../../theme';
 import { useAuth } from '../../hooks/useAuth';
+import { isOtp4 } from '../../utils/validators';
 
 const logo = require('../../assets/images/selorg-logo.jpg');
 
@@ -36,7 +37,7 @@ export const OtpScreen: React.FC = () => {
             )}
           </View>
 
-          <PrimaryButton label="Verify & Continue" onPress={auth.verifyOtp} disabled={!auth.canVerify} testID="verify-otp" />
+          <PrimaryButton label="Verify & Continue" onPress={auth.verifyOtp} disabled={!isOtp4(auth.otp)} loading={auth.busy} testID="verify-otp" />
         </View>
       </View>
     </Screen>

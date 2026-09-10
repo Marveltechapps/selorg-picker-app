@@ -1,11 +1,12 @@
 import { config } from '../../constants/config';
-import { request, mockResponse } from './client';
-import { mockNotifications } from '../../mock/notifications';
+import { request, mockResponse, requestPaginated } from './client';
+import type { AppNotification } from '../../types';
 
 export const notificationApi = {
-  list() {
-    if (config.USE_MOCKS) return mockResponse(mockNotifications);
-    return request<typeof mockNotifications>('/notifications');
+  async list(query?: { page?: number; limit?: number }): Promise<AppNotification[]> {
+    if (config.USE_MOCKS) return mockResponse([]);
+    const { items } = await requestPaginated<AppNotification>('/notifications', { query });
+    return items;
   },
   markAllRead() {
     if (config.USE_MOCKS) return mockResponse({ ok: true });
@@ -13,7 +14,7 @@ export const notificationApi = {
   },
   markRead(notificationId: string) {
     if (config.USE_MOCKS) return mockResponse({ ok: true });
-    return request(`/notifications/${notificationId}/read`, { method: 'PUT' });
+    return request(`/notifications/${encodeURIComponent(notificationId)}/read`, { method: 'PUT' });
   },
   registerPushToken(payload: { token: string; platform: 'ios' | 'android' }) {
     if (config.USE_MOCKS) return mockResponse({ ok: true });

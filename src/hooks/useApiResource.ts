@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError } from '../services/api/client';
 
 interface Resource<T> {
@@ -8,34 +8,68 @@ interface Resource<T> {
   refetch: () => void;
 }
 
-/** Generic Screen → Hook → Service → (mock|API) data fetcher with retry. */
-export function useApiResource<T>(fetcher: () => Promise<T>, deps: unknown[] = []): Resource<T> {
+interface UseApiResourceOptions {
+  /** When set, silently re-fetches on this interval while the hook is mounted. */
+  pollMs?: number;
+}
+
+/** Generic Screen → Hook → Service → API data fetcher with retry. Keeps prior data on error. */
+export function useApiResource<T>(
+  fetcher: () => Promise<T>,
+  deps: unknown[] = [],
+  options: UseApiResourceOptions = {},
+): Resource<T> {
   const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [nonce, setNonce] = useState(0);
+  const hasData = useRef(false);
+  const fetcherRef = useRef(fetcher);
+  fetcherRef.current = fetcher;
+  const cancelRef = useRef<(() => void) | null>(null);
+  const { pollMs } = options;
 
-  const run = useCallback(() => {
+  const run = useCallback((silent = false) => {
+    cancelRef.current?.();
     let cancelled = false;
-    setLoading(true);
+    cancelRef.current = () => {
+      cancelled = true;
+    };
+
+    if (!silent || !hasData.current) setLoading(true);
     setError(null);
-    fetcher()
+    fetcherRef.current()
       .then(res => {
-        if (!cancelled) setData(res);
+        if (!cancelled) {
+          hasData.current = true;
+          setData(res);
+        }
       })
       .catch((e: unknown) => {
-        if (!cancelled) setError(e instanceof ApiError ? e.message : 'Something went wrong');
+        if (!cancelled) {
+          // Keep previous `data` so screens can continue showing last good payload.
+          setError(e instanceof ApiError ? e.message : 'Something went wrong');
+        }
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
       });
-    return () => {
-      cancelled = true;
-    };
+  }, []);
+
+  useEffect(() => {
+    run(false);
+    return () => cancelRef.current?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [nonce, ...deps]);
+  }, [run, ...deps]);
 
-  useEffect(run, [run]);
+  useEffect(() => {
+    if (!pollMs || pollMs < 1000) return undefined;
+    const id = setInterval(() => run(true), pollMs);
+    return () => clearInterval(id);
+  }, [pollMs, run]);
 
-  return { data, loading, error, refetch: () => setNonce(n => n + 1) };
+  const refetch = useCallback(() => {
+    run(false);
+  }, [run]);
+
+  return { data, loading, error, refetch };
 }

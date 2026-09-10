@@ -3,18 +3,17 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Screen } from '../../components/common/Screen';
 import { OfflineBanner } from '../../components/common/OfflineBanner';
 import { Skeleton } from '../../components/feedback/Skeleton';
+import { ErrorState } from '../../components/feedback/ErrorState';
+import { EmptyState } from '../../components/feedback/EmptyState';
 import { IconChip } from '../../components/cards/IconChip';
 import { colors, weight, mono } from '../../theme';
-import { useUI } from '../../hooks/useUI';
 import { useApiResource } from '../../hooks/useApiResource';
 import { performanceApi } from '../../services/api/performanceApi';
-import { mockPerformance } from '../../mock/performance';
 
 export const PerformanceScreen: React.FC = () => {
-  const { dataState } = useUI();
-  const loading = dataState === 'loading';
-  const { data } = useApiResource(() => performanceApi.getSummary());
-  const p = data ?? mockPerformance;
+  const { data: p, loading, error, refetch } = useApiResource(() => performanceApi.getSummary());
+  const cards = p?.cards ?? [];
+  const weekBars = p?.weekBars ?? [];
 
   return (
     <Screen scroll contentStyle={styles.content}>
@@ -23,7 +22,7 @@ export const PerformanceScreen: React.FC = () => {
         <Text style={[styles.title, weight(800)]}>My Performance</Text>
         <Text style={styles.subtitle}>Orders, time, and accuracy metrics</Text>
 
-        {loading ? (
+        {loading && !p && (
           <>
             <View style={styles.grid}>
               {[0, 1, 2, 3].map(i => (
@@ -32,43 +31,55 @@ export const PerformanceScreen: React.FC = () => {
             </View>
             <Skeleton height={96} style={styles.mt14} />
           </>
-        ) : (
+        )}
+
+        {error && !p && <ErrorState title="Couldn't load performance" onRetry={refetch} />}
+
+        {p && !cards.length && !weekBars.length ? (
+          <EmptyState icon="trophy" title="No performance data yet" subtitle="Complete shifts to see your metrics" compact />
+        ) : null}
+
+        {p && (
           <>
-            <View style={styles.grid}>
-              {p.cards.map(c => (
-                <View key={c.label} style={styles.tile}>
-                  <IconChip name={c.icon} color={c.color} bg={c.bg} />
-                  <Text style={[styles.tileValue, mono(26)]}>{c.value}</Text>
-                  <Text style={styles.tileLabel}>{c.label}</Text>
-                </View>
-              ))}
-            </View>
+            {cards.length > 0 && (
+              <View style={styles.grid}>
+                {cards.map(c => (
+                  <View key={c.label} style={styles.tile}>
+                    <IconChip name={c.icon} color={c.color} bg={c.bg} />
+                    <Text style={[styles.tileValue, mono(26)]}>{c.value}</Text>
+                    <Text style={styles.tileLabel}>{c.label}</Text>
+                  </View>
+                ))}
+              </View>
+            )}
 
             <View style={styles.earnCard}>
               <Text style={styles.earnLabel}>Today's Earnings</Text>
               <Text style={[styles.earnValue, mono(34)]}>{p.todaysEarnings}</Text>
-              <Text style={styles.earnHub}>Hub: {p.hub}</Text>
+              <Text style={styles.earnHub}>Hub: {p.hub || '—'}</Text>
             </View>
 
-            <View style={styles.chartCard}>
-              <Text style={[styles.chartTitle, weight(800)]}>Weekly Earnings</Text>
-              <Text style={styles.chartSub}>Your performance this week</Text>
-              <View style={styles.bars}>
-                {p.weekBars.map(b => (
-                  <View key={b.d} style={styles.barCol}>
-                    <View style={styles.barTrack}>
-                      <View
-                        style={[
-                          styles.bar,
-                          { height: `${b.pct}%`, backgroundColor: b.highlight ? colors.primary : '#CDE7D5' },
-                        ]}
-                      />
+            {weekBars.length > 0 && (
+              <View style={styles.chartCard}>
+                <Text style={[styles.chartTitle, weight(800)]}>Weekly Earnings</Text>
+                <Text style={styles.chartSub}>Your performance this week</Text>
+                <View style={styles.bars}>
+                  {weekBars.map(b => (
+                    <View key={b.d} style={styles.barCol}>
+                      <View style={styles.barTrack}>
+                        <View
+                          style={[
+                            styles.bar,
+                            { height: `${b.pct}%`, backgroundColor: b.highlight ? colors.primary : '#CDE7D5' },
+                          ]}
+                        />
+                      </View>
+                      <Text style={styles.barLabel}>{b.d}</Text>
                     </View>
-                    <Text style={styles.barLabel}>{b.d}</Text>
-                  </View>
-                ))}
+                  ))}
+                </View>
               </View>
-            </View>
+            )}
           </>
         )}
       </View>

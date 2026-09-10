@@ -7,16 +7,27 @@ import { Avatar } from '../../components/common/Avatar';
 import { IconChip } from '../../components/cards/IconChip';
 import { Icon } from '../../components/icons/Icon';
 import { OutlineButton } from '../../components/buttons/OutlineButton';
+import { Skeleton } from '../../components/feedback/Skeleton';
+import { ErrorState } from '../../components/feedback/ErrorState';
 import { colors, weight } from '../../theme';
-import { useStore } from '../../store/AppStore';
 import { useUI } from '../../hooks/useUI';
+import { useApiResource } from '../../hooks/useApiResource';
+import { profileApi } from '../../services/api/profileApi';
+import { initialsFromName } from '../../services/api/mappers';
 import { profileMenu } from '../../mock/profile';
+import type { IconName } from '../../types';
 
 export const ProfileScreen: React.FC = () => {
-  const navigation = useNavigation<any>();
-  const { state } = useStore();
+  const navigation = useNavigation<{ navigate: (name: string) => void }>();
   const { setConfirmLogout } = useUI();
-  const name = state.profile.edit.name;
+  const { data: profile, loading, error, refetch } = useApiResource(() => profileApi.getProfile());
+
+  const name = profile?.name || 'Picker';
+  const phone = profile?.phone || '—';
+  const id = profile?.id || '—';
+  const status = profile?.status || '—';
+  const memberSince = profile?.memberSince || '—';
+  const initials = initialsFromName(profile?.name);
 
   return (
     <Screen scroll contentStyle={styles.content}>
@@ -24,29 +35,36 @@ export const ProfileScreen: React.FC = () => {
       <View style={styles.pad}>
         <Text style={[styles.title, weight(800)]}>Profile</Text>
 
-        <View style={styles.profileCard}>
-          <View style={styles.profileTop}>
-            <Avatar initials="RV" size={60} radius={18} bg="rgba(255,255,255,0.16)" fontSize={22} />
-            <View style={styles.flex1}>
-              <Text style={[styles.name, weight(800)]}>{name}</Text>
-              <Text style={styles.sub}>+91 98765 43210 · ID 4821</Text>
+        {loading && !profile && <Skeleton height={160} style={styles.mb16} />}
+        {error && !profile && <ErrorState title="Couldn't load profile" onRetry={refetch} />}
+
+        {profile && (
+          <View style={styles.profileCard}>
+            <View style={styles.profileTop}>
+              <Avatar initials={initials} size={60} radius={18} bg="rgba(255,255,255,0.16)" fontSize={22} />
+              <View style={styles.flex1}>
+                <Text style={[styles.name, weight(800)]}>{name}</Text>
+                <Text style={styles.sub}>
+                  {phone} · ID {id}
+                </Text>
+              </View>
+              <Pressable style={styles.editBtn} onPress={() => navigation.navigate('EditProfile')}>
+                <Icon name="edit" size={15} color={colors.white} strokeWidth={1.8} />
+                <Text style={[styles.editLabel, weight(700)]}>Edit</Text>
+              </Pressable>
             </View>
-            <Pressable style={styles.editBtn} onPress={() => navigation.navigate('EditProfile')}>
-              <Icon name="edit" size={15} color={colors.white} strokeWidth={1.8} />
-              <Text style={[styles.editLabel, weight(700)]}>Edit</Text>
-            </Pressable>
+            <View style={styles.statRow}>
+              <View style={styles.statChip}>
+                <Text style={styles.statLabel}>Account Status</Text>
+                <Text style={[styles.statValue, weight(800), { color: colors.mint }]}>{status}</Text>
+              </View>
+              <View style={styles.statChip}>
+                <Text style={styles.statLabel}>Member Since</Text>
+                <Text style={[styles.statValue, weight(800)]}>{memberSince}</Text>
+              </View>
+            </View>
           </View>
-          <View style={styles.statRow}>
-            <View style={styles.statChip}>
-              <Text style={styles.statLabel}>Account Status</Text>
-              <Text style={[styles.statValue, weight(800), { color: colors.mint }]}>Active</Text>
-            </View>
-            <View style={styles.statChip}>
-              <Text style={styles.statLabel}>Member Since</Text>
-              <Text style={[styles.statValue, weight(800)]}>Jan 2026</Text>
-            </View>
-          </View>
-        </View>
+        )}
 
         <View style={styles.menu}>
           {profileMenu.map((m, i) => (
@@ -54,7 +72,7 @@ export const ProfileScreen: React.FC = () => {
               key={m.title}
               style={[styles.menuRow, i < profileMenu.length - 1 && styles.menuDivider]}
               onPress={() => navigation.navigate(m.target)}>
-              <IconChip name={m.icon as any} color={m.color} bg={m.bg} />
+              <IconChip name={m.icon as IconName} color={m.color} bg={m.bg} />
               <View style={styles.flex1}>
                 <Text style={[styles.menuTitle, weight(700)]}>{m.title}</Text>
                 <Text style={styles.menuSub}>{m.sub}</Text>
@@ -73,6 +91,7 @@ export const ProfileScreen: React.FC = () => {
 const styles = StyleSheet.create({
   content: { paddingBottom: 24 },
   pad: { padding: 16 },
+  mb16: { marginBottom: 16 },
   flex1: { flex: 1 },
   title: { fontSize: 22, marginBottom: 16 },
   profileCard: { backgroundColor: colors.inkGreen, borderRadius: 20, padding: 20, marginBottom: 16 },

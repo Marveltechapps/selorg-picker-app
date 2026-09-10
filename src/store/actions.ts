@@ -9,12 +9,17 @@ export type ObFormSection = 'obProfile' | 'obKyc' | 'obBank';
 export type Action =
   // ---- auth ----
   | { type: 'auth/setChannel'; channel: 'mobile' | 'whatsapp' | 'email' }
+  | { type: 'auth/setIntent'; value: 'login' | 'signup' }
+  | { type: 'auth/toggleIntent' }
   | { type: 'auth/setLoginPhone'; value: string }
   | { type: 'auth/setLoginEmail'; value: string }
   | { type: 'auth/toggleAgree' }
   | { type: 'auth/setOtp'; value: string }
   | { type: 'auth/startResend' }
+  | { type: 'auth/setBusy'; value: boolean }
+  | { type: 'auth/setLoginNotFound'; value: boolean }
   | { type: 'auth/loginSuccess'; token: string }
+  | { type: 'auth/sessionReady' }
   | { type: 'auth/logout' }
   // ---- profile forms ----
   | { type: 'profile/setField'; section: ProfileFormSection; key: string; value: string }
@@ -29,6 +34,9 @@ export type Action =
   | { type: 'ob/toggleTrain'; index: number }
   | { type: 'ob/setFaceDone'; value: boolean }
   | { type: 'ob/setGate'; value: StatusGate }
+  | { type: 'ob/statusLoading' }
+  | { type: 'ob/statusFetched'; dto: import('../types/api').OnboardingStateDto }
+  | { type: 'ob/statusFailed'; error: string }
   | { type: 'ob/setMgrOtp'; value: string }
   | { type: 'ob/setMgrSent'; value: boolean }
   | { type: 'ob/toggleDeviceAck' }
@@ -43,13 +51,16 @@ export type Action =
   // ---- settings ----
   | { type: 'settings/toggle'; key: keyof SettingsState }
   | { type: 'settings/setLang'; value: Language }
+  | { type: 'settings/hydrate'; value: Partial<SettingsState> }
   // ---- wallet ----
   | { type: 'wallet/openWithdraw' }
   | { type: 'wallet/closeWithdraw' }
   | { type: 'wallet/setAmount'; value: string }
+  | { type: 'wallet/invalidateTxns' }
   // ---- support ----
   | { type: 'support/setChatInput'; value: string }
   | { type: 'support/pushMessage'; who: 'agent' | 'me'; text: string; time: string }
+  | { type: 'support/setMessages'; messages: import('../types').ChatMessage[] }
   | { type: 'support/setTyping'; value: boolean }
   | { type: 'support/markTrainingDone'; index: number }
   // ---- ui ----
@@ -62,7 +73,7 @@ export type Action =
   | { type: 'ui/openCollectSheet' }
   | { type: 'ui/closeCollectSheet' }
   | { type: 'ui/setFaqOpen'; index: number }
-  | { type: 'ui/openVideo'; scope: 'ob' | 'profile'; index: number; title: string }
+  | { type: 'ui/openVideo'; scope: 'ob' | 'profile'; index: number; title: string; videoId?: string }
   | { type: 'ui/toggleVideoPlay' }
   | { type: 'ui/setVideoProgress'; value: number }
   | { type: 'ui/closeVideo' }

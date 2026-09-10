@@ -1,30 +1,47 @@
-import { useCallback, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { useStore } from '../store/AppStore';
 import { nowClock } from '../utils/formatters';
 import { supportApi } from '../services/api/supportApi';
+import { ApiError } from '../services/api/client';
 
 export function useSupport() {
   const { state, dispatch } = useStore();
   const { support } = state;
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const busy = useRef(false);
+
+  const loadChat = useCallback(async () => {
+    try {
+      const messages = await supportApi.getChatMessages();
+      dispatch({ type: 'support/setMessages', messages });
+    } catch {
+      // Keep whatever is already in state if the inbox cannot load.
+    }
+  }, [dispatch]);
+
+  useEffect(() => {
+    void loadChat();
+  }, [loadChat]);
 
   const sendChat = useCallback(
-    (overrideText?: string) => {
+    async (overrideText?: string) => {
       const t = (overrideText ?? support.chatInput).trim();
-      if (!t) return;
+      if (!t || busy.current) return;
+      busy.current = true;
       dispatch({ type: 'support/pushMessage', who: 'me', text: t, time: nowClock() });
       dispatch({ type: 'support/setTyping', value: true });
-      void supportApi.sendMessage({ text: t });
-      if (timer.current) clearTimeout(timer.current);
-      timer.current = setTimeout(() => {
+      try {
+        await supportApi.sendMessage({ text: t });
+        const messages = await supportApi.getChatMessages();
+        dispatch({ type: 'support/setMessages', messages });
+      } catch (e) {
         dispatch({
-          type: 'support/pushMessage',
-          who: 'agent',
-          text: 'Thanks, I’ve noted that. A support agent will follow up shortly — is there anything else I can help with?',
-          time: nowClock(),
+          type: 'ui/setToast',
+          value: e instanceof ApiError ? e.message : 'Failed to send message',
         });
+      } finally {
         dispatch({ type: 'support/setTyping', value: false });
-      }, 1400);
+        busy.current = false;
+      }
     },
     [support.chatInput, dispatch],
   );
@@ -32,7 +49,11 @@ export function useSupport() {
   return {
     ...support,
     setChatInput: (value: string) => dispatch({ type: 'support/setChatInput', value }),
-    sendChat: () => sendChat(),
-    quickChat: (t: string) => sendChat(t),
+    sendChat: () => {
+      void sendChat();
+    },
+    quickChat: (t: string) => {
+      void sendChat(t);
+    },
   };
 }

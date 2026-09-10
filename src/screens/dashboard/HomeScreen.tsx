@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Screen } from '../../components/common/Screen';
@@ -13,39 +13,67 @@ import { colors, weight, mono } from '../../theme';
 import { useShift } from '../../hooks/useShift';
 import { useUI } from '../../hooks/useUI';
 import { useStore } from '../../store/AppStore';
-import { mockHome } from '../../mock/home';
+import { useApiResource } from '../../hooks/useApiResource';
+import { homeApi } from '../../services/api/homeApi';
 
 export const HomeScreen: React.FC = () => {
-  const navigation = useNavigation<any>();
+  const navigation = useNavigation<{ navigate: (name: string) => void }>();
   const shift = useShift();
-  const { dataState, setDataState, openCollectSheet } = useUI();
-  const { state } = useStore();
-  const deviceCollected = state.onboarding.deviceCollected;
+  const { openCollectSheet } = useUI();
+  const { state, dispatch } = useStore();
+  const { data: home, loading, error, refetch } = useApiResource(() => homeApi.getSummary());
+  const shiftActiveRef = useRef(state.shift.active);
+  shiftActiveRef.current = state.shift.active;
 
-  const loading = dataState === 'loading';
-  const error = dataState === 'error';
-  const normal = dataState === 'normal' || dataState === 'offline';
+  useEffect(() => {
+    if (!home) return;
+    if (home.device?.collected && !state.onboarding.deviceCollected) {
+      dispatch({ type: 'ob/setDeviceCollected', value: true });
+    }
+  }, [home, state.onboarding.deviceCollected, dispatch]);
+
+  // Sync from home payload only (not when local start/checkout flips active),
+  // so starting a shift isn't immediately undone by a stale summary.
+  useEffect(() => {
+    if (!home) return;
+    if (home.shift?.active && !shiftActiveRef.current) {
+      dispatch({ type: 'shift/startWork' });
+    } else if (!home.shift?.active && shiftActiveRef.current) {
+      dispatch({ type: 'shift/checkout' });
+    }
+  }, [home, dispatch]);
+
+  const picker = home?.picker;
+  const firstName = (picker?.name || '').trim().split(/\s+/)[0] || 'Picker';
+  const initials = picker?.initials || 'SP';
+  const roleLabel = picker ? `${picker.role || 'Picker'} · ID ${picker.id}` : 'Picker';
+  const deviceCollected = Boolean(home?.device?.collected || state.onboarding.deviceCollected);
+
+  useEffect(() => {
+    if (state.onboarding.deviceCollected && home && !home.device?.collected) {
+      refetch();
+    }
+  }, [state.onboarding.deviceCollected, home, refetch]);
 
   return (
     <Screen scroll contentStyle={styles.content}>
       <OfflineBanner />
       <View style={styles.pad}>
-        {/* header */}
         <View style={styles.header}>
           <View style={styles.headerLeft}>
-            <Avatar initials="RV" />
+            <Avatar initials={initials} />
             <View>
-              <Text style={[styles.hi, weight(800)]}>Hi, Rahul</Text>
-              <Text style={styles.role}>Picker · ID 4821</Text>
+              <Text style={[styles.hi, weight(800)]}>Hi, {firstName}</Text>
+              <Text style={styles.role}>{roleLabel}</Text>
             </View>
           </View>
           <Pressable style={styles.bell} onPress={() => navigation.navigate('Notifications')}>
             <Icon name="bell" size={21} color={colors.ink} strokeWidth={1.8} />
-            <View style={styles.bellDot} />
+            {(home?.unreadNotifications ?? 0) > 0 ? <View style={styles.bellDot} /> : null}
           </Pressable>
         </View>
 
-        {loading && (
+        {loading && !home && (
           <>
             <Skeleton height={150} style={styles.mb14} />
             <Skeleton height={78} style={styles.mb14} />
@@ -57,9 +85,11 @@ export const HomeScreen: React.FC = () => {
           </>
         )}
 
-        {error && <ErrorState onRetry={() => setDataState('normal')} />}
+        {error && !home && (
+          <ErrorState message={error || 'Check your connection and try again.'} onRetry={refetch} />
+        )}
 
-        {normal && (
+        {home && (
           <>
             {!deviceCollected && (
               <Pressable style={styles.collectCard} onPress={openCollectSheet}>
@@ -68,17 +98,18 @@ export const HomeScreen: React.FC = () => {
                 </View>
                 <View style={styles.flex1}>
                   <Text style={[styles.collectTitle, weight(800)]}>Collect your device</Text>
-                  <Text style={styles.collectSub}>{mockHome.collectDevice.copy}</Text>
+                  <Text style={styles.collectSub}>
+                    {home.device?.copy || 'Enter the manager OTP to receive your HHD'}
+                  </Text>
                 </View>
                 <Icon name="chevronRight" size={20} color="#B07A00" strokeWidth={2} />
               </Pressable>
             )}
 
-            {/* hub / shift card */}
             <View style={styles.hubCard}>
               <View style={styles.hubHeader}>
                 <View style={styles.hubTitleRow}>
-                  <Text style={[styles.hubName, weight(800)]}>{mockHome.hub.name}</Text>
+                  <Text style={[styles.hubName, weight(800)]}>{home.hub?.name || 'Hub'}</Text>
                   {shift.active && (
                     <View style={styles.livePill}>
                       <View style={styles.liveDot} />
@@ -88,15 +119,17 @@ export const HomeScreen: React.FC = () => {
                 </View>
                 <Icon name="pin" size={19} color={colors.inkMuted2} strokeWidth={2} />
               </View>
-              <Text style={styles.hubAddress}>{mockHome.hub.address}</Text>
+              <Text style={styles.hubAddress}>{home.hub?.address || '—'}</Text>
               <View style={styles.hubStats}>
                 <View style={styles.flex1}>
                   <Text style={styles.statLabel}>Accuracy</Text>
-                  <Text style={[styles.statValue, weight(700)]}>{mockHome.hub.accuracy}</Text>
+                  <Text style={[styles.statValue, weight(700)]}>{home.hub?.accuracy || '—'}</Text>
                 </View>
                 <View style={styles.flex1}>
                   <Text style={styles.statLabel}>Status</Text>
-                  <Text style={[styles.statValue, weight(700), { color: colors.primary }]}>On site ✓</Text>
+                  <Text style={[styles.statValue, weight(700), { color: colors.primary }]}>
+                    {home.hub?.onSite ? 'On site ✓' : 'Off site'}
+                  </Text>
                 </View>
               </View>
               <View style={styles.divider} />
@@ -111,6 +144,9 @@ export const HomeScreen: React.FC = () => {
                     <Text style={[styles.timerPill, mono(15, 700)]}>{shift.timer}</Text>
                   </View>
                   <PrimaryButton label="CHECK OUT" onPress={shift.checkout} danger height={52} fontSize={15} />
+                  <View style={styles.hubFooter}>
+                    <Text style={styles.hubFooterText}>Stay on site · checkout when your shift ends</Text>
+                  </View>
                 </>
               ) : (
                 <>
@@ -121,78 +157,82 @@ export const HomeScreen: React.FC = () => {
                       </View>
                       <Text style={[styles.todayShift, weight(700)]}>Today's Shift</Text>
                     </View>
-                    <Text style={[styles.shiftWindow, weight(800)]}>{mockHome.shiftWindow}</Text>
+                    <Text style={[styles.shiftWindow, weight(800)]}>{home.shift?.window || '—'}</Text>
                   </View>
                   <PrimaryButton label="START MY SHIFT" onPress={shift.startShift} height={52} fontSize={15} testID="start-shift" />
+                  <View style={styles.hubFooter}>
+                    <Text style={styles.hubFooterText}>Face or fingerprint required · on-site only</Text>
+                  </View>
                 </>
               )}
             </View>
 
-            {/* balance card */}
             <Pressable style={styles.balanceCard} onPress={() => navigation.navigate('Payouts')}>
-              <View style={styles.balanceLeft}>
-                <View style={styles.balanceIcon}>
-                  <Icon name="wallet" size={22} color={colors.white} strokeWidth={1.8} />
+              <View style={styles.balanceTop}>
+                <View style={styles.balanceLeft}>
+                  <View style={styles.balanceIcon}>
+                    <Icon name="wallet" size={22} color={colors.white} strokeWidth={1.8} />
+                  </View>
+                  <View style={styles.flex1}>
+                    <Text style={styles.balanceLabel}>Available Balance</Text>
+                    <Text style={[styles.balanceAmount, mono(24)]}>{home.balance?.available || '₹0'}</Text>
+                  </View>
                 </View>
-                <View>
-                  <Text style={styles.balanceLabel}>Available Balance</Text>
-                  <Text style={[styles.balanceAmount, mono(24)]}>{mockHome.balance.available}</Text>
-                  <Text style={styles.balancePending}>{mockHome.balance.pending}</Text>
-                </View>
+                <Icon name="chevronRight" size={22} color="rgba(255,255,255,0.8)" strokeWidth={2} />
               </View>
-              <Icon name="chevronRight" size={22} color="rgba(255,255,255,0.8)" strokeWidth={2} />
+              <View style={styles.balanceFooter}>
+                <Text style={styles.balancePending}>{home.balance?.pending || '₹0 pending'}</Text>
+                <Text style={[styles.balanceCta, weight(700)]}>View payouts</Text>
+              </View>
             </Pressable>
 
-            {/* orders card */}
             <View style={styles.ordersCard}>
               <View style={styles.ordersIcon}>
                 <Icon name="package" size={26} color={colors.teal} strokeWidth={1.8} />
               </View>
               <View style={styles.flex1}>
                 <View style={styles.ordersTop}>
-                  <Text style={[styles.ordersCount, weight(800)]}>{mockHome.orders.count}</Text>
+                  <Text style={[styles.ordersCount, weight(800)]}>{home.orders?.count ?? 0}</Text>
                   <Text style={styles.ordersUnit}>orders</Text>
-                  <Text style={[styles.ordersPending, weight(800)]}>{mockHome.orders.pending} pending</Text>
+                  <Text style={[styles.ordersPending, weight(800)]}>{home.orders?.pending ?? 0} pending</Text>
                 </View>
-                <Text style={styles.ordersSync}>{mockHome.orders.syncedLabel}</Text>
-                <ProgressBar pct={mockHome.orders.progress} color={colors.teal} />
+                <Text style={styles.ordersSync}>{home.orders?.syncedLabel || 'Orders synced from HHD'}</Text>
+                <ProgressBar pct={home.orders?.progress ?? 0} color={colors.teal} />
               </View>
             </View>
 
-            {/* metrics row */}
             <View style={styles.row12}>
               <View style={styles.metricTile}>
                 <View style={[styles.metricIcon, { backgroundColor: colors.amberBg }]}>
                   <Icon name="dollar" size={22} color={colors.amber} strokeWidth={1.8} />
                 </View>
-                <Text style={[styles.metricValue, mono(24)]}>{mockHome.metrics.todaysEarnings}</Text>
+                <Text style={[styles.metricValue, mono(24)]}>{home.metrics?.todaysEarnings || '₹0'}</Text>
                 <Text style={styles.metricLabel}>Today's Earnings</Text>
               </View>
               <View style={styles.metricTile}>
                 <View style={[styles.metricIcon, { backgroundColor: colors.primary }]}>
                   <Icon name="zap" size={22} color={colors.white} />
                 </View>
-                <Text style={[styles.metricValue, mono(24)]}>{mockHome.metrics.incentivesToday}</Text>
+                <Text style={[styles.metricValue, mono(24)]}>{home.metrics?.incentivesToday || '₹0'}</Text>
                 <Text style={styles.metricLabel}>Incentives Today</Text>
               </View>
             </View>
 
-            {/* performance */}
             <View style={styles.perfCard}>
               <View style={styles.perfHeader}>
                 <Text style={[styles.perfTitle, weight(800)]}>Performance Metrics</Text>
-                <Text style={[styles.perfPill, weight(800)]}>{mockHome.performance.rank}</Text>
+                <Text style={[styles.perfPill, weight(800)]}>{home.performance?.rank || '—'}</Text>
               </View>
               <View style={styles.perfRow}>
                 <Text style={styles.perfLabel}>Accuracy</Text>
-                <Text style={[styles.perfValue, weight(800)]}>{mockHome.performance.accuracy}%</Text>
+                <Text style={[styles.perfValue, weight(800)]}>{home.performance?.accuracy ?? 0}%</Text>
               </View>
-              <ProgressBar pct={mockHome.performance.accuracy} color={colors.primary} />
+              <ProgressBar pct={home.performance?.accuracy ?? 0} color={colors.primary} />
               <View style={[styles.perfRow, styles.mt16]}>
                 <Text style={styles.perfLabel}>Speed</Text>
-                <Text style={[styles.perfValue, weight(800)]}>{mockHome.performance.speedLabel}</Text>
+                <Text style={[styles.perfValue, weight(800)]}>{home.performance?.speedLabel || '0 items/hr'}</Text>
               </View>
-              <ProgressBar pct={mockHome.performance.speedPct} color={colors.amber} />
+              <ProgressBar pct={home.performance?.speedPct ?? 0} color={colors.amber} />
             </View>
           </>
         )}
@@ -220,34 +260,39 @@ const styles = StyleSheet.create({
   collectTitle: { fontSize: 14.5, color: '#7A5600' },
   collectSub: { fontSize: 12, color: colors.amberText },
 
-  hubCard: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 20, padding: 18, marginBottom: 14, shadowColor: 'rgba(16,40,24,1)', shadowOpacity: 0.04, shadowRadius: 10, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
+  hubCard: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 20, paddingHorizontal: 18, paddingTop: 18, paddingBottom: 14, marginBottom: 14, shadowColor: 'rgba(16,40,24,1)', shadowOpacity: 0.04, shadowRadius: 10, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
   hubHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 6 },
   hubTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 9, flex: 1 },
   hubName: { fontSize: 18 },
   livePill: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: colors.primarySoftBg, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 7 },
   liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.primary },
   liveText: { fontSize: 10.5, color: colors.primary },
-  hubAddress: { fontSize: 13, color: colors.inkSecondary, marginBottom: 16 },
-  hubStats: { flexDirection: 'row', gap: 20, marginBottom: 16 },
+  hubAddress: { fontSize: 13, color: colors.inkSecondary, marginBottom: 14 },
+  hubStats: { flexDirection: 'row', gap: 20, marginBottom: 14 },
   statLabel: { fontSize: 11.5, color: colors.inkMuted, ...weight(600) },
   statValue: { fontSize: 14, marginTop: 2 },
-  divider: { height: 1, backgroundColor: colors.borderSoft, marginBottom: 14 },
-  activeRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: colors.primarySoftBg, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, marginBottom: 14 },
+  divider: { height: 1, backgroundColor: colors.borderSoft, marginBottom: 12 },
+  activeRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: colors.primarySoftBg, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, marginBottom: 10 },
   activeLeft: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   activeDot: { width: 11, height: 11, borderRadius: 6, backgroundColor: colors.primary },
   activeLabel: { fontSize: 15, color: colors.primary },
   timerPill: { color: colors.primaryDark, backgroundColor: colors.white, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8, overflow: 'hidden' },
-  inactiveRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 },
+  inactiveRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
   clockChip: { width: 34, height: 34, borderRadius: 10, backgroundColor: colors.neutralGreenBg, alignItems: 'center', justifyContent: 'center' },
   todayShift: { fontSize: 14 },
   shiftWindow: { fontSize: 14, color: colors.primary },
+  hubFooter: { marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.borderSoft },
+  hubFooterText: { fontSize: 12, color: colors.inkMuted, textAlign: 'center', ...weight(600) },
 
-  balanceCard: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.inkGreen, borderRadius: 18, paddingHorizontal: 18, paddingVertical: 16, marginBottom: 14 },
-  balanceLeft: { flexDirection: 'row', alignItems: 'center', gap: 13 },
+  balanceCard: { backgroundColor: colors.inkGreen, borderRadius: 18, paddingHorizontal: 18, paddingTop: 16, paddingBottom: 12, marginBottom: 14 },
+  balanceTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
+  balanceLeft: { flexDirection: 'row', alignItems: 'center', gap: 13, flex: 1 },
   balanceIcon: { width: 46, height: 46, borderRadius: 13, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' },
   balanceLabel: { fontSize: 12.5, color: 'rgba(255,255,255,0.8)', ...weight(600) },
   balanceAmount: { color: colors.gold },
-  balancePending: { fontSize: 11, color: 'rgba(255,255,255,0.7)' },
+  balanceFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.12)', paddingTop: 10 },
+  balancePending: { fontSize: 12, color: 'rgba(255,255,255,0.7)' },
+  balanceCta: { fontSize: 12.5, color: colors.gold },
 
   ordersCard: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 18, padding: 16, marginBottom: 14 },
   ordersIcon: { width: 54, height: 54, borderRadius: 14, backgroundColor: colors.tealBg, alignItems: 'center', justifyContent: 'center' },

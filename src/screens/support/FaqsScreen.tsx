@@ -2,21 +2,37 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Screen } from '../../components/common/Screen';
 import { AppHeader } from '../../components/common/AppHeader';
+import { Skeleton } from '../../components/feedback/Skeleton';
+import { ErrorState } from '../../components/feedback/ErrorState';
+import { EmptyState } from '../../components/feedback/EmptyState';
 import { colors, weight } from '../../theme';
 import { useUI } from '../../hooks/useUI';
 import { useApiResource } from '../../hooks/useApiResource';
 import { supportApi } from '../../services/api/supportApi';
-import { mockFaqs } from '../../mock/faqs';
 
 export const FaqsScreen: React.FC = () => {
   const { faqOpen, setFaqOpen } = useUI();
-  const { data } = useApiResource(() => supportApi.faqs());
-  const faqs = data ?? mockFaqs;
+  const { data, loading, error, refetch } = useApiResource(() => supportApi.faqs());
+  const faqs = data ?? [];
 
   return (
     <Screen scroll edges={['top']}>
       <AppHeader title="FAQs" />
       <View style={styles.body}>
+        {loading && !data && (
+          <>
+            <Skeleton height={56} style={styles.mb10} />
+            <Skeleton height={56} style={styles.mb10} />
+            <Skeleton height={56} />
+          </>
+        )}
+
+        {error && !data && <ErrorState title="Couldn't load FAQs" onRetry={refetch} />}
+
+        {data && !faqs.length ? (
+          <EmptyState icon="chat" title="No FAQs available" subtitle="Check back later for help articles" compact />
+        ) : null}
+
         {faqs.map((f, i) => {
           const open = faqOpen === i;
           return (
@@ -38,6 +54,7 @@ export const FaqsScreen: React.FC = () => {
 
 const styles = StyleSheet.create({
   body: { padding: 16, paddingBottom: 28 },
+  mb10: { marginBottom: 10 },
   item: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 14, paddingHorizontal: 16, marginBottom: 10 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 16 },
   q: { flex: 1, fontSize: 14, color: colors.ink },

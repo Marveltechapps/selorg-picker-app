@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../../theme';
 
 interface Props {
@@ -13,6 +14,7 @@ interface Props {
 
 export const BottomSheet: React.FC<Props> = ({ visible, onClose, children, variant = 'bottom', dismissable = true }) => {
   const anim = useRef(new Animated.Value(0)).current;
+  const insets = useSafeAreaInsets();
 
   useEffect(() => {
     Animated.timing(anim, {
@@ -24,6 +26,7 @@ export const BottomSheet: React.FC<Props> = ({ visible, onClose, children, varia
   }, [visible, anim]);
 
   const translateY = anim.interpolate({ inputRange: [0, 1], outputRange: [variant === 'bottom' ? 400 : 40, 0] });
+  const bottomPad = variant === 'bottom' ? Math.max(insets.bottom, 12) + 16 : undefined;
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
@@ -34,6 +37,7 @@ export const BottomSheet: React.FC<Props> = ({ visible, onClose, children, varia
           <Animated.View
             style={[
               variant === 'bottom' ? styles.sheet : styles.dialog,
+              bottomPad != null ? { paddingBottom: bottomPad } : null,
               { transform: [{ translateY }], opacity: anim },
             ]}>
             {variant === 'bottom' ? <View style={styles.grabber} /> : null}
@@ -58,7 +62,6 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 26,
     paddingHorizontal: 22,
     paddingTop: 22,
-    paddingBottom: 30,
     maxHeight: '88%',
   },
   dialog: { backgroundColor: colors.surface, borderRadius: 22, padding: 24, maxHeight: '80%' },

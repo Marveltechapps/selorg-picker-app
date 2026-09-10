@@ -17,12 +17,12 @@ function buildCalendar(): CalendarCell[] {
 }
 
 export const mockAttendance = {
-  present: { window: '9:00 AM – 6:00 PM', punchedInOnTime: true, hoursToday: '07:24:10', pct: 82 },
+  present: { window: '12:00 AM – 11:59 PM', punchedInOnTime: true, hoursToday: '07:24:10', pct: 82 },
   detailsRows: [
     { k: 'Warehouse / Darkstore', v: 'Indiranagar' },
-    { k: 'Punch In', v: '09:02 AM' },
-    { k: 'Expected Punch Out', v: '06:00 PM' },
-    { k: 'Scheduled Hours', v: '9 hrs' },
+    { k: 'Punch In', v: '12:02 AM' },
+    { k: 'Expected Punch Out', v: '11:59 PM' },
+    { k: 'Scheduled Hours', v: '24 hrs' },
   ] as KeyValue[],
   ot: {
     totalHrs: '12 hrs',

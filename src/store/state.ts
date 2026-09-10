@@ -30,6 +30,16 @@ export interface AppState {
     trainDone: boolean[];
     faceDone: boolean;
     gate: StatusGate;
+    statusHydrated: boolean;
+    statusLoading: boolean;
+    statusError: string | null;
+    application: {
+      rejectionReason: string | null;
+      statusMessage: string | null;
+      verification: { key: string; label: string; status: string; done: boolean }[];
+      nextAction: 'bank_details' | 'collect_device' | 'enter_app' | null;
+      canReapply: boolean;
+    } | null;
     mgrOtp: string;
     mgrSent: boolean;
     deviceAck: boolean;
@@ -52,6 +62,8 @@ export interface AppState {
     wdAmount: string;
     wdBank: string;
     wdKey: string | null;
+    /** Bumped after a successful withdraw so payout screens refetch history. */
+    txNonce: number;
   };
 
   support: {
@@ -72,6 +84,7 @@ export interface AppState {
     videoOpen: boolean;
     videoScope: 'ob' | 'profile' | '';
     videoIdx: number;
+    videoId: string | null;
     videoTitle: string;
     videoPlaying: boolean;
     videoProgress: number;
@@ -81,6 +94,7 @@ export interface AppState {
 export const initialState: AppState = {
   auth: {
     channel: 'mobile',
+    intent: 'login',
     loginPhone: '',
     loginEmail: '',
     agree: false,
@@ -88,14 +102,17 @@ export const initialState: AppState = {
     resendIn: 0,
     token: null,
     isAuthenticated: false,
+    sessionReady: false,
+    busy: false,
+    loginNotFound: false,
   },
   profile: {
-    edit: { name: 'Rahul Verma', dob: '12 / 08 / 1996', gender: 'Male', email: 'rahul.verma@gmail.com' },
+    edit: { name: '', dob: '', gender: 'Male', email: '' },
     personal: {
-      altPhone: '', address: '80 Ft Rd, HAL 2nd Stage', city: 'Bengaluru', pincode: '560038',
-      emgName: 'Sunita Verma', emgPhone: '9876500000', emgRel: 'Parent',
+      altPhone: '', address: '', city: '', pincode: '',
+      emgName: '', emgPhone: '', emgRel: 'Parent',
     },
-    bank: { holder: 'Rahul Verma', bank: 'HDFC Bank', acc: '50100234567821', ifsc: 'HDFC0001234' },
+    bank: { holder: '', bank: '', acc: '', ifsc: '' },
     attempts: { edit: false, personal: false, bank: false, obProfile: false, obKyc: false, obBank: false },
   },
   onboarding: {
@@ -108,7 +125,11 @@ export const initialState: AppState = {
     shift: '',
     trainDone: [false, false, false, false],
     faceDone: false,
-    gate: 'review',
+    gate: 'under_review',
+    statusHydrated: false,
+    statusLoading: false,
+    statusError: null,
+    application: null,
     mgrOtp: '',
     mgrSent: false,
     deviceAck: false,
@@ -117,15 +138,9 @@ export const initialState: AppState = {
   shift: { step: 'none', active: false, elapsed: 0, resendIn: 0 },
   attendance: { tab: 'details' },
   settings: { push: true, shiftRem: true, payout: true, incentive: false, sound: true, lang: 'English' },
-  wallet: { wdSheet: false, wdAmount: '', wdBank: 'HDFC ••7821', wdKey: null },
+  wallet: { wdSheet: false, wdAmount: '', wdBank: '', wdKey: null, txNonce: 0 },
   support: {
-    chatMsgs: [
-      {
-        who: 'agent',
-        text: 'Hi Rahul 👋 I’m Anita from Selorg support. How can I help you today?',
-        time: '10:24',
-      },
-    ],
+    chatMsgs: [],
     chatInput: '',
     chatTyping: false,
     profTrainDone: [false, false, false, false],
@@ -141,6 +156,7 @@ export const initialState: AppState = {
     videoOpen: false,
     videoScope: '',
     videoIdx: -1,
+    videoId: null,
     videoTitle: '',
     videoPlaying: false,
     videoProgress: 0,

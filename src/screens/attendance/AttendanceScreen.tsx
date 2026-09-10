@@ -4,14 +4,14 @@ import { Screen } from '../../components/common/Screen';
 import { OfflineBanner } from '../../components/common/OfflineBanner';
 import { ProgressRing } from '../../components/common/ProgressRing';
 import { EmptyState } from '../../components/feedback/EmptyState';
+import { ErrorState } from '../../components/feedback/ErrorState';
+import { Skeleton } from '../../components/feedback/Skeleton';
 import { KeyValueRow } from '../../components/lists/KeyValueRow';
 import { Icon } from '../../components/icons/Icon';
 import { colors, weight, mono } from '../../theme';
 import { useAttendance } from '../../hooks/useAttendance';
-import { useUI } from '../../hooks/useUI';
 import { useApiResource } from '../../hooks/useApiResource';
 import { attendanceApi } from '../../services/api/attendanceApi';
-import { mockAttendance } from '../../mock/attendance';
 import type { AttendanceTab, IconName } from '../../types';
 
 const TABS: { key: AttendanceTab; label: string; icon: IconName }[] = [
@@ -30,10 +30,12 @@ const MonthPager: React.FC<{ month: string }> = ({ month }) => (
 
 export const AttendanceScreen: React.FC = () => {
   const att = useAttendance();
-  const { dataState } = useUI();
-  const { data } = useApiResource(() => attendanceApi.getSummary());
-  const a = data ?? mockAttendance;
-  const hours = att.liveHours ?? a.present.hoursToday;
+  const { data: a, loading, error, refetch } = useApiResource(() => attendanceApi.getSummary());
+  const hours = att.liveHours ?? a?.present.hoursToday ?? '—';
+  const detailsRows = a?.detailsRows ?? [];
+  const otWeeks = a?.ot.weeks ?? [];
+  const dow = a?.history.dow ?? [];
+  const cells = a?.history.cells ?? [];
 
   return (
     <Screen scroll contentStyle={styles.content}>
@@ -55,129 +57,143 @@ export const AttendanceScreen: React.FC = () => {
       </View>
 
       <View style={styles.body}>
-        {/* present status card — shown on all tabs */}
-        <View style={styles.presentCard}>
-          <View style={styles.flex1}>
-            <View style={styles.presentRow}>
-              <View style={styles.presentDot} />
-              <Text style={[styles.presentLabel, weight(800)]}>Present</Text>
-            </View>
-            <Text style={styles.presentWindow}>{a.present.window}</Text>
-            <View style={styles.punchRow}>
-              <View style={styles.punchTick}>
-                <Text style={styles.punchTickText}>✓</Text>
-              </View>
-              <Text style={styles.punchText}>Punched in on time</Text>
-            </View>
-            <Text style={styles.hoursLabel}>Hours Worked Today</Text>
-            <Text style={mono(24)}>{hours}</Text>
-          </View>
-          <ProgressRing size={88} stroke={8} pct={a.present.pct} label={`${a.present.pct}%`} labelColor={colors.primary} />
-        </View>
+        {loading && !a && (
+          <>
+            <Skeleton height={140} style={styles.mb16} />
+            <Skeleton height={180} />
+          </>
+        )}
 
-        {att.tab === 'details' && (
-          <View style={styles.card}>
-            {a.detailsRows.map(r => (
-              <KeyValueRow key={r.k} label={r.k} value={r.v} />
-            ))}
-            <KeyValueRow
-              label="Status"
-              last
-              value={
-                <View style={styles.statusPill}>
+        {error && !a && <ErrorState title="Couldn't load attendance" onRetry={refetch} />}
+
+        {a && (
+          <>
+            <View style={styles.presentCard}>
+              <View style={styles.flex1}>
+                <View style={styles.presentRow}>
                   <View style={styles.presentDot} />
-                  <Text style={[styles.statusText, weight(700)]}>Active</Text>
+                  <Text style={[styles.presentLabel, weight(800)]}>Present</Text>
                 </View>
-              }
-            />
-          </View>
-        )}
+                <Text style={styles.presentWindow}>{a.present.window || '—'}</Text>
+                {a.present.punchedInOnTime && (
+                  <View style={styles.punchRow}>
+                    <View style={styles.punchTick}>
+                      <Text style={styles.punchTickText}>✓</Text>
+                    </View>
+                    <Text style={styles.punchText}>Punched in on time</Text>
+                  </View>
+                )}
+                <Text style={styles.hoursLabel}>Hours Worked Today</Text>
+                <Text style={mono(24)}>{hours}</Text>
+              </View>
+              <ProgressRing size={88} stroke={8} pct={a.present.pct} label={`${a.present.pct}%`} labelColor={colors.primary} />
+            </View>
 
-        {att.tab === 'ot' && (
-          <View>
-            <MonthPager month={a.history.month} />
-            {dataState === 'empty' ? (
-              <EmptyState icon="zap" title="No overtime hours recorded" subtitle="for March 2026" compact />
-            ) : (
-              <>
-                <View style={styles.otSummary}>
-                  <View>
-                    <Text style={styles.otSmall}>Total OT Hours</Text>
-                    <Text style={[mono(30), { color: colors.primaryDeep }]}>{a.ot.totalHrs}</Text>
-                    <Text style={styles.otRate}>
-                      OT Rate · <Text style={weight(700)}>{a.ot.rate}</Text>
-                    </Text>
-                  </View>
-                  <View style={styles.otIcon}>
-                    <Icon name="zap" size={30} color={colors.white} />
-                  </View>
-                </View>
-                <Text style={[styles.weeklyTitle, weight(800)]}>Weekly Breakdown</Text>
-                {a.ot.weeks.map(w => (
-                  <View key={w.week} style={styles.weekRow}>
-                    <View>
-                      <Text style={[styles.weekName, weight(800)]}>{w.week}</Text>
-                      <Text style={styles.weekRange}>{w.range}</Text>
-                    </View>
-                    <View style={styles.weekRight}>
-                      <Text style={[styles.weekHrs, weight(800)]}>{w.hrs}</Text>
-                      <Text style={styles.weekAmt}>{w.amt}</Text>
-                    </View>
-                  </View>
+            {att.tab === 'details' && (
+              <View style={styles.card}>
+                {detailsRows.map(r => (
+                  <KeyValueRow key={r.k} label={r.k} value={r.v} />
                 ))}
-                <View style={styles.otEarnings}>
-                  <View style={styles.otEarningsIcon}>
-                    <Icon name="trophy" size={24} color={colors.white} strokeWidth={2.2} />
-                  </View>
-                  <View>
-                    <Text style={styles.otSmall}>Total OT Earnings</Text>
-                    <Text style={[mono(26), { color: colors.primaryDeep }]}>{a.ot.totalEarnings}</Text>
-                  </View>
-                </View>
-              </>
+                <KeyValueRow
+                  label="Status"
+                  last
+                  value={
+                    <View style={styles.statusPill}>
+                      <View style={styles.presentDot} />
+                      <Text style={[styles.statusText, weight(700)]}>Active</Text>
+                    </View>
+                  }
+                />
+              </View>
             )}
-          </View>
-        )}
 
-        {att.tab === 'history' && (
-          <View>
-            <MonthPager month={a.history.month} />
-            <View style={styles.calCard}>
-              <View style={styles.dowRow}>
-                {a.history.dow.map((d, i) => (
-                  <Text key={i} style={styles.dow}>{d}</Text>
-                ))}
-              </View>
-              <View style={styles.calGrid}>
-                {a.history.cells.map((c, i) => (
-                  <View key={i} style={styles.calCell}>
-                    <View style={[styles.calCircle, c.selected && styles.calCircleSel]}>
-                      <Text style={[styles.calNum, weight(c.selected ? 700 : 500), c.selected && styles.calNumSel]}>{c.n}</Text>
+            {att.tab === 'ot' && (
+              <View>
+                <MonthPager month={a.history.month || '—'} />
+                {!otWeeks.length ? (
+                  <EmptyState icon="zap" title="No overtime hours recorded" subtitle="for this period" compact />
+                ) : (
+                  <>
+                    <View style={styles.otSummary}>
+                      <View>
+                        <Text style={styles.otSmall}>Total OT Hours</Text>
+                        <Text style={[mono(30), { color: colors.primaryDeep }]}>{a.ot.totalHrs}</Text>
+                        <Text style={styles.otRate}>
+                          OT Rate · <Text style={weight(700)}>{a.ot.rate}</Text>
+                        </Text>
+                      </View>
+                      <View style={styles.otIcon}>
+                        <Icon name="zap" size={30} color={colors.white} />
+                      </View>
                     </View>
-                    <View
-                      style={[
-                        styles.calDot,
-                        {
-                          backgroundColor:
-                            c.tone === 'present' ? colors.primary : c.tone === 'half' ? colors.amber : 'transparent',
-                        },
-                      ]}
-                    />
+                    <Text style={[styles.weeklyTitle, weight(800)]}>Weekly Breakdown</Text>
+                    {otWeeks.map(w => (
+                      <View key={w.week} style={styles.weekRow}>
+                        <View>
+                          <Text style={[styles.weekName, weight(800)]}>{w.week}</Text>
+                          <Text style={styles.weekRange}>{w.range}</Text>
+                        </View>
+                        <View style={styles.weekRight}>
+                          <Text style={[styles.weekHrs, weight(800)]}>{w.hrs}</Text>
+                          <Text style={styles.weekAmt}>{w.amt}</Text>
+                        </View>
+                      </View>
+                    ))}
+                    <View style={styles.otEarnings}>
+                      <View style={styles.otEarningsIcon}>
+                        <Icon name="trophy" size={24} color={colors.white} strokeWidth={2.2} />
+                      </View>
+                      <View>
+                        <Text style={styles.otSmall}>Total OT Earnings</Text>
+                        <Text style={[mono(26), { color: colors.primaryDeep }]}>{a.ot.totalEarnings}</Text>
+                      </View>
+                    </View>
+                  </>
+                )}
+              </View>
+            )}
+
+            {att.tab === 'history' && (
+              <View>
+                <MonthPager month={a.history.month || '—'} />
+                <View style={styles.calCard}>
+                  <View style={styles.dowRow}>
+                    {dow.map((d, i) => (
+                      <Text key={i} style={styles.dow}>{d}</Text>
+                    ))}
                   </View>
-                ))}
+                  <View style={styles.calGrid}>
+                    {cells.map((c, i) => (
+                      <View key={i} style={styles.calCell}>
+                        <View style={[styles.calCircle, c.selected && styles.calCircleSel]}>
+                          <Text style={[styles.calNum, weight(c.selected ? 700 : 500), c.selected && styles.calNumSel]}>{c.n}</Text>
+                        </View>
+                        <View
+                          style={[
+                            styles.calDot,
+                            {
+                              backgroundColor:
+                                c.tone === 'present' ? colors.primary : c.tone === 'half' ? colors.amber : 'transparent',
+                            },
+                          ]}
+                        />
+                      </View>
+                    ))}
+                  </View>
+                </View>
+                <View style={styles.historyTiles}>
+                  <View style={[styles.historyTile, { backgroundColor: colors.primarySoftBg }]}>
+                    <Text style={[styles.historyNum, { color: colors.primaryDeep }]}>{a.history.presentDays}</Text>
+                    <Text style={[styles.historyLabel, { color: colors.primaryDark }]}>Present Days</Text>
+                  </View>
+                  <View style={[styles.historyTile, { backgroundColor: colors.amberBg }]}>
+                    <Text style={[styles.historyNum, { color: colors.amberText2 }]}>{a.history.halfDays}</Text>
+                    <Text style={[styles.historyLabel, { color: colors.amberText }]}>Half Days</Text>
+                  </View>
+                </View>
               </View>
-            </View>
-            <View style={styles.historyTiles}>
-              <View style={[styles.historyTile, { backgroundColor: colors.primarySoftBg }]}>
-                <Text style={[styles.historyNum, { color: colors.primaryDeep }]}>{a.history.presentDays}</Text>
-                <Text style={[styles.historyLabel, { color: colors.primaryDark }]}>Present Days</Text>
-              </View>
-              <View style={[styles.historyTile, { backgroundColor: colors.amberBg }]}>
-                <Text style={[styles.historyNum, { color: colors.amberText2 }]}>{a.history.halfDays}</Text>
-                <Text style={[styles.historyLabel, { color: colors.amberText }]}>Half Days</Text>
-              </View>
-            </View>
-          </View>
+            )}
+          </>
         )}
       </View>
     </Screen>
@@ -186,6 +202,7 @@ export const AttendanceScreen: React.FC = () => {
 
 const styles = StyleSheet.create({
   content: { paddingBottom: 24 },
+  mb16: { marginBottom: 16 },
   flex1: { flex: 1 },
   header: { backgroundColor: colors.surface, paddingHorizontal: 20, paddingTop: 16, borderBottomWidth: 1, borderBottomColor: colors.borderSoft },
   title: { fontSize: 20, marginBottom: 2 },

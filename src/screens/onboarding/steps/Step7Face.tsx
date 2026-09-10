@@ -1,12 +1,37 @@
-import React from 'react';
+import React, { useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { colors, weight } from '../../../theme';
 import { Icon } from '../../../components/icons/Icon';
 import { PrimaryButton } from '../../../components/buttons/PrimaryButton';
 import { useOnboarding } from '../../../hooks/useOnboarding';
+import { onboardingApi } from '../../../services/api/onboardingApi';
+import { ApiError } from '../../../services/api/client';
+import { useStore } from '../../../store/AppStore';
 
 export const Step7Face: React.FC = () => {
   const ob = useOnboarding();
+  const { dispatch } = useStore();
+  const [busy, setBusy] = useState(false);
+  const locked = useRef(false);
+
+  const capture = async () => {
+    if (locked.current) return;
+    locked.current = true;
+    setBusy(true);
+    try {
+      await onboardingApi.verifyFace({ source: 'onboarding' });
+      ob.setFaceDone(true);
+    } catch (e) {
+      dispatch({
+        type: 'ui/setToast',
+        value: e instanceof ApiError ? e.message : 'Face verification failed',
+      });
+    } finally {
+      locked.current = false;
+      setBusy(false);
+    }
+  };
+
   return (
     <View style={styles.card}>
       <Text style={[styles.title, weight(800)]}>Face verification</Text>
@@ -24,7 +49,15 @@ export const Step7Face: React.FC = () => {
           <View style={styles.circleReady}>
             <Icon name="face" size={64} color={colors.primary} />
           </View>
-          <PrimaryButton label="Capture & verify" onPress={() => ob.setFaceDone(true)} height={50} fontSize={14} />
+          <PrimaryButton
+            label={busy ? 'Verifying…' : 'Capture & verify'}
+            onPress={() => {
+              void capture();
+            }}
+            height={50}
+            fontSize={14}
+            disabled={busy}
+          />
         </>
       )}
     </View>

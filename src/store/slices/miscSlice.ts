@@ -12,6 +12,8 @@ export function miscSlice(state: AppState, action: Action): AppState | null {
       return { ...state, settings: { ...state.settings, [action.key]: !state.settings[action.key] } };
     case 'settings/setLang':
       return { ...state, settings: { ...state.settings, lang: action.value } };
+    case 'settings/hydrate':
+      return { ...state, settings: { ...state.settings, ...action.value } };
 
     case 'wallet/openWithdraw':
       return { ...state, wallet: { ...state.wallet, wdSheet: true, wdAmount: '', wdKey: `wd_${Date.now()}` } };
@@ -19,6 +21,8 @@ export function miscSlice(state: AppState, action: Action): AppState | null {
       return { ...state, wallet: { ...state.wallet, wdSheet: false } };
     case 'wallet/setAmount':
       return { ...state, wallet: { ...state.wallet, wdAmount: digitsOnly(action.value, 6) } };
+    case 'wallet/invalidateTxns':
+      return { ...state, wallet: { ...state.wallet, txNonce: state.wallet.txNonce + 1 } };
 
     case 'support/setChatInput':
       return { ...state, support: { ...state.support, chatInput: action.value } };
@@ -31,6 +35,8 @@ export function miscSlice(state: AppState, action: Action): AppState | null {
           chatInput: action.who === 'me' ? '' : state.support.chatInput,
         },
       };
+    case 'support/setMessages':
+      return { ...state, support: { ...state.support, chatMsgs: action.messages } };
     case 'support/setTyping':
       return { ...state, support: { ...state.support, chatTyping: action.value } };
     case 'support/markTrainingDone': {

@@ -4,6 +4,8 @@ import { initialState } from './state';
 import type { Action } from './actions';
 import { rootReducer } from './reducer';
 import { storageService } from '../services/storage/storageService';
+import { trainingApi } from '../services/api/trainingApi';
+import { onboardingApi } from '../services/api/onboardingApi';
 
 interface Store {
   state: AppState;
@@ -12,8 +14,7 @@ interface Store {
 
 const AppStoreContext = createContext<Store | undefined>(undefined);
 
-/** Only durable user preferences are persisted; session/auth resets on relaunch
- *  (matches the source app, which always opens at Login). */
+/** Durable preferences only. Auth token is restored separately on boot. */
 const PERSIST_KEYS: (keyof AppState)[] = ['settings'];
 
 export const AppStoreProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -62,12 +63,15 @@ export const AppStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       const next = state.ui.videoProgress + 100 / 60;
       if (next >= 100) {
         dispatch({ type: 'ui/setVideoProgress', value: 100 });
+        const videoId = state.ui.videoId;
         if (state.ui.videoScope === 'ob') {
           if (!state.onboarding.trainDone[state.ui.videoIdx]) {
             dispatch({ type: 'ob/toggleTrain', index: state.ui.videoIdx });
           }
+          if (videoId) void onboardingApi.completeTrainingVideo(videoId);
         } else if (state.ui.videoScope === 'profile') {
           dispatch({ type: 'support/markTrainingDone', index: state.ui.videoIdx });
+          if (videoId) void trainingApi.markComplete(videoId);
         }
       } else {
         dispatch({ type: 'ui/setVideoProgress', value: next });

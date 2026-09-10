@@ -34,6 +34,7 @@ export function uiSlice(state: AppState, action: Action): AppState | null {
           videoOpen: true,
           videoScope: action.scope,
           videoIdx: action.index,
+          videoId: action.videoId ?? null,
           videoTitle: action.title,
           videoPlaying: true,
           videoProgress: 0,
@@ -44,7 +45,7 @@ export function uiSlice(state: AppState, action: Action): AppState | null {
     case 'ui/setVideoProgress':
       return { ...state, ui: { ...ui, videoProgress: action.value, videoPlaying: action.value >= 100 ? false : ui.videoPlaying } };
     case 'ui/closeVideo':
-      return { ...state, ui: { ...ui, videoOpen: false, videoPlaying: false } };
+      return { ...state, ui: { ...ui, videoOpen: false, videoPlaying: false, videoId: null } };
     default:
       return null;
   }

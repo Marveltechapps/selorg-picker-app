@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Screen } from '../../components/common/Screen';
 import { AppHeader } from '../../components/common/AppHeader';
@@ -14,6 +14,8 @@ import { useSettings } from '../../hooks/useSettings';
 import { useUI } from '../../hooks/useUI';
 import { config } from '../../constants/config';
 import { helpActions, settingsRows, languageOptions } from '../../mock/support';
+import { profileApi } from '../../services/api/profileApi';
+import { ApiError } from '../../services/api/client';
 import type { Language } from '../../types';
 
 export const SupportSettingsScreen: React.FC = () => {
@@ -23,8 +25,32 @@ export const SupportSettingsScreen: React.FC = () => {
 
   const onHelp = (action: 'chat' | 'call' | 'mail') => {
     if (action === 'chat') navigation.navigate('ChatSupport');
-    else if (action === 'call') toast('Calling support…');
-    else toast('Opening mail…');
+    else if (action === 'call') {
+      const phone = config.supportPhone.replace(/\s+/g, '');
+      void Linking.openURL(`tel:${phone}`).catch(() => toast('Unable to start a call'));
+    } else {
+      void Linking.openURL(`mailto:${config.supportEmail}`).catch(() => toast('Unable to open mail'));
+    }
+  };
+
+  const requestDeletion = () => {
+    Alert.alert(
+      'Delete account?',
+      'We’ll schedule this account for deletion. You can contact support if this was a mistake.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Request deletion',
+          style: 'destructive',
+          onPress: () => {
+            void profileApi
+              .requestAccountDeletion()
+              .then(() => toast('Deletion requested'))
+              .catch((e) => toast(e instanceof ApiError ? e.message : 'Could not submit request'));
+          },
+        },
+      ],
+    );
   };
 
   return (
@@ -72,6 +98,9 @@ export const SupportSettingsScreen: React.FC = () => {
 
         <Text style={styles.version}>{config.appVersion}</Text>
         <OutlineButton label="Logout" icon="logout" color={colors.danger} onPress={() => setConfirmLogout(true)} style={styles.logout} />
+        <Pressable onPress={requestDeletion} style={styles.deleteWrap}>
+          <Text style={styles.deleteText}>Request account deletion</Text>
+        </Pressable>
       </View>
     </Screen>
   );
@@ -93,4 +122,6 @@ const styles = StyleSheet.create({
   faqQ: { fontSize: 18, color: colors.inkSecondary },
   version: { textAlign: 'center', fontSize: 11.5, color: colors.inkMuted2, marginVertical: 14 },
   logout: { borderColor: colors.dangerBorder },
+  deleteWrap: { alignItems: 'center', paddingVertical: 16 },
+  deleteText: { fontSize: 13, color: colors.danger, fontWeight: '700' },
 });

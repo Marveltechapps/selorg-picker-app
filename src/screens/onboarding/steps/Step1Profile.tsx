@@ -34,6 +34,7 @@ export const Step1Profile: React.FC = () => {
       />
       <Text style={styles.label}>Gender</Text>
       <SegmentedControl
+        variant="outline"
         options={['Male', 'Female', 'Other'] as const}
         value={ob.profile.gender}
         onChange={v => ob.setField('obProfile', 'gender', v)}
@@ -58,5 +59,5 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   photoLabel: { fontSize: 12.5, color: colors.primary },
-  label: { fontSize: 12, ...weight(600), color: colors.inkSecondary, marginBottom: 6 },
+  label: { fontSize: 12, ...weight(700), color: colors.ink, marginBottom: 8 },
 });

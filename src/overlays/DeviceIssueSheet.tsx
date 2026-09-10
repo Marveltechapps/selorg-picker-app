@@ -16,9 +16,13 @@ export const DeviceIssueSheet: React.FC = () => {
       ui.toast('Select an issue first');
       return;
     }
-    await profileApi.reportDeviceIssue({ reason: ui.deviceReason });
-    ui.closeDeviceSheet();
-    ui.toast('Issue reported · support will call you');
+    try {
+      await profileApi.reportDeviceIssue({ reason: ui.deviceReason });
+      ui.closeDeviceSheet();
+      ui.toast('Issue reported · support will call you');
+    } catch (e) {
+      ui.toast(e instanceof Error ? e.message : 'Failed to report issue');
+    }
   };
 
   return (

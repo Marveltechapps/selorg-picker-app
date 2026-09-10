@@ -32,7 +32,7 @@ export const OnboardingWizardScreen: React.FC = () => {
 
   return (
     <Screen scroll edges={['top']}>
-      <AppHeader title="Complete your profile" onBack={ob.back} />
+      <AppHeader title="Complete your profile" onBack={ob.back} flush />
       <View style={styles.body}>
         <StepTracker phase={ob.phase} />
         <StepView />
@@ -47,7 +47,7 @@ export const OnboardingWizardScreen: React.FC = () => {
 
 const styles = StyleSheet.create({
   body: { padding: 22, paddingBottom: 28 },
-  navRow: { flexDirection: 'row', gap: 10, marginTop: 18 },
-  backBtn: { paddingHorizontal: 20 },
+  navRow: { flexDirection: 'row', gap: 10, marginTop: 18, alignItems: 'stretch' },
+  backBtn: { paddingHorizontal: 16, flexShrink: 0 },
   nextBtn: { flex: 1 },
 });

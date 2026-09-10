@@ -10,4 +10,6 @@ export { trainingApi } from './trainingApi';
 export { supportApi } from './supportApi';
 export { bankApi } from './bankApi';
 export { documentApi } from './documentApi';
-export { ApiError, request } from './client';
+export { homeApi } from './homeApi';
+export { ApiError, request, requestPaginated, setUnauthorizedHandler } from './client';
+export * from './mappers';

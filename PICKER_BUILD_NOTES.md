@@ -18,15 +18,15 @@ native module. On this machine the generated object-file path overflows 260 char
 ```
 ninja: error: Stat(.../android/app/.cxx/Debug/<hash>/arm64-v8a/
   safeareacontext_autolinked_build/CMakeFiles/react_codegen_safeareacontext.dir/
-  C_/Users/lmbac/Desktop/Selorg_V1.3/Selorg_PickerApp_V1.3/SelorgPickerApp/
+  C_/Users/lmbac/Desktop/Selorg_V1.3/Selorg_PickerApp_V1.3/
   node_modules/react-native-safe-area-context/common/cpp/react/renderer/components/
   safeareacontext/RNCSafeAreaViewShadowNode.cpp.o): Filename longer than 260 characters
 ```
 
 The object name embeds the **canonical project path a second time** (CMake mangles the
 out-of-tree codegen source path into the `.o` name). The project sits at
-`C:\Users\lmbac\Desktop\Selorg V1.3\Selorg PickerApp V1.3\SelorgPickerApp\` (≈ 69 chars),
-so the doubled path clears 260.
+`C:\Users\lmbac\Desktop\Selorg V1.3\Selorg PickerApp V1.3\` (≈ 54 chars),
+so the doubled path can still clear 260.
 
 ### What does NOT fix it
 - `subst X:` / `mklink /J` junction — RN's Gradle plugin `realpath`s the location, so the
@@ -46,7 +46,7 @@ Open a **new** shell, then `cd android && ./gradlew :app:assembleDebug`.
 
 **B — Build from a short real path (no admin):**
 ```
-robocopy "C:\Users\lmbac\Desktop\Selorg V1.3\Selorg PickerApp V1.3\SelorgPickerApp" C:\sp /E /XD node_modules
+robocopy "C:\Users\lmbac\Desktop\Selorg V1.3\Selorg PickerApp V1.3" C:\sp /E /XD node_modules
 cd /d C:\sp && npm install && cd android && gradlew.bat :app:assembleDebug
 ```
 `C:\sp\…` keeps the doubled path under 260. (This is what was used to verify the build —
@@ -73,13 +73,13 @@ Output: **`android/app/build/outputs/apk/debug/app-debug.apk`** — **54 MB**, c
 C++ TurboModule/Fabric codegen for svg / screens / gesture-handler / safe-area /
 async-storage), `libhermesvm.so`, `libreactnative.so`, `AndroidManifest.xml`.
 
-The APK is copied into the repo at **`SelorgPickerApp/app-debug.apk`**; the full Gradle
-log is at **`SelorgPickerApp/android-build-success.log`**. The `C:\rn` scratch copy was
+The APK is copied into the repo at **`app-debug.apk`**; the full Gradle
+log is at **`android-build-success.log`**. The `C:\rn` scratch copy was
 deleted after the build.
 
 To install & run:
 ```
-adb install -r SelorgPickerApp/app-debug.apk
+adb install -r app-debug.apk
 adb shell monkey -p com.selorgpickerapp -c android.intent.category.LAUNCHER 1
 ```
 (debug builds fetch JS from Metro — run `npx react-native start` first, from a short path).

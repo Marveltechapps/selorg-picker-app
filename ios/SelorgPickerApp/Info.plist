@@ -34,6 +34,12 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>NSCameraUsageDescription</key>
+	<string>Selorg needs camera access for face verification when starting your shift and for KYC documents.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Selorg uses Face ID to verify your identity when starting a shift.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Selorg needs photo library access to upload your KYC documents.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string></string>
 	<key>UILaunchStoryboardName</key>

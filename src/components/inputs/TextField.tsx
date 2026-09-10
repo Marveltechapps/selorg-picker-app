@@ -35,7 +35,7 @@ export const TextField: React.FC<Props> = ({ label, value, onChangeText, error, 
 
 const styles = StyleSheet.create({
   wrap: { marginBottom: 14 },
-  label: { fontSize: 12, color: colors.inkSecondary, marginBottom: 6 },
+  label: { fontSize: 12, color: colors.ink, marginBottom: 6 },
   input: {
     width: '100%',
     borderWidth: 1.5,

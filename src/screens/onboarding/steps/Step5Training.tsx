@@ -2,61 +2,86 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, weight } from '../../../theme';
 import { Icon } from '../../../components/icons/Icon';
+import { Skeleton } from '../../../components/feedback/Skeleton';
+import { ErrorState } from '../../../components/feedback/ErrorState';
+import { EmptyState } from '../../../components/feedback/EmptyState';
 import { useOnboarding } from '../../../hooks/useOnboarding';
 import { useUI } from '../../../hooks/useUI';
 import { useApiResource } from '../../../hooks/useApiResource';
 import { onboardingApi } from '../../../services/api/onboardingApi';
-import { mockOnboardingTraining } from '../../../mock/onboarding';
 import { pct } from '../../../utils/formatters';
 
 export const Step5Training: React.FC = () => {
   const ob = useOnboarding();
   const { openVideo } = useUI();
-  const { data } = useApiResource(() => onboardingApi.getTraining());
-  const modules = data ?? mockOnboardingTraining;
+  const { data, loading, error, refetch } = useApiResource(() => onboardingApi.getTraining());
+  const modules = data ?? [];
   const doneCount = ob.trainDone.filter(Boolean).length;
   const total = modules.length;
 
   return (
     <View>
-      <View style={styles.banner}>
-        <View style={styles.bannerIcon}>
-          <Icon name="book" size={26} color={colors.white} strokeWidth={1.8} />
-        </View>
-        <View>
-          <Text style={[styles.bannerTitle, weight(800)]}>Complete all modules</Text>
-          <Text style={styles.bannerSub}>
-            {doneCount} of {total} done · {pct(doneCount, total)}
-          </Text>
-        </View>
-      </View>
+      {loading && !data && (
+        <>
+          <Skeleton height={84} style={styles.mb16} />
+          <Skeleton height={64} style={styles.mb10} />
+          <Skeleton height={64} />
+        </>
+      )}
 
-      {modules.map((m, i) => {
-        const done = ob.trainDone[i];
-        return (
-          <View key={m.name} style={[styles.row, { borderColor: done ? colors.primaryTintBorder : colors.border }]}>
-            <Pressable style={[styles.mark, { backgroundColor: done ? colors.primary : colors.inkGreen }]} onPress={() => openVideo('ob', i, m.name)}>
-              <Icon name={done ? 'check' : 'play'} size={17} color={colors.white} strokeWidth={2.6} />
-            </Pressable>
-            <View style={styles.info}>
-              <Text style={[styles.name, weight(800)]}>{m.name}</Text>
-              <Text style={styles.dur}>{m.dur}</Text>
+      {error && !data && <ErrorState title="Couldn't load training" onRetry={refetch} />}
+
+      {data && (
+        <>
+          <View style={styles.banner}>
+            <View style={styles.bannerIcon}>
+              <Icon name="book" size={26} color={colors.white} strokeWidth={1.8} />
             </View>
-            <Pressable
-              style={[styles.btn, { backgroundColor: done ? colors.primarySoftBg : colors.primary }]}
-              onPress={() => openVideo('ob', i, m.name)}>
-              <Text style={[styles.btnLabel, weight(800), { color: done ? colors.primary : colors.white }]}>
-                {done ? 'Rewatch' : 'Watch'}
+            <View>
+              <Text style={[styles.bannerTitle, weight(800)]}>Complete all modules</Text>
+              <Text style={styles.bannerSub}>
+                {doneCount} of {total} done · {pct(doneCount, total)}
               </Text>
-            </Pressable>
+            </View>
           </View>
-        );
-      })}
+
+          {!modules.length ? (
+            <EmptyState icon="book" title="No training modules" subtitle="Modules will appear here when available" compact />
+          ) : (
+            modules.map((m, i) => {
+              const done = ob.trainDone[i];
+              const label = m.name || m.title || 'Training module';
+              return (
+                <View key={m.videoId || label} style={[styles.row, { borderColor: done ? colors.primaryTintBorder : colors.border }]}>
+                  <Pressable
+                    style={[styles.mark, { backgroundColor: done ? colors.primary : colors.inkGreen }]}
+                    onPress={() => openVideo('ob', i, label, m.videoId)}>
+                    <Icon name={done ? 'check' : 'play'} size={17} color={colors.white} strokeWidth={2.6} />
+                  </Pressable>
+                  <View style={styles.info}>
+                    <Text style={[styles.name, weight(800)]}>{label}</Text>
+                    <Text style={styles.dur}>{m.dur}</Text>
+                  </View>
+                  <Pressable
+                    style={[styles.btn, { backgroundColor: done ? colors.primarySoftBg : colors.primary }]}
+                    onPress={() => openVideo('ob', i, label, m.videoId)}>
+                    <Text style={[styles.btnLabel, weight(800), { color: done ? colors.primary : colors.white }]}>
+                      {done ? 'Rewatch' : 'Watch'}
+                    </Text>
+                  </Pressable>
+                </View>
+              );
+            })
+          )}
+        </>
+      )}
     </View>
   );
 };
 
 const styles = StyleSheet.create({
+  mb16: { marginBottom: 16 },
+  mb10: { marginBottom: 10 },
   banner: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.primarySoftBg, borderRadius: 16, padding: 16, marginBottom: 16 },
   bannerIcon: { width: 52, height: 52, borderRadius: 14, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   bannerTitle: { fontSize: 15, color: colors.primaryDeep },

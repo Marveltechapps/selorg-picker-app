@@ -277,6 +277,13 @@ export const Icon: React.FC<Props> = ({ name, size = 24, color = colors.ink, str
           <Path d="M6 6l12 12M18 6L6 18" {...stroke} />
         </Canvas>
       );
+    case 'lock':
+      return (
+        <Canvas size={size}>
+          <Rect x={5} y={11} width={14} height={10} rx={2} {...stroke} />
+          <Path d="M8 11V8a4 4 0 0 1 8 0v3" {...stroke} />
+        </Canvas>
+      );
     case 'send':
       return (
         <Canvas size={size}>

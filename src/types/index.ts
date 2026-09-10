@@ -7,9 +7,11 @@ export type DataState = 'normal' | 'loading' | 'empty' | 'error' | 'offline';
 
 // ---- auth ----
 export type LoginChannel = 'mobile' | 'whatsapp' | 'email';
+export type AuthIntent = 'login' | 'signup';
 
 export interface AuthState {
   channel: LoginChannel;
+  intent: AuthIntent;
   loginPhone: string;
   loginEmail: string;
   agree: boolean;
@@ -17,12 +19,16 @@ export interface AuthState {
   resendIn: number;
   token: string | null;
   isAuthenticated: boolean;
+  /** False until cold-start session restore finishes. */
+  sessionReady: boolean;
+  busy: boolean;
+  loginNotFound: boolean;
 }
 
 // ---- picker / profile ----
 export type PickerStatus = 'PENDING' | 'ACTIVE' | 'REJECTED' | 'BLOCKED' | 'SUSPENDED' | 'DELETION_PENDING';
 /** UI gate keys used by the Status screen. */
-export type StatusGate = 'review' | 'approved' | 'rejected' | 'blocked' | 'suspended';
+export type StatusGate = 'under_review' | 'approved' | 'rejected' | 'blocked' | 'suspended';
 
 export interface Picker {
   id: string;
@@ -33,6 +39,22 @@ export interface Picker {
   memberSince: string;
   hub: string;
   role: string;
+  workforceRole?: 'picker' | 'rider' | null;
+  photoUri?: string | null;
+  dob?: string | null;
+  gender?: string | null;
+  altPhone?: string | null;
+  address?: string | null;
+  city?: string | null;
+  pincode?: string | null;
+  upiId?: string | null;
+  upiPayoutVerificationStatus?: 'none' | 'pending' | 'verified' | 'rejected' | null;
+  upiPayoutRejectionReason?: string | null;
+  emergencyContact?: {
+    name?: string | null;
+    phone?: string | null;
+    relation?: string | null;
+  };
 }
 
 export interface EditProfileForm {
@@ -89,7 +111,7 @@ export interface TrainingModule {
 }
 
 // ---- shift / attendance ----
-export type ShiftStep = 'none' | 'location' | 'identity' | 'face' | 'success';
+export type ShiftStep = 'none' | 'location' | 'identity' | 'face' | 'fingerprint' | 'success';
 export type AttendanceTab = 'details' | 'ot' | 'history';
 
 export interface KeyValue {
@@ -132,10 +154,13 @@ export interface WeekBar {
 // ---- wallet / payouts ----
 export type WithdrawalStatus = 'PENDING' | 'APPROVED' | 'PAID' | 'REJECTED';
 export interface Payout {
+  id?: string;
   month: string;
   date: string;
   mode: string;
   amt: string;
+  /** Normalized lowercase status from API (`pending` | `completed` | …). */
+  status?: string;
 }
 
 // ---- notifications ----
@@ -186,7 +211,7 @@ export type IconName =
   | 'book' | 'check' | 'dollar' | 'box' | 'bell' | 'mail' | 'chat' | 'shield'
   | 'logout' | 'chevronLeft' | 'chevronRight' | 'plus' | 'upload' | 'pin'
   | 'camera' | 'face' | 'fingerprint' | 'play' | 'pause' | 'close' | 'send'
-  | 'edit' | 'phoneDevice' | 'faceScan';
+  | 'edit' | 'phoneDevice' | 'faceScan' | 'lock';
 
 export type FormSection = 'edit' | 'personal' | 'bank' | 'obProfile' | 'obKyc' | 'obBank';
 

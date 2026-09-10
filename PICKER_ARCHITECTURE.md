@@ -1,7 +1,7 @@
 # PICKER_ARCHITECTURE.md
 
 React Native **CLI** (0.87.1) + **TypeScript** app reproducing
-`_source/Selorg Picker Pro (Standalone).html`. Project root: `SelorgPickerApp/`.
+`_source/Selorg Picker Pro (Standalone).html`. Project root: `Selorg PickerApp V1.3/`.
 
 ## Stack
 
@@ -173,7 +173,7 @@ For multi-env, override these from `process.env` via a `.env` + `react-native-co
 ## Running
 
 ```bash
-cd SelorgPickerApp
+cd "Selorg PickerApp V1.3"
 npm install
 npx react-native start          # Metro
 npx react-native run-android    # device/emulator required

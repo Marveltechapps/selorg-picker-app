@@ -25,15 +25,29 @@ export const PrimaryButton: React.FC<Props> = ({
   style,
   testID,
 }) => {
-  const bg = disabled ? colors.buttonDisabled : danger ? colors.danger : colors.primary;
+  const blocked = disabled || loading;
+  const bg =
+    loading
+      ? danger
+        ? colors.danger
+        : colors.primary
+      : disabled
+        ? colors.buttonDisabled
+        : danger
+          ? colors.danger
+          : colors.primary;
   return (
     <Pressable
       testID={testID}
       onPress={onPress}
-      disabled={disabled || loading}
+      disabled={blocked}
       accessibilityRole="button"
-      accessibilityState={{ disabled: disabled || loading }}
-      style={({ pressed }) => [styles.btn, { backgroundColor: bg, height, opacity: pressed && !disabled ? 0.9 : 1 }, style]}>
+      accessibilityState={{ disabled: blocked }}
+      style={({ pressed }) => [
+        styles.btn,
+        { backgroundColor: bg, height, opacity: pressed && !blocked ? 0.9 : 1 },
+        style,
+      ]}>
       {loading ? (
         <ActivityIndicator color={colors.white} />
       ) : (

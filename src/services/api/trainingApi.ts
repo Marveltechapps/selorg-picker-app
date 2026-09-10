@@ -1,15 +1,17 @@
 import { config } from '../../constants/config';
 import { request, mockResponse } from './client';
-import { mockProfileTraining } from '../../mock/training';
+import { mapTrainingModule } from './mappers';
+import type { TrainingModuleDto } from '../../types/api';
 
 export const trainingApi = {
-  listVideos() {
-    if (config.USE_MOCKS) return mockResponse(mockProfileTraining);
-    return request<typeof mockProfileTraining>('/training/videos');
+  async listVideos(): Promise<TrainingModuleDto[]> {
+    if (config.USE_MOCKS) return mockResponse([]);
+    const rows = await request<TrainingModuleDto[]>('/training/videos');
+    return (Array.isArray(rows) ? rows : []).map(mapTrainingModule);
   },
   getVideo(videoId: string) {
-    if (config.USE_MOCKS) return mockResponse(mockProfileTraining[0] ?? null);
-    return request(`/training/videos/${videoId}`);
+    if (config.USE_MOCKS) return mockResponse(null);
+    return request(`/training/videos/${encodeURIComponent(videoId)}`);
   },
   getProgress() {
     if (config.USE_MOCKS) return mockResponse({ completed: [], total: 0 });
@@ -21,11 +23,11 @@ export const trainingApi = {
   },
   markComplete(videoId: string) {
     if (config.USE_MOCKS) return mockResponse({ ok: true, videoId });
-    return request(`/training/complete/${videoId}`, { method: 'POST' });
+    return request(`/training/complete/${encodeURIComponent(videoId)}`, { method: 'POST' });
   },
   completeModule(moduleId: string) {
     if (config.USE_MOCKS) return mockResponse({ ok: true });
-    return request(`/training/modules/${moduleId}/complete`, { method: 'POST' });
+    return request(`/training/modules/${encodeURIComponent(moduleId)}/complete`, { method: 'POST' });
   },
   submitAssessment(payload: { answers: unknown[] }) {
     if (config.USE_MOCKS) return mockResponse({ ok: true, passed: true });
@@ -34,7 +36,6 @@ export const trainingApi = {
       body: payload,
     });
   },
-  /** @deprecated use listVideos() */
   modules() {
     return this.listVideos();
   },

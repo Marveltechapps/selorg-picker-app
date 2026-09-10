@@ -3,7 +3,7 @@ import { colors } from '../theme';
 
 export const mockPerformance = {
   cards: [
-    { icon: 'package', color: colors.teal, bg: colors.tealBg, value: '64', label: "Today's Orders" },
+    { icon: 'package', color: colors.teal, bg: colors.tealBg, value: '0', label: "Today's Orders" },
     { icon: 'target', color: colors.primary, bg: colors.primarySoftBg, value: '98%', label: 'Accuracy' },
     { icon: 'zap', color: colors.amber, bg: colors.amberBg, value: '42', label: 'Speed Score' },
     { icon: 'trophy', color: colors.primary, bg: colors.primarySoftBg, value: 'Top 12%', label: 'Performance' },

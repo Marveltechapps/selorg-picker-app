@@ -1,71 +1,142 @@
 import { config } from '../../constants/config';
 import { request, mockResponse } from './client';
-import { mockWorkLocations, mockShiftOptions, mockOnboardingTraining } from '../../mock/onboarding';
+import { mapHubToWorkLocation, mapTrainingModule, locationTypeToApi } from './mappers';
+import type { HubDto, OnboardingStateDto, ShiftOption, TrainingModuleDto, WorkLocation } from '../../types/api';
 
 export const onboardingApi = {
-  getLocations() {
-    if (config.USE_MOCKS) return mockResponse(mockWorkLocations);
-    // public endpoint — no auth needed
-    return request<typeof mockWorkLocations>('/work-locations', { auth: false });
+  async getLocations(query?: { type?: string; lat?: number; lng?: number }): Promise<WorkLocation[]> {
+    if (config.USE_MOCKS) {
+      return mockResponse([
+        { id: 'hub-1', title: 'Indiranagar Darkstore', sub: '2.1 km · 80 Ft Rd' },
+      ]);
+    }
+    const hubs = await request<HubDto[]>('/work-locations', {
+      auth: false,
+      query: {
+        type: query?.type,
+        lat: query?.lat,
+        lng: query?.lng,
+      },
+    });
+    return (Array.isArray(hubs) ? hubs : []).map(mapHubToWorkLocation);
   },
-  getShifts() {
-    if (config.USE_MOCKS) return mockResponse(mockShiftOptions);
-    return request<typeof mockShiftOptions>('/shifts/available');
+
+  async getShifts(query?: { warehouseKey?: string }): Promise<ShiftOption[]> {
+    if (config.USE_MOCKS) {
+      return mockResponse([{ id: 'shift-1', title: 'Full day · 12:00 AM – 11:59 PM', sub: '24h · always open' }]);
+    }
+    const rows = await request<Array<ShiftOption & { id?: string; _id?: string }>>('/shifts/available', {
+      query: { warehouseKey: query?.warehouseKey },
+    });
+    return (Array.isArray(rows) ? rows : []).map((s) => ({
+      id: String(s.id || s._id || ''),
+      title: s.title || 'Shift',
+      sub: s.sub || '',
+    }));
   },
-  getTraining() {
-    if (config.USE_MOCKS) return mockResponse(mockOnboardingTraining);
-    return request<typeof mockOnboardingTraining>('/training/videos');
+
+  async getTraining(): Promise<TrainingModuleDto[]> {
+    if (config.USE_MOCKS) {
+      return mockResponse([{ name: 'Safety basics', dur: '8 min', videoId: 'safety' }]);
+    }
+    const rows = await request<TrainingModuleDto[]>('/training/videos');
+    return (Array.isArray(rows) ? rows : []).map(mapTrainingModule);
   },
+
   getState() {
-    if (config.USE_MOCKS) return mockResponse({ state: 'ONBOARDING' as const });
-    return request<{ state: 'ONBOARDING' | 'ACTIVE' | 'REJECTED' | 'BLOCKED' | 'SUSPENDED' }>('/onboarding/state');
+    if (config.USE_MOCKS) return mockResponse<OnboardingStateDto>({ state: 'ONBOARDING' });
+    return request<OnboardingStateDto>('/onboarding/state');
   },
+
   submitProfile(data: Record<string, unknown>) {
     if (config.USE_MOCKS) return mockResponse({ ok: true });
-    return request<{ ok: boolean }>('/user/profile', { method: 'PUT', body: data });
+    return request('/user/profile', { method: 'PUT', body: data });
   },
+
   submitLocationType(locationType: string) {
     if (config.USE_MOCKS) return mockResponse({ ok: true });
-    return request<{ ok: boolean }>('/user/location-type', { method: 'PUT', body: { locationType } });
+    return request('/user/location-type', {
+      method: 'PUT',
+      body: { locationType: locationTypeToApi(locationType) },
+    });
   },
-  setDarkstoreFromCurrent() {
+
+  setWorkLocation(hubId: string) {
     if (config.USE_MOCKS) return mockResponse({ ok: true });
-    return request('/locations/set-darkstore-from-current', { method: 'POST' });
+    return request('/locations/set', { method: 'POST', body: { hubId } });
   },
+
+  setDarkstoreFromCurrent(body?: Record<string, unknown>) {
+    if (config.USE_MOCKS) return mockResponse({ ok: true });
+    return request('/locations/set-darkstore-from-current', { method: 'POST', body: body ?? {} });
+  },
+
+  selectShift(shiftId: string) {
+    if (config.USE_MOCKS) return mockResponse({ ok: true });
+    return request('/shifts/select', { method: 'POST', body: { shiftId } });
+  },
+
   completeTrainingVideo(videoId: string) {
     if (config.USE_MOCKS) return mockResponse({ ok: true });
-    return request(`/training/complete/${videoId}`, { method: 'POST' });
+    return request(`/training/complete/${encodeURIComponent(videoId)}`, { method: 'POST' });
   },
-  submitKyc(data: Record<string, unknown>) {
+
+  submitKyc(data: { aadhaar?: string; pan?: string }) {
     if (config.USE_MOCKS) return mockResponse({ ok: true });
-    return request<{ ok: boolean }>('/documents/upload', { method: 'POST', body: data });
+    return request('/documents/upload', { method: 'POST', body: data });
   },
-  verifyFace(data: Record<string, unknown>) {
-    if (config.USE_MOCKS) return mockResponse({ ok: true });
+
+  verifyFace(data: Record<string, unknown> = {}) {
+    if (config.USE_MOCKS) return mockResponse({ ok: true, verified: true });
     return request('/verify/face', { method: 'POST', body: data });
   },
-  addBankAccount(data: { accountNumber: string; ifsc: string; holderName: string }) {
+
+  addBankAccount(data: { holder?: string; bank?: string; acc?: string; ifsc?: string; accountNumber?: string; ifscCode?: string; holderName?: string; bankName?: string }) {
     if (config.USE_MOCKS) return mockResponse({ ok: true });
-    return request('/bank/accounts', { method: 'POST', body: data });
+    return request('/bank/accounts', {
+      method: 'POST',
+      body: {
+        holder: data.holder || data.holderName,
+        bank: data.bank || data.bankName,
+        acc: data.acc || data.accountNumber,
+        ifsc: data.ifsc || data.ifscCode,
+      },
+    });
   },
+
   requestManagerOtp() {
-    if (config.USE_MOCKS) return mockResponse({ ok: true });
+    if (config.USE_MOCKS) return mockResponse({ sent: true });
     return request('/manager/request-otp', { method: 'POST' });
   },
+
   verifyManagerOtp(payload: { otp: string }) {
-    if (config.USE_MOCKS) return mockResponse({ ok: true });
+    if (config.USE_MOCKS) return mockResponse({ verified: true });
     return request('/manager/verify-otp', { method: 'POST', body: payload });
   },
-  registerAtDarkStore(payload: { storeId?: string }) {
-    if (config.USE_MOCKS) return mockResponse({ ok: true });
-    return request('/dark-store-login', { method: 'POST', body: payload });
+
+  /** Verify manager OTP then assign the HHD. */
+  async confirmDeviceCollection(payload: { otp: string; deviceId?: string }) {
+    if (config.USE_MOCKS) return mockResponse({ acknowledged: true, deviceId: 'HHD-DEMO' });
+    await request('/manager/verify-otp', { method: 'POST', body: { otp: payload.otp } });
+    return request<{ acknowledged: boolean; deviceId: string }>('/devices/collection-complete', {
+      method: 'POST',
+      body: payload.deviceId ? { deviceId: payload.deviceId } : {},
+    });
   },
-  /** Step 7: submit face verification and trigger review */
+
+  registerAtDarkStore(payload: { storeId?: string; hubId?: string }) {
+    if (config.USE_MOCKS) return mockResponse({ registered: true });
+    return request('/dark-store-login', {
+      method: 'POST',
+      body: { hubId: payload.hubId || payload.storeId },
+    });
+  },
+
   submitForReview(data?: Record<string, unknown>) {
     if (config.USE_MOCKS) return mockResponse({ ok: true });
     return request('/verify/face', { method: 'POST', body: data ?? {} });
   },
-  /** Step 8: add bank account as the final onboarding action */
+
   complete(data?: Record<string, unknown>) {
     if (config.USE_MOCKS) return mockResponse({ ok: true });
     return request('/bank/accounts', { method: 'POST', body: data ?? {} });
