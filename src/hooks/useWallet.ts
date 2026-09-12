@@ -112,20 +112,20 @@ export function useWallet(options?: { pollBalance?: boolean }) {
     dispatch({ type: 'wallet/openWithdraw' });
   }, [availableAmount, bankLabel, dispatch, minWithdrawal, refetchBalance]);
 
-  const submitWithdraw = useCallback(async () => {
-    if (withdrawing) return;
+  const submitWithdraw = useCallback(async (): Promise<{ id?: string; status: string; amount: number } | null> => {
+    if (withdrawing) return null;
     const amt = parseInt(wallet.wdAmount, 10);
     if (!amt || amt < minWithdrawal) {
       dispatch({ type: 'ui/setToast', value: `Enter an amount of ₹${minWithdrawal} or more` });
-      return;
+      return null;
     }
     if (amt > availableAmount) {
       dispatch({ type: 'ui/setToast', value: 'Amount exceeds available balance' });
-      return;
+      return null;
     }
     if (!bankLabel) {
       dispatch({ type: 'ui/setToast', value: 'Add a bank account before withdrawing' });
-      return;
+      return null;
     }
 
     setWithdrawing(true);
@@ -135,13 +135,13 @@ export function useWallet(options?: { pollBalance?: boolean }) {
         idempotencyKey: wallet.wdKey ?? `wd_${Date.now()}`,
         bankAccountId: bankAccountId || undefined,
       });
-      dispatch({ type: 'wallet/closeWithdraw' });
-      dispatch({ type: 'ui/setToast', value: statusToast(result.status) });
       dispatch({ type: 'wallet/invalidateTxns' });
       refetchBalance();
       if (result.id) startStatusPoll(result.id);
+      return { id: result.id, status: String(result.status || 'PENDING'), amount: amt };
     } catch (e) {
       dispatch({ type: 'ui/setToast', value: e instanceof ApiError ? e.message : 'Withdrawal failed' });
+      return null;
     } finally {
       setWithdrawing(false);
     }

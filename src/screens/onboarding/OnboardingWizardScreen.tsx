@@ -1,5 +1,6 @@
-import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import React, { useCallback } from 'react';
+import { BackHandler, StyleSheet, View } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { Screen } from '../../components/common/Screen';
 import { AppHeader } from '../../components/common/AppHeader';
 import { PrimaryButton } from '../../components/buttons/PrimaryButton';
@@ -14,6 +15,7 @@ import { Step6Kyc } from './steps/Step6Kyc';
 import { Step7Face } from './steps/Step7Face';
 import { Step8Bank } from './steps/Step8Bank';
 import { useOnboarding } from '../../hooks/useOnboarding';
+import { useLayout } from '../../hooks/useLayout';
 
 const STEP_VIEWS: Record<number, React.FC> = {
   1: Step1Profile,
@@ -28,17 +30,43 @@ const STEP_VIEWS: Record<number, React.FC> = {
 
 export const OnboardingWizardScreen: React.FC = () => {
   const ob = useOnboarding();
+  const { back } = ob;
+  const layout = useLayout();
   const StepView = STEP_VIEWS[ob.step] ?? Step1Profile;
+  const stackNav = layout.isCompact || layout.isLandscape;
+
+  useFocusEffect(
+    useCallback(() => {
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        back();
+        return true;
+      });
+      return () => sub.remove();
+    }, [back]),
+  );
 
   return (
-    <Screen scroll edges={['top']}>
-      <AppHeader title="Complete your profile" onBack={ob.back} flush />
+    <Screen scroll keyboard edges={['top', 'bottom']}>
+      <AppHeader title="Complete your profile" onBack={back} flush />
       <View style={styles.body}>
         <StepTracker phase={ob.phase} />
         <StepView />
-        <View style={styles.navRow}>
-          <OutlineButton label={ob.backLabel} onPress={ob.back} color="#16231B" height={54} style={styles.backBtn} />
-          <PrimaryButton label={ob.continueLabel} onPress={ob.next} style={styles.nextBtn} testID="ob-continue" />
+        <View style={[styles.navRow, stackNav && styles.navStack]}>
+          <OutlineButton
+            label={ob.backLabel}
+            onPress={back}
+            color="#16231B"
+            height={54}
+            style={stackNav ? styles.backBtnStack : styles.backBtn}
+          />
+          <PrimaryButton
+            label={ob.continueLabel}
+            onPress={ob.next}
+            loading={ob.stepBusy}
+            disabled={ob.stepBusy}
+            style={stackNav ? styles.nextBtnStack : styles.nextBtn}
+            testID="ob-continue"
+          />
         </View>
       </View>
     </Screen>
@@ -48,6 +76,9 @@ export const OnboardingWizardScreen: React.FC = () => {
 const styles = StyleSheet.create({
   body: { padding: 22, paddingBottom: 28 },
   navRow: { flexDirection: 'row', gap: 10, marginTop: 18, alignItems: 'stretch' },
+  navStack: { flexDirection: 'column-reverse' },
   backBtn: { paddingHorizontal: 16, flexShrink: 0 },
+  backBtnStack: { width: '100%' as const, paddingHorizontal: 0 },
   nextBtn: { flex: 1 },
+  nextBtnStack: { width: '100%' as const },
 });

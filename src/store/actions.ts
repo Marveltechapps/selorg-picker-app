@@ -1,6 +1,6 @@
 import type {
   AttendanceTab, DataState, EditProfileForm, Language, LocationType,
-  SettingsState, ShiftStep, StatusGate,
+  PersonalInfoForm, BankForm, SettingsState, ShiftStep, StatusGate,
 } from '../types';
 
 export type ProfileFormSection = 'edit' | 'personal' | 'bank';
@@ -25,6 +25,8 @@ export type Action =
   | { type: 'profile/setField'; section: ProfileFormSection; key: string; value: string }
   | { type: 'profile/setAttempt'; section: ProfileFormSection | ObFormSection; value: boolean }
   | { type: 'profile/replaceEdit'; value: EditProfileForm }
+  | { type: 'profile/replacePersonal'; value: PersonalInfoForm }
+  | { type: 'profile/replaceBank'; value: BankForm }
   // ---- onboarding ----
   | { type: 'ob/setStep'; step: number }
   | { type: 'ob/setField'; section: ObFormSection; key: string; value: string }
@@ -32,6 +34,7 @@ export type Action =
   | { type: 'ob/setLocation'; value: string }
   | { type: 'ob/setShift'; value: string }
   | { type: 'ob/toggleTrain'; index: number }
+  | { type: 'ob/setTrainDone'; index: number; value: boolean }
   | { type: 'ob/setFaceDone'; value: boolean }
   | { type: 'ob/setGate'; value: StatusGate }
   | { type: 'ob/statusLoading' }
@@ -41,6 +44,7 @@ export type Action =
   | { type: 'ob/setMgrSent'; value: boolean }
   | { type: 'ob/toggleDeviceAck' }
   | { type: 'ob/setDeviceCollected'; value: boolean }
+  | { type: 'ob/setBankSaved'; value: boolean }
   // ---- shift ----
   | { type: 'shift/setStep'; step: ShiftStep }
   | { type: 'shift/startWork' }
@@ -51,7 +55,7 @@ export type Action =
   // ---- settings ----
   | { type: 'settings/toggle'; key: keyof SettingsState }
   | { type: 'settings/setLang'; value: Language }
-  | { type: 'settings/hydrate'; value: Partial<SettingsState> }
+  | { type: 'settings/hydrate'; value: Partial<SettingsState & { lang: Language }> }
   // ---- wallet ----
   | { type: 'wallet/openWithdraw' }
   | { type: 'wallet/closeWithdraw' }

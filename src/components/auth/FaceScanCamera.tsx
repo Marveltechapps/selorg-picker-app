@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { Icon } from '../icons/Icon';
 import { colors, weight } from '../../theme';
+import { useLayout } from '../../hooks/useLayout';
 
 interface Props {
   active: boolean;
@@ -74,6 +75,8 @@ const VisionPreview: React.FC<{ active: boolean; onReady: () => void }> = ({ act
 
 export const FaceScanCamera: React.FC<Props> = ({ active, onVerified, scanMs = 2400 }) => {
   const vision = getVision();
+  const { cappedSize } = useLayout();
+  const size = cappedSize(188, 0.48);
   const [phase, setPhase] = useState<'boot' | 'scanning' | 'verified'>('boot');
   const [progress, setProgress] = useState(0);
   const pulse = useRef(new Animated.Value(1)).current;
@@ -167,7 +170,7 @@ export const FaceScanCamera: React.FC<Props> = ({ active, onVerified, scanMs = 2
 
   const sweepY = sweep.interpolate({
     inputRange: [0, 1],
-    outputRange: [-70, 70],
+    outputRange: [-(size * 0.37), size * 0.37],
   });
 
   const copy =
@@ -177,6 +180,8 @@ export const FaceScanCamera: React.FC<Props> = ({ active, onVerified, scanMs = 2
         ? 'Hold still and keep your face in the circle'
         : 'Starting camera…';
 
+  const iconSize = Math.round(size * 0.38);
+
   return (
     <View style={styles.wrap}>
       <Text style={[styles.title, weight(800)]}>
@@ -184,12 +189,17 @@ export const FaceScanCamera: React.FC<Props> = ({ active, onVerified, scanMs = 2
       </Text>
 
       <Animated.View style={[styles.ringWrap, { transform: [{ scale: pulse }] }]}>
-        <View style={[styles.circle, phase === 'verified' && styles.circleOk]}>
+        <View
+          style={[
+            styles.circle,
+            { width: size, height: size, borderRadius: size / 2 },
+            phase === 'verified' && styles.circleOk,
+          ]}>
           {active && vision ? (
             <VisionPreview active={active && phase !== 'verified'} onReady={startScan} />
           ) : (
             <View style={styles.fallbackFill}>
-              <Icon name="face" size={72} color={colors.primary} />
+              <Icon name="face" size={iconSize} color={colors.primary} />
             </View>
           )}
           {phase === 'scanning' && (
@@ -197,7 +207,7 @@ export const FaceScanCamera: React.FC<Props> = ({ active, onVerified, scanMs = 2
           )}
           {phase === 'verified' && (
             <View style={styles.okOverlay}>
-              <Icon name="check" size={48} color={colors.white} strokeWidth={2.6} />
+              <Icon name="check" size={Math.round(size * 0.25)} color={colors.white} strokeWidth={2.6} />
             </View>
           )}
         </View>
@@ -219,16 +229,11 @@ export const FaceScanCamera: React.FC<Props> = ({ active, onVerified, scanMs = 2
   );
 };
 
-const SIZE = 188;
-
 const styles = StyleSheet.create({
   wrap: { alignItems: 'center', width: '100%' },
   title: { fontSize: 20, marginBottom: 18, textAlign: 'center' },
   ringWrap: { marginBottom: 16 },
   circle: {
-    width: SIZE,
-    height: SIZE,
-    borderRadius: SIZE / 2,
     overflow: 'hidden',
     backgroundColor: colors.primarySoftBg,
     borderWidth: 3,

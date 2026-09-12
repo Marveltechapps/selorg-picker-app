@@ -1,27 +1,42 @@
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { useStore } from '../store/AppStore';
 import { authApi } from '../services/api/authApi';
+import { registerDevicePushToken } from '../services/api/notificationApi';
 import { ApiError } from '../services/api/client';
 import { resolvePostAuthDestination } from '../services/api/mappers';
+import { resolvePushToken } from '../services/push/pushTokenProvider';
 import { storageService } from '../services/storage/storageService';
 import { isEmail, isPhone10, isOtp4 } from '../utils/validators';
-import { resetTo, navigate } from '../navigation/navigationRef';
+import { resetTo, navigate, resetToNested } from '../navigation/navigationRef';
 import type { AuthIntent, LoginChannel } from '../types';
+
+/** Best-effort push registration — skipped when no FCM/APNs provider is configured. */
+async function tryRegisterPush(): Promise<void> {
+  try {
+    const token = await resolvePushToken();
+    await registerDevicePushToken(token);
+  } catch {
+    // Non-blocking: login must succeed even if push registration fails.
+  }
+}
 
 function goToDestination(dest: 'Main' | 'Onboarding' | 'Status') {
   if (dest === 'Main') {
     resetTo('Main');
     return;
   }
-  resetTo('Onboarding');
   if (dest === 'Status') {
-    navigate('Onboarding', { screen: 'Status' });
+    resetToNested('Onboarding', 'Status');
+    return;
   }
+  resetTo('Onboarding');
 }
 
 export function useAuth() {
   const { state, dispatch } = useStore();
   const { auth } = state;
+  const [resending, setResending] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   const contactOk = auth.channel === 'email' ? isEmail(auth.loginEmail) : isPhone10(auth.loginPhone);
   const canSend = contactOk && auth.agree && !auth.busy;
@@ -100,6 +115,8 @@ export function useAuth() {
         return;
       }
 
+      tryRegisterPush().catch(() => undefined);
+
       let obState = null;
       try {
         obState = await authApi.onboardingState();
@@ -127,7 +144,8 @@ export function useAuth() {
       if (e instanceof ApiError && e.appCode === 'ACCOUNT_NOT_FOUND') {
         dispatch({ type: 'auth/setLoginNotFound', value: true });
         dispatch({ type: 'ui/setToast', value: e.message });
-        navigate('Auth', { screen: 'Login' });
+        // Reset Auth stack so back from Login cannot return to a stale OTP screen
+        resetToNested('Auth', 'Login');
         return;
       }
       dispatch({ type: 'ui/setToast', value: e instanceof ApiError ? e.message : 'OTP verification failed' });
@@ -137,7 +155,8 @@ export function useAuth() {
   }, [auth, dispatch]);
 
   const resendOtp = useCallback(async () => {
-    if (auth.resendIn > 0 || auth.busy) return;
+    if (auth.resendIn > 0 || auth.busy || resending) return;
+    setResending(true);
     try {
       await authApi.resendOtp({
         channel: auth.channel,
@@ -147,11 +166,14 @@ export function useAuth() {
       dispatch({ type: 'ui/setToast', value: 'OTP resent' });
     } catch (e) {
       dispatch({ type: 'ui/setToast', value: e instanceof ApiError ? e.message : 'Failed to resend OTP' });
+    } finally {
+      setResending(false);
     }
-  }, [auth, dispatch]);
+  }, [auth, dispatch, resending]);
 
   const logout = useCallback(async () => {
-    dispatch({ type: 'ui/setConfirmLogout', value: false });
+    if (loggingOut) return;
+    setLoggingOut(true);
     try {
       await authApi.logout();
     } catch {
@@ -159,8 +181,10 @@ export function useAuth() {
     }
     await storageService.remove('token');
     dispatch({ type: 'auth/logout' });
+    dispatch({ type: 'ui/setConfirmLogout', value: false });
+    setLoggingOut(false);
     resetTo('Auth');
-  }, [dispatch]);
+  }, [dispatch, loggingOut]);
 
   return {
     ...auth,
@@ -170,6 +194,8 @@ export function useAuth() {
     canVerify,
     otpDest,
     otpChannelLabel,
+    resending,
+    loggingOut,
     setChannel: (channel: LoginChannel) => dispatch({ type: 'auth/setChannel', channel }),
     setIntent: (value: AuthIntent) => dispatch({ type: 'auth/setIntent', value }),
     toggleIntent: () => dispatch({ type: 'auth/toggleIntent' }),

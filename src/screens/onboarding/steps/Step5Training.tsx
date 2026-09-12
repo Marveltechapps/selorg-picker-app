@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, weight } from '../../../theme';
+import { colors, weight, shadows } from '../../../theme';
 import { Icon } from '../../../components/icons/Icon';
 import { Skeleton } from '../../../components/feedback/Skeleton';
 import { ErrorState } from '../../../components/feedback/ErrorState';
@@ -59,7 +59,9 @@ export const Step5Training: React.FC = () => {
                     <Icon name={done ? 'check' : 'play'} size={17} color={colors.white} strokeWidth={2.6} />
                   </Pressable>
                   <View style={styles.info}>
-                    <Text style={[styles.name, weight(800)]}>{label}</Text>
+                    <Text style={[styles.name, weight(800)]} numberOfLines={2}>
+                      {label}
+                    </Text>
                     <Text style={styles.dur}>{m.dur}</Text>
                   </View>
                   <Pressable
@@ -86,11 +88,22 @@ const styles = StyleSheet.create({
   bannerIcon: { width: 52, height: 52, borderRadius: 14, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   bannerTitle: { fontSize: 15, color: colors.primaryDeep },
   bannerSub: { fontSize: 12.5, color: colors.primaryDark },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 13, backgroundColor: colors.surface, borderWidth: 1.5, borderRadius: 14, padding: 14, marginBottom: 10 },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 13,
+    backgroundColor: colors.surface,
+    borderWidth: 1.5,
+    borderRadius: 14,
+    padding: 14,
+    marginBottom: 10,
+    ...shadows.card,
+  },
   mark: { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  info: { flex: 1 },
+  info: { flex: 1, minWidth: 120 },
   name: { fontSize: 14 },
   dur: { fontSize: 12, color: colors.inkMuted },
-  btn: { borderRadius: 10, paddingHorizontal: 14, paddingVertical: 8 },
+  btn: { borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10, minHeight: 40, justifyContent: 'center' },
   btnLabel: { fontSize: 12.5 },
 });

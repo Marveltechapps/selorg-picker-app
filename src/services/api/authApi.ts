@@ -79,6 +79,7 @@ export const authApi = {
 
   refresh() {
     if (config.USE_MOCKS) return mockResponse<VerifyOtpResult>({ token: 'mock-jwt-token', isNewUser: false });
-    return request<VerifyOtpResult>('/auth/refresh', { method: 'POST' });
+    // skipAuthRecovery: refresh itself must not recurse into another refresh on 401
+    return request<VerifyOtpResult>('/auth/refresh', { method: 'POST', skipAuthRecovery: true });
   },
 };

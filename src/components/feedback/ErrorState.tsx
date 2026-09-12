@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, weight } from '../../theme';
+import { colors, weight, shadows } from '../../theme';
 import { Icon } from '../icons/Icon';
 import { PrimaryButton } from '../buttons/PrimaryButton';
 
@@ -34,6 +34,7 @@ const styles = StyleSheet.create({
     padding: 36,
     alignItems: 'center',
     marginTop: 40,
+    ...shadows.card,
   },
   circle: {
     width: 66,

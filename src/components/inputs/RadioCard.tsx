@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, weight } from '../../theme';
+import { colors, weight, shadows } from '../../theme';
 
 interface Props {
   title: string;
@@ -40,6 +40,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     padding: 15,
     marginBottom: 10,
+    ...shadows.card,
   },
   compact: { borderRadius: 13, padding: 14 },
   dot: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },

@@ -23,7 +23,7 @@ export const AppHeader: React.FC<Props> = ({ title, onBack, right, dark = false,
       <Pressable onPress={back} hitSlop={10} style={styles.backBtn} accessibilityRole="button" accessibilityLabel="Go back">
         <Icon name="chevronLeft" size={22} color={fg} strokeWidth={2.2} />
       </Pressable>
-      <Text style={[styles.title, weight(700), { color: fg }]} numberOfLines={1}>
+      <Text style={[styles.title, weight(700), { color: fg }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
         {title}
       </Text>
       <View style={styles.right}>{right}</View>

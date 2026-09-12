@@ -1,4 +1,5 @@
 import type { Picker } from '../types';
+import type { MainStackParamList } from '../navigation/navigationTypes';
 
 export const mockPicker: Picker = {
   id: '4821',
@@ -11,7 +12,14 @@ export const mockPicker: Picker = {
   role: 'Picker',
 };
 
-export const profileMenu = [
+export const profileMenu: ReadonlyArray<{
+  icon: string;
+  color: string;
+  bg: string;
+  title: string;
+  sub: string;
+  target: keyof MainStackParamList;
+}> = [
   { icon: 'phone', color: '#1E8E43', bg: '#EAF5EC', title: 'Device Status', sub: 'HHD-2231 · Assigned', target: 'DeviceStatus' },
   { icon: 'user', color: '#0E8F8A', bg: '#E0F2F0', title: 'Personal Information', sub: 'Phone, address & emergency', target: 'PersonalInfo' },
   { icon: 'clock', color: '#1E8E43', bg: '#EAF5EC', title: 'Work History', sub: 'Attendance & shift records', target: 'WorkHistory' },
@@ -20,4 +28,4 @@ export const profileMenu = [
   { icon: 'wallet', color: '#0E8F8A', bg: '#E0F2F0', title: 'Payouts', sub: 'Earnings & payment history', target: 'Payouts' },
   { icon: 'book', color: '#E8A317', bg: '#FCF2DC', title: 'Training', sub: '4 of 4 modules complete', target: 'Training' },
   { icon: 'settings', color: '#5E6E63', bg: '#EFF3EE', title: 'Support & Settings', sub: 'Help, FAQs & notifications', target: 'SupportSettings' },
-] as const;
+];

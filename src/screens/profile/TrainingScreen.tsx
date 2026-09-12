@@ -7,7 +7,7 @@ import { Icon } from '../../components/icons/Icon';
 import { Skeleton } from '../../components/feedback/Skeleton';
 import { ErrorState } from '../../components/feedback/ErrorState';
 import { EmptyState } from '../../components/feedback/EmptyState';
-import { colors, weight } from '../../theme';
+import { colors, weight, shadows } from '../../theme';
 import { useStore } from '../../store/AppStore';
 import { useUI } from '../../hooks/useUI';
 import { useApiResource } from '../../hooks/useApiResource';
@@ -94,7 +94,7 @@ const styles = StyleSheet.create({
   banner: { flexDirection: 'row', alignItems: 'center', gap: 16, backgroundColor: colors.primarySoftBg, borderRadius: 18, padding: 18, marginBottom: 18 },
   bannerTitle: { fontSize: 16, color: colors.primaryDeep },
   bannerSub: { fontSize: 12.5, color: colors.primaryDark, marginTop: 2 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 13, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 14, padding: 15, marginBottom: 10 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 13, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 14, padding: 15, marginBottom: 10, ...shadows.card },
   mark: { width: 38, height: 38, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   name: { fontSize: 14 },
   sub: { fontSize: 12, color: colors.inkMuted },

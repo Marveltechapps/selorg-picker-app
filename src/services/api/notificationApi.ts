@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import { config } from '../../constants/config';
 import { request, mockResponse, requestPaginated } from './client';
 import type { AppNotification } from '../../types';
@@ -16,8 +17,26 @@ export const notificationApi = {
     if (config.USE_MOCKS) return mockResponse({ ok: true });
     return request(`/notifications/${encodeURIComponent(notificationId)}/read`, { method: 'PUT' });
   },
-  registerPushToken(payload: { token: string; platform: 'ios' | 'android' }) {
+  registerPushToken(payload: { token: string; platform: 'ios' | 'android'; deviceId?: string }) {
     if (config.USE_MOCKS) return mockResponse({ ok: true });
-    return request('/push-token', { method: 'POST', body: payload });
+    return request('/push-token', {
+      method: 'POST',
+      body: {
+        token: payload.token,
+        platform: payload.platform,
+        deviceId: payload.deviceId,
+        appVersion: config.appVersion,
+      },
+    });
   },
 };
+
+/** Register a real device push token when provided by FCM/APNs (no fake tokens). */
+export async function registerDevicePushToken(token: string | null | undefined): Promise<void> {
+  const trimmed = String(token || '').trim();
+  if (!trimmed) return;
+  await notificationApi.registerPushToken({
+    token: trimmed,
+    platform: Platform.OS === 'ios' ? 'ios' : 'android',
+  });
+}

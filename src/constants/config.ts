@@ -9,7 +9,7 @@ import { NativeModules, Platform } from 'react-native';
  *
  * Pin this PC's Wi‑Fi IP so physical devices do not fall back to 10.0.2.2.
  */
-const LAN_FALLBACK_HOST = '192.168.0.10';
+const LAN_FALLBACK_HOST = '192.168.0.6';
 
 const envHost =
   typeof globalThis !== 'undefined' &&
@@ -49,6 +49,10 @@ function resolveDevApiHost(): string {
   if (metroHost && !isLoopbackHost(metroHost) && !isEmulatorOnlyHost(metroHost)) {
     return metroHost;
   }
+  // Emulator Metro host (10.0.2.2) → same host alias for the API.
+  if (metroHost && isEmulatorOnlyHost(metroHost)) {
+    return metroHost;
+  }
   // Physical phone on same Wi‑Fi as this PC (Metro host unknown yet)
   if (Platform.OS === 'android') {
     return LAN_FALLBACK_HOST;
@@ -66,8 +70,8 @@ export const config = {
   /** Fail fast on Send/Verify OTP when backend is unreachable. */
   apiTimeoutMs: 8000,
   USE_MOCKS: false,
-  /** Local/dev: inject a dummy today's shift and short-circuit start/end APIs. */
-  USE_DUMMY_SHIFT: true,
+  /** Local/dev only: inject a dummy today's shift and short-circuit start/end APIs. Keep false for real backend. */
+  USE_DUMMY_SHIFT: false,
   otpLength: 4,
   resendCooldownSec: 24,
   minWithdrawal: 100,

@@ -39,11 +39,21 @@ export const bankApi = {
     if (config.USE_MOCKS) return mockResponse({ ok: true });
     return request(`/bank/accounts/${accountId}/delete`, { method: 'POST' });
   },
-  verify(payload: { accountNumber: string; ifsc: string }) {
-    if (config.USE_MOCKS) return mockResponse({ valid: true, holderName: '' });
+  verify(payload: {
+    accountNumber: string;
+    ifsc: string;
+    holder?: string;
+    accountId?: string;
+  }) {
+    if (config.USE_MOCKS) return mockResponse({ valid: true, holderName: payload.holder || '' });
     return request<{ valid: boolean; holderName: string | null }>('/bank/verify', {
       method: 'POST',
-      body: payload,
+      body: {
+        accountNumber: payload.accountNumber,
+        ifsc: payload.ifsc,
+        ...(payload.holder ? { holder: payload.holder } : {}),
+        ...(payload.accountId ? { accountId: payload.accountId } : {}),
+      },
     });
   },
 };

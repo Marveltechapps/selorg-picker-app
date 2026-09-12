@@ -8,7 +8,13 @@ export const mockWalletSummary = {
   availableAmount: 4850,
   bankLabel: 'HDFC ••7821',
   bankVerified: true,
+  bankStatus: 'verified' as const,
+  bankSubmittedAt: '2026-02-28T06:00:00.000Z',
+  bankRejectionReason: null,
   upiVerified: false,
+  upiStatus: 'pending' as const,
+  upiSubmittedAt: '2026-03-10T06:00:00.000Z',
+  upiRejectionReason: null,
 };
 
 export const mockPayouts: Payout[] = [

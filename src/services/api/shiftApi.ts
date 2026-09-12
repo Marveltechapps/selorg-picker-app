@@ -1,13 +1,10 @@
 import { config } from '../../constants/config';
-import { endDummyShift, startDummyShift } from '../../mock/dummyShift';
 import { request, mockResponse } from './client';
 import type { ShiftReadinessDto } from '../../types/api';
 
-const useLocalShift = () => config.USE_MOCKS || config.USE_DUMMY_SHIFT;
-
 export const shiftApi = {
   listAvailable(query?: { warehouseKey?: string }) {
-    if (useLocalShift()) {
+    if (config.USE_MOCKS) {
       return mockResponse([
         { id: 'dummy-fullday', title: 'Full day · 12:00 AM – 11:59 PM', sub: 'Dummy 24h shift' },
       ]);
@@ -15,7 +12,7 @@ export const shiftApi = {
     return request<unknown[]>('/shifts/available', { query });
   },
   listMy() {
-    if (useLocalShift()) {
+    if (config.USE_MOCKS) {
       return mockResponse([
         { id: 'dummy-fullday', title: 'Full day · 12:00 AM – 11:59 PM', sub: 'Dummy 24h shift' },
       ]);
@@ -23,7 +20,7 @@ export const shiftApi = {
     return request<unknown[]>('/shifts/my');
   },
   readiness(query?: { lat?: number; lng?: number; accuracyM?: number }) {
-    if (useLocalShift()) {
+    if (config.USE_MOCKS) {
       return mockResponse<ShiftReadinessDto>({ ready: true, accuracyM: 8, onSite: true });
     }
     return request<ShiftReadinessDto>('/shifts/readiness', {
@@ -31,12 +28,11 @@ export const shiftApi = {
     });
   },
   select(shiftId: string) {
-    if (useLocalShift()) return mockResponse({ ok: true });
+    if (config.USE_MOCKS) return mockResponse({ ok: true });
     return request('/shifts/select', { method: 'POST', body: { shiftId } });
   },
   start(payload?: { shiftId?: string; latitude?: number; longitude?: number }) {
-    if (useLocalShift()) {
-      startDummyShift();
+    if (config.USE_MOCKS) {
       return mockResponse({ ok: true, startedAt: Date.now() });
     }
     const path = payload?.shiftId ? `/shifts/${payload.shiftId}/start` : '/shifts/start';
@@ -45,13 +41,17 @@ export const shiftApi = {
       body: {
         latitude: payload?.latitude,
         longitude: payload?.longitude,
+        lat: payload?.latitude,
+        lng: payload?.longitude,
         shiftId: payload?.shiftId,
+        ...(payload?.latitude != null && payload?.longitude != null
+          ? { location: { latitude: payload.latitude, longitude: payload.longitude } }
+          : {}),
       },
     });
   },
   end(payload?: { shiftId?: string; latitude?: number; longitude?: number }) {
-    if (useLocalShift()) {
-      endDummyShift();
+    if (config.USE_MOCKS) {
       return mockResponse({ ok: true });
     }
     const path = payload?.shiftId ? `/shifts/${payload.shiftId}/end` : '/shifts/end';
@@ -60,24 +60,29 @@ export const shiftApi = {
       body: {
         latitude: payload?.latitude,
         longitude: payload?.longitude,
+        lat: payload?.latitude,
+        lng: payload?.longitude,
         shiftId: payload?.shiftId,
+        ...(payload?.latitude != null && payload?.longitude != null
+          ? { location: { latitude: payload.latitude, longitude: payload.longitude } }
+          : {}),
       },
     });
   },
   startBreak() {
-    if (useLocalShift()) return mockResponse({ ok: true });
+    if (config.USE_MOCKS) return mockResponse({ ok: true });
     return request('/shifts/break/start', { method: 'POST' });
   },
   endBreak() {
-    if (useLocalShift()) return mockResponse({ ok: true });
+    if (config.USE_MOCKS) return mockResponse({ ok: true });
     return request('/shifts/break/end', { method: 'POST' });
   },
   ping() {
-    if (useLocalShift()) return mockResponse({ ok: true });
+    if (config.USE_MOCKS) return mockResponse({ ok: true });
     return request('/presence/ping', { method: 'POST' });
   },
   heartbeat() {
-    if (useLocalShift()) return mockResponse({ ok: true });
+    if (config.USE_MOCKS) return mockResponse({ ok: true });
     return request('/heartbeat', { method: 'POST' });
   },
 };

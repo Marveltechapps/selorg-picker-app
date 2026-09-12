@@ -1,12 +1,12 @@
 import React from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import type { RootStackParamList } from './navigationTypes';
 import { AuthNavigator } from './AuthNavigator';
 import { OnboardingNavigator } from './OnboardingNavigator';
 import { MainNavigator } from './MainNavigator';
 import { useStore } from '../store/AppStore';
-import { colors } from '../theme';
+import { colors, weight } from '../theme';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
@@ -28,6 +28,7 @@ export const RootNavigator: React.FC = () => {
       {!ready && (
         <View style={styles.splash} pointerEvents="auto">
           <ActivityIndicator color={colors.primary} size="large" />
+          <Text style={[styles.splashLabel, weight(600)]}>Loading…</Text>
         </View>
       )}
     </>
@@ -36,10 +37,15 @@ export const RootNavigator: React.FC = () => {
 
 const styles = StyleSheet.create({
   splash: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: colors.screenBg,
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 100,
+  },
+  splashLabel: {
+    marginTop: 14,
+    fontSize: 14,
+    color: colors.inkSecondary,
   },
 });

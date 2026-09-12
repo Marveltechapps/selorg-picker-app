@@ -26,7 +26,9 @@ export const OtpInput: React.FC<Props> = ({ value, onChangeText, length = 4, let
 const styles = StyleSheet.create({
   input: {
     width: '100%',
+    minHeight: 56,
     height: 66,
+    maxHeight: 72,
     borderWidth: 2,
     borderColor: colors.primary,
     backgroundColor: colors.surface,
@@ -36,6 +38,6 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     fontFamily: fontFamily.mono,
     color: colors.ink,
-    paddingLeft: 18,
+    paddingHorizontal: 12,
   },
 });

@@ -5,15 +5,20 @@ import { colors } from '../../theme';
 interface Props {
   value: boolean;
   onToggle: () => void;
+  disabled?: boolean;
 }
 
 /** iOS-style switch matching Component.toggleRow() geometry (46×28, knob 22). */
-export const Toggle: React.FC<Props> = ({ value, onToggle }) => (
+export const Toggle: React.FC<Props> = ({ value, onToggle, disabled = false }) => (
   <Pressable
     onPress={onToggle}
+    disabled={disabled}
     accessibilityRole="switch"
-    accessibilityState={{ checked: value }}
-    style={[styles.track, { backgroundColor: value ? colors.primary : colors.toggleOff }]}>
+    accessibilityState={{ checked: value, disabled }}
+    style={[
+      styles.track,
+      { backgroundColor: value ? colors.primary : colors.toggleOff, opacity: disabled ? 0.55 : 1 },
+    ]}>
     <View style={[styles.knob, { left: value ? 21 : 3 }]} />
   </Pressable>
 );

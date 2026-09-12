@@ -12,6 +12,10 @@ export function profileSlice(state: AppState, action: Action): AppState | null {
     }
     case 'profile/replaceEdit':
       return { ...state, profile: { ...state.profile, edit: action.value } };
+    case 'profile/replacePersonal':
+      return { ...state, profile: { ...state.profile, personal: action.value } };
+    case 'profile/replaceBank':
+      return { ...state, profile: { ...state.profile, bank: action.value } };
     case 'profile/setAttempt':
       return {
         ...state,

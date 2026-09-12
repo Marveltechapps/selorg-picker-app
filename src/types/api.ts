@@ -111,9 +111,18 @@ export interface WalletBalanceDto {
   currency?: string;
   bankLabel?: string | null;
   bankVerified?: boolean;
+  bankStatus?: PayoutMethodStatus;
+  bankSubmittedAt?: string | null;
+  bankRejectionReason?: string | null;
   upiVerified?: boolean;
+  upiStatus?: PayoutMethodStatus;
+  upiSubmittedAt?: string | null;
+  upiRejectionReason?: string | null;
   minWithdrawal?: number;
 }
+
+/** `none` means nothing submitted yet; everything else mirrors the admin review state. */
+export type PayoutMethodStatus = 'none' | 'pending' | 'verified' | 'rejected';
 
 export interface AttendanceSummaryDto {
   present: {
@@ -195,6 +204,10 @@ export interface BankAccountDto {
   branchName?: string | null;
   isVerified: boolean;
   isPrimary: boolean;
+  verificationStatus?: PayoutMethodStatus;
+  rejectionReason?: string | null;
+  submittedAt?: string | null;
+  reviewedAt?: string | null;
   label: string;
 }
 

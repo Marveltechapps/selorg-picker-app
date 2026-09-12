@@ -86,9 +86,16 @@ export const onboardingApi = {
     return request('/documents/upload', { method: 'POST', body: data });
   },
 
-  verifyFace(data: Record<string, unknown> = {}) {
+  verifyFace(data: { imageUrl?: string; url?: string; source?: string } = {}) {
     if (config.USE_MOCKS) return mockResponse({ ok: true, verified: true });
-    return request('/verify/face', { method: 'POST', body: data });
+    return request('/verify/face', {
+      method: 'POST',
+      body: {
+        imageUrl: data.imageUrl || data.url,
+        url: data.url || data.imageUrl,
+        source: data.source,
+      },
+    });
   },
 
   addBankAccount(data: { holder?: string; bank?: string; acc?: string; ifsc?: string; accountNumber?: string; ifscCode?: string; holderName?: string; bankName?: string }) {
@@ -132,9 +139,13 @@ export const onboardingApi = {
     });
   },
 
-  submitForReview(data?: Record<string, unknown>) {
-    if (config.USE_MOCKS) return mockResponse({ ok: true });
-    return request('/verify/face', { method: 'POST', body: data ?? {} });
+  /** Formal application submit — POST /onboarding/submit (not /verify/face). */
+  submitForReview(data?: { acceptedTermsVersion?: string; acceptedPrivacyVersion?: string }) {
+    if (config.USE_MOCKS) return mockResponse({ ok: true, status: 'under_review' });
+    return request('/onboarding/submit', {
+      method: 'POST',
+      body: data ?? {},
+    });
   },
 
   complete(data?: Record<string, unknown>) {

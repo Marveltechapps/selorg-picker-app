@@ -10,13 +10,13 @@ interface Props {
   dark?: boolean;
 }
 
-export const Card: React.FC<Props> = ({ children, style, padded = true, elevated = false, dark = false }) => (
+export const Card: React.FC<Props> = ({ children, style, padded = true, elevated = true, dark = false }) => (
   <View
     style={[
       styles.base,
       dark ? styles.dark : styles.light,
       padded && styles.padded,
-      elevated && shadows.card,
+      !dark && elevated && shadows.card,
       style,
     ]}>
     {children}

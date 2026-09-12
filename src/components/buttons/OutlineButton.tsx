@@ -12,6 +12,7 @@ interface Props {
   height?: number;
   style?: ViewStyle;
   dashed?: boolean;
+  disabled?: boolean;
   testID?: string;
 }
 
@@ -23,15 +24,23 @@ export const OutlineButton: React.FC<Props> = ({
   height = 52,
   style,
   dashed = false,
+  disabled = false,
   testID,
 }) => (
   <Pressable
     testID={testID}
     onPress={onPress}
+    disabled={disabled}
     accessibilityRole="button"
+    accessibilityState={{ disabled }}
     style={({ pressed }) => [
       styles.btn,
-      { height, borderColor: dashed ? '#9AC7A6' : color, borderStyle: dashed ? 'dashed' : 'solid', opacity: pressed ? 0.85 : 1 },
+      {
+        height,
+        borderColor: dashed ? '#9AC7A6' : color,
+        borderStyle: dashed ? 'dashed' : 'solid',
+        opacity: disabled ? 0.55 : pressed ? 0.85 : 1,
+      },
       style,
     ]}>
     <View style={styles.row}>

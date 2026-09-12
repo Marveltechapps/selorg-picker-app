@@ -10,6 +10,7 @@ import type {
 } from '../../types/api';
 import type { ChatMessage, DocItem, StatusGate } from '../../types';
 import { DOC_LIST } from '../../mock/documents';
+import { parseDisplayDob } from '../../utils/validators';
 
 export function mapHubToWorkLocation(hub: HubDto): WorkLocation {
   const title = hub.title || hub.name || hub.id;
@@ -124,11 +125,8 @@ function formatClock(iso: string): string {
 
 /** Convert UI DOB (`DD / MM / YYYY` or `DD/MM/YYYY`) to `YYYY-MM-DD`. */
 export function toIsoDob(input: string): string {
-  const cleaned = String(input || '').replace(/\s/g, '');
-  const dmy = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(cleaned);
-  if (dmy) return `${dmy[3]}-${dmy[2]}-${dmy[1]}`;
-  const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(cleaned);
-  if (iso) return cleaned;
+  const parsed = parseDisplayDob(input);
+  if (parsed) return parsed.iso;
   return String(input || '').trim();
 }
 
@@ -240,8 +238,10 @@ export function resolvePostLoginRoute(ob: OnboardingStateDto | null | undefined,
 export type PostAuthDestination = 'Main' | 'Onboarding' | 'Status';
 
 /**
- * Sign-in (new picker) → complete-profile wizard.
- * Login (existing picker) → home, unless the account is rejected / blocked / suspended.
+ * Route after OTP verify or session restore.
+ * - Main only when ACTIVE / nextScreen=main, or fail-open when DTO is missing for a returning login.
+ * - Incomplete onboarding and pending review never skip to Main.
+ * - Approved accounts with bank_details / collect_device land on Status.
  */
 export function resolvePostAuthDestination(opts: {
   dto?: OnboardingStateDto | null;
@@ -252,16 +252,22 @@ export function resolvePostAuthDestination(opts: {
   const gate = mapApplicationStatus(opts.dto);
   if (gate === 'rejected' || gate === 'blocked' || gate === 'suspended') return 'Status';
 
-  const active = opts.dto?.state === 'ACTIVE' || opts.nextScreen === 'main' || gate === 'approved';
-  if (active) return 'Main';
+  if (opts.dto?.state === 'ACTIVE' || opts.nextScreen === 'main') return 'Main';
 
-  const submitted = Boolean(opts.dto?.submittedForReviewAt) || opts.nextScreen === 'pending_review';
-
-  if (opts.intent === 'login' && opts.isNewUser === false) {
+  if (gate === 'approved') {
+    const next = opts.dto?.nextAction;
+    if (next === 'bank_details' || next === 'collect_device') return 'Status';
     return 'Main';
   }
 
+  const submitted = Boolean(opts.dto?.submittedForReviewAt) || opts.nextScreen === 'pending_review';
   if (submitted) return 'Status';
+
+  // Transient onboarding fetch failure: fail-open for returning sessions only.
+  if (opts.dto == null && opts.intent === 'login' && opts.isNewUser === false) {
+    return 'Main';
+  }
+
   return 'Onboarding';
 }
 

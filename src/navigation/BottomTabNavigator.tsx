@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { MainTabParamList } from './navigationTypes';
 import { Icon } from '../components/icons/Icon';
 import { colors, weight } from '../theme';
@@ -20,11 +21,23 @@ const ICONS: Record<keyof MainTabParamList, IconName> = {
   Profile: 'user',
 };
 
+const TAB_CONTENT_HEIGHT = 54;
+
 export const BottomTabNavigator: React.FC = () => {
   const { state } = useStore();
+  const insets = useSafeAreaInsets();
   // Hide tabs while shift verify (or other full sheets) own the bottom of the screen.
   const hideTabBar =
     state.shift.step !== 'none' || state.ui.deviceSheet || state.ui.collectSheet || state.wallet.wdSheet;
+
+  const bottomPad = Math.max(insets.bottom, 8);
+  const barStyle = hideTabBar
+    ? styles.barHidden
+    : {
+        ...styles.bar,
+        height: TAB_CONTENT_HEIGHT + bottomPad,
+        paddingBottom: bottomPad,
+      };
 
   return (
     <Tab.Navigator
@@ -32,7 +45,7 @@ export const BottomTabNavigator: React.FC = () => {
         headerShown: false,
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.inkMuted2,
-        tabBarStyle: hideTabBar ? styles.barHidden : styles.bar,
+        tabBarStyle: barStyle,
         tabBarLabelStyle: styles.label,
         tabBarIcon: ({ color, focused }) => (
           <Icon name={ICONS[route.name]} size={22} color={color} strokeWidth={focused ? 2.4 : 2} />
@@ -48,9 +61,7 @@ export const BottomTabNavigator: React.FC = () => {
 
 const styles = StyleSheet.create({
   bar: {
-    height: 76,
     paddingTop: 8,
-    paddingBottom: 14,
     backgroundColor: colors.surface,
     borderTopWidth: 1,
     borderTopColor: '#EAEEE9',

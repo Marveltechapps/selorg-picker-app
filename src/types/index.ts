@@ -50,6 +50,7 @@ export interface Picker {
   upiId?: string | null;
   upiPayoutVerificationStatus?: 'none' | 'pending' | 'verified' | 'rejected' | null;
   upiPayoutRejectionReason?: string | null;
+  upiPayoutSubmittedAt?: string | null;
   emergencyContact?: {
     name?: string | null;
     phone?: string | null;
@@ -200,7 +201,8 @@ export interface SettingsState {
   incentive: boolean;
   sound: boolean;
 }
-export type Language = 'English' | 'हिंदी' | 'বাংলা';
+/** Matches selorg-service `PICKER_LANGUAGES`. */
+export type Language = 'en' | 'hi' | 'kn' | 'ta' | 'te';
 
 // ---- shared UI ----
 export type BadgeTone = 'success' | 'warning' | 'danger' | 'neutral' | 'info';
@@ -222,5 +224,15 @@ export interface FieldValidationOpts {
   email?: boolean;
   aadhaar?: boolean;
   pan?: boolean;
+  /** Indian IFSC — 11 chars, 5th is 0 */
+  ifsc?: boolean;
+  /** Bank account number — 9–18 digits */
+  bankAcc?: boolean;
+  /** DOB display `DD/MM/YYYY` or ISO; age ≥ 18 (matches picker service). */
+  dob?: boolean;
+  /** UPI ID — matches picker service `UPI_RE`. */
+  upi?: boolean;
+  /** Max string length after trim. */
+  maxLen?: number;
   multiline?: boolean;
 }

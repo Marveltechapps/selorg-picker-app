@@ -10,10 +10,15 @@ import { useAuth } from '../hooks/useAuth';
 
 export const LogoutConfirmModal: React.FC = () => {
   const { confirmLogout, setConfirmLogout } = useUI();
-  const { logout } = useAuth();
+  const { logout, loggingOut } = useAuth();
 
   return (
-    <BottomSheet visible={confirmLogout} onClose={() => setConfirmLogout(false)} variant="center">
+    <BottomSheet
+      visible={confirmLogout}
+      onClose={() => {
+        if (!loggingOut) setConfirmLogout(false);
+      }}
+      variant="center">
       <View style={styles.wrap}>
         <View style={styles.circle}>
           <Icon name="logout" size={30} color={colors.danger} strokeWidth={2} />
@@ -21,8 +26,24 @@ export const LogoutConfirmModal: React.FC = () => {
         <Text style={[styles.title, weight(800)]}>Log out?</Text>
         <Text style={styles.copy}>You'll need your mobile number and OTP to sign back in.</Text>
         <View style={styles.row}>
-          <OutlineButton label="Cancel" color="#16231B" onPress={() => setConfirmLogout(false)} height={50} style={styles.btn} />
-          <PrimaryButton label="Log out" danger onPress={logout} height={50} fontSize={15} style={styles.btn} />
+          <OutlineButton
+            label="Cancel"
+            color="#16231B"
+            onPress={() => setConfirmLogout(false)}
+            height={50}
+            style={styles.btn}
+            disabled={loggingOut}
+          />
+          <PrimaryButton
+            label="Log out"
+            danger
+            onPress={logout}
+            loading={loggingOut}
+            disabled={loggingOut}
+            height={50}
+            fontSize={15}
+            style={styles.btn}
+          />
         </View>
       </View>
     </BottomSheet>

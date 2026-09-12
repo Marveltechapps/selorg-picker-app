@@ -11,6 +11,7 @@ import { Icon } from '../icons/Icon';
 import { PrimaryButton } from '../buttons/PrimaryButton';
 import { colors, weight } from '../../theme';
 import { useBiometricAuth } from '../../hooks/useBiometricAuth';
+import { useLayout } from '../../hooks/useLayout';
 
 interface Props {
   active: boolean;
@@ -21,6 +22,9 @@ interface Props {
 export const FingerprintScanPanel: React.FC<Props> = ({ active, onVerified, onBack }) => {
   const scale = useRef(new Animated.Value(1)).current;
   const successDelay = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const { cappedSize } = useLayout();
+  const size = cappedSize(188, 0.48);
+  const iconSize = Math.round(size * 0.47);
 
   const {
     checking,
@@ -85,10 +89,15 @@ export const FingerprintScanPanel: React.FC<Props> = ({ active, onVerified, onBa
       <Text style={[styles.title, weight(800)]}>{title}</Text>
 
       <Animated.View style={[styles.ringWrap, { transform: [{ scale }] }]}>
-        <View style={[styles.circle, verified && styles.circleOk]}>
+        <View
+          style={[
+            styles.circle,
+            { width: size, height: size, borderRadius: size / 2 },
+            verified && styles.circleOk,
+          ]}>
           <Icon
             name="fingerprint"
-            size={88}
+            size={iconSize}
             color={verified ? colors.primary : colors.primary}
             strokeWidth={1.7}
           />
@@ -138,9 +147,6 @@ const styles = StyleSheet.create({
   title: { fontSize: 20, marginBottom: 18, textAlign: 'center' },
   ringWrap: { marginBottom: 18 },
   circle: {
-    width: 188,
-    height: 188,
-    borderRadius: 94,
     backgroundColor: colors.primarySoftBg,
     borderWidth: 3,
     borderColor: colors.primary,

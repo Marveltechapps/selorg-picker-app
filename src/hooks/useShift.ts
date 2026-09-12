@@ -1,58 +1,103 @@
-import { useCallback, useRef } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useStore } from '../store/AppStore';
 import { formatElapsed } from '../utils/formatters';
 import { shiftApi } from '../services/api/shiftApi';
 import { ApiError } from '../services/api/client';
+import { getCurrentCoords } from '../services/location/locationService';
 import type { ShiftStep } from '../types';
 
 export function useShift() {
   const { state, dispatch } = useStore();
   const { shift } = state;
-  const busy = useRef(false);
+  const busyRef = useRef(false);
+  const [busy, setBusy] = useState(false);
+
+  const runBusy = useCallback(async (fn: () => Promise<void>) => {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
+    try {
+      await fn();
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  }, []);
 
   const startShift = useCallback(async () => {
-    if (busy.current) return;
-    busy.current = true;
-    try {
-      const readiness = await shiftApi.readiness();
-      if (!readiness.ready) {
-        const reason = readiness.blockers?.[0] || 'Move on-site to start your shift';
-        dispatch({ type: 'ui/setToast', value: reason });
-        return;
+    await runBusy(async () => {
+      try {
+        const coords = await getCurrentCoords();
+        if (!coords) {
+          dispatch({
+            type: 'ui/setToast',
+            value: 'Location is required to start a shift. Enable GPS and try again.',
+          });
+          return;
+        }
+        const readiness = await shiftApi.readiness({
+          lat: coords.latitude,
+          lng: coords.longitude,
+          accuracyM: coords.accuracyM,
+        });
+        if (!readiness.ready) {
+          const reason = readiness.blockers?.[0] || 'Move on-site to start your shift';
+          dispatch({ type: 'ui/setToast', value: reason });
+          return;
+        }
+        dispatch({ type: 'shift/setStep', step: 'location' });
+      } catch (e) {
+        dispatch({
+          type: 'ui/setToast',
+          value: e instanceof ApiError ? e.message : 'Could not check shift readiness',
+        });
       }
-      dispatch({ type: 'shift/setStep', step: 'location' });
-    } catch (e) {
-      dispatch({ type: 'ui/setToast', value: e instanceof ApiError ? e.message : 'Could not check shift readiness' });
-    } finally {
-      busy.current = false;
-    }
-  }, [dispatch]);
+    });
+  }, [dispatch, runBusy]);
 
   const startWork = useCallback(async () => {
-    if (busy.current) return;
-    busy.current = true;
-    try {
-      await shiftApi.start();
-      dispatch({ type: 'shift/startWork' });
-    } catch (e) {
-      dispatch({ type: 'ui/setToast', value: e instanceof ApiError ? e.message : 'Could not start shift' });
-    } finally {
-      busy.current = false;
-    }
-  }, [dispatch]);
+    await runBusy(async () => {
+      try {
+        const coords = await getCurrentCoords();
+        if (!coords) {
+          dispatch({
+            type: 'ui/setToast',
+            value: 'Location is required to start a shift. Enable GPS and try again.',
+          });
+          return;
+        }
+        await shiftApi.start({
+          latitude: coords.latitude,
+          longitude: coords.longitude,
+        });
+        dispatch({ type: 'shift/startWork' });
+      } catch (e) {
+        dispatch({
+          type: 'ui/setToast',
+          value: e instanceof ApiError ? e.message : 'Could not start shift',
+        });
+      }
+    });
+  }, [dispatch, runBusy]);
 
   const checkout = useCallback(async () => {
-    if (busy.current) return;
-    busy.current = true;
-    try {
-      await shiftApi.end();
-      dispatch({ type: 'shift/checkout' });
-    } catch (e) {
-      dispatch({ type: 'ui/setToast', value: e instanceof ApiError ? e.message : 'Could not end shift' });
-    } finally {
-      busy.current = false;
-    }
-  }, [dispatch]);
+    await runBusy(async () => {
+      try {
+        const coords = await getCurrentCoords();
+        await shiftApi.end(
+          coords
+            ? { latitude: coords.latitude, longitude: coords.longitude }
+            : undefined,
+        );
+        dispatch({ type: 'shift/checkout' });
+      } catch (e) {
+        dispatch({
+          type: 'ui/setToast',
+          value: e instanceof ApiError ? e.message : 'Could not end shift',
+        });
+      }
+    });
+  }, [dispatch, runBusy]);
 
   const setStep = useCallback((step: ShiftStep) => dispatch({ type: 'shift/setStep', step }), [dispatch]);
   const closeSheet = useCallback(() => dispatch({ type: 'shift/setStep', step: 'none' }), [dispatch]);
@@ -60,6 +105,7 @@ export function useShift() {
   return {
     ...shift,
     timer: formatElapsed(shift.elapsed),
+    busy,
     setStep,
     startShift,
     startWork,

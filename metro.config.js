@@ -1,4 +1,5 @@
 const { getDefaultConfig, mergeConfig } = require('@react-native/metro-config');
+const exclusionList = require('metro-config/private/defaults/exclusionList').default;
 
 /**
  * Metro configuration
@@ -6,6 +7,12 @@ const { getDefaultConfig, mergeConfig } = require('@react-native/metro-config');
  *
  * @type {import('@react-native/metro-config').MetroConfig}
  */
-const config = {};
+const config = {
+  // Archived Expo tree under `_source` must stay out of the haste map —
+  // crawling it left `_resolutionCache` undefined and crashed bundling.
+  resolver: {
+    blockList: exclusionList([/\/_source\/.*/]),
+  },
+};
 
 module.exports = mergeConfig(getDefaultConfig(__dirname), config);

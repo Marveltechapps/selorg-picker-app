@@ -32,12 +32,13 @@ export const radius = {
 } as const;
 
 export const shadows = {
+  /** Soft elevated card shadow — separates white cards from white screen bg. */
   card: {
     shadowColor: 'rgba(16,40,24,1)',
-    shadowOpacity: 0.04,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 2,
+    shadowOpacity: 0.09,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 4,
   },
   toast: {
     shadowColor: '#000',

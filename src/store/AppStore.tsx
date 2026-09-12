@@ -20,6 +20,7 @@ const PERSIST_KEYS: (keyof AppState)[] = ['settings'];
 export const AppStoreProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [state, dispatch] = useReducer(rootReducer, initialState);
   const hydrated = useRef(false);
+  const completingRef = useRef(false);
 
   // ---- hydrate persisted slices on boot ----
   useEffect(() => {
@@ -56,23 +57,46 @@ export const AppStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return () => clearTimeout(id);
   }, [state.ui.toast]);
 
-  // ---- training video progress (~6s clip → ends & auto-marks done) ----
+  // ---- training video progress (~6s clip → ends & marks done only after API succeeds) ----
   useEffect(() => {
     if (!state.ui.videoOpen || !state.ui.videoPlaying) return;
     const id = setInterval(() => {
       const next = state.ui.videoProgress + 100 / 60;
       if (next >= 100) {
+        // Stop ticker immediately so we don't re-fire complete every 100ms.
+        // setVideoProgress(100) also clears videoPlaying in uiSlice.
         dispatch({ type: 'ui/setVideoProgress', value: 100 });
         const videoId = state.ui.videoId;
-        if (state.ui.videoScope === 'ob') {
-          if (!state.onboarding.trainDone[state.ui.videoIdx]) {
-            dispatch({ type: 'ob/toggleTrain', index: state.ui.videoIdx });
-          }
-          if (videoId) void onboardingApi.completeTrainingVideo(videoId);
-        } else if (state.ui.videoScope === 'profile') {
-          dispatch({ type: 'support/markTrainingDone', index: state.ui.videoIdx });
-          if (videoId) void trainingApi.markComplete(videoId);
+        const idx = state.ui.videoIdx;
+        const scope = state.ui.videoScope;
+        if (!videoId) {
+          dispatch({ type: 'ui/setToast', value: 'Training video id missing — try again' });
+          return;
         }
+        if (completingRef.current) return;
+        completingRef.current = true;
+        (async () => {
+          try {
+            if (scope === 'ob') {
+              if (state.onboarding.trainDone[idx]) return;
+              await onboardingApi.completeTrainingVideo(videoId);
+              dispatch({ type: 'ob/setTrainDone', index: idx, value: true });
+            } else if (scope === 'profile') {
+              if (state.support.profTrainDone[idx]) return;
+              await trainingApi.markComplete(videoId);
+              dispatch({ type: 'support/markTrainingDone', index: idx });
+            }
+          } catch (e) {
+            dispatch({
+              type: 'ui/setToast',
+              value: e instanceof Error ? e.message : 'Could not mark training complete · replay to retry',
+            });
+          } finally {
+            completingRef.current = false;
+          }
+        })().catch(() => {
+          completingRef.current = false;
+        });
       } else {
         dispatch({ type: 'ui/setVideoProgress', value: next });
       }

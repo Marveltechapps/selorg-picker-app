@@ -44,6 +44,8 @@ export interface AppState {
     mgrSent: boolean;
     deviceAck: boolean;
     deviceCollected: boolean;
+    /** Step 8 bank API succeeded — show SUCCESS before entering Main. */
+    bankSaved: boolean;
   };
 
   shift: {
@@ -134,10 +136,11 @@ export const initialState: AppState = {
     mgrSent: false,
     deviceAck: false,
     deviceCollected: false,
+    bankSaved: false,
   },
   shift: { step: 'none', active: false, elapsed: 0, resendIn: 0 },
   attendance: { tab: 'details' },
-  settings: { push: true, shiftRem: true, payout: true, incentive: false, sound: true, lang: 'English' },
+  settings: { push: true, shiftRem: true, payout: true, incentive: false, sound: true, lang: 'en' },
   wallet: { wdSheet: false, wdAmount: '', wdBank: '', wdKey: null, txNonce: 0 },
   support: {
     chatMsgs: [],

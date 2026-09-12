@@ -5,7 +5,7 @@ import { AppHeader } from '../../components/common/AppHeader';
 import { Skeleton } from '../../components/feedback/Skeleton';
 import { ErrorState } from '../../components/feedback/ErrorState';
 import { EmptyState } from '../../components/feedback/EmptyState';
-import { colors, weight } from '../../theme';
+import { colors, weight, shadows } from '../../theme';
 import { useUI } from '../../hooks/useUI';
 import { useApiResource } from '../../hooks/useApiResource';
 import { supportApi } from '../../services/api/supportApi';
@@ -55,7 +55,7 @@ export const FaqsScreen: React.FC = () => {
 const styles = StyleSheet.create({
   body: { padding: 16, paddingBottom: 28 },
   mb10: { marginBottom: 10 },
-  item: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 14, paddingHorizontal: 16, marginBottom: 10 },
+  item: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 14, paddingHorizontal: 16, marginBottom: 10, ...shadows.card },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 16 },
   q: { flex: 1, fontSize: 14, color: colors.ink },
   chev: { width: 24, height: 24, borderRadius: 12, backgroundColor: colors.neutralGreenBg, alignItems: 'center', justifyContent: 'center' },

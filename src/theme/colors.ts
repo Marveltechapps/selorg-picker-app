@@ -37,13 +37,13 @@ export const colors = {
 
   gold: '#F2C94C', // money numerals on dark cards
 
-  // surfaces & backgrounds
-  screenBg: '#F3F6F2',
-  stageBg: '#E7ECE6',
-  chatBg: '#F0F4EF',
-  chatBgAlt: '#F0F4EF',
+  // surfaces & backgrounds — full white app chrome
+  screenBg: '#FFFFFF',
+  stageBg: '#FFFFFF',
+  chatBg: '#FFFFFF',
+  chatBgAlt: '#FFFFFF',
   surface: '#FFFFFF',
-  surfaceAlt: '#FAFBF9',
+  surfaceAlt: '#FFFFFF',
   border: '#E4EAE5',
   borderSoft: '#EEF2ED',
   borderHair: '#F1F4F0',

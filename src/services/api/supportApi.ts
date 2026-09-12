@@ -82,7 +82,7 @@ export const supportApi = {
     return request<PreferencesDto>('/settings/preferences');
   },
 
-  updatePreferences(payload: Partial<SettingsState>) {
+  updatePreferences(payload: Partial<SettingsState> & { language?: string }) {
     if (config.USE_MOCKS) return mockResponse({ ok: true, ...payload });
     return request<PreferencesDto>('/settings/preferences', { method: 'PUT', body: payload });
   },

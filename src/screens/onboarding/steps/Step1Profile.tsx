@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, weight } from '../../../theme';
+import { colors, weight, shadows } from '../../../theme';
 import { Icon } from '../../../components/icons/Icon';
 import { TextField } from '../../../components/inputs/TextField';
 import { SegmentedControl } from '../../../components/inputs/SegmentedControl';
@@ -24,13 +24,16 @@ export const Step1Profile: React.FC = () => {
         onChangeText={t => ob.setField('obProfile', 'name', t)}
         placeholder="Enter your full name"
         error={errs.name}
+        maxLength={100}
       />
       <TextField
         label="Date of birth"
         value={ob.profile.dob}
         onChangeText={t => ob.setField('obProfile', 'dob', t)}
         placeholder="DD / MM / YYYY"
+        keyboardType="numbers-and-punctuation"
         error={errs.dob}
+        maxLength={14}
       />
       <Text style={styles.label}>Gender</Text>
       <SegmentedControl
@@ -44,7 +47,7 @@ export const Step1Profile: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 18, padding: 20 },
+  card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 18, padding: 20, ...shadows.card },
   photoBtn: { alignItems: 'center', marginBottom: 20 },
   photoCircle: {
     width: 88,

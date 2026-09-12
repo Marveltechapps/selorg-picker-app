@@ -32,6 +32,12 @@ export function onboardingSlice(state: AppState, action: Action): AppState | nul
       trainDone[action.index] = !trainDone[action.index];
       return { ...state, onboarding: { ...ob, trainDone } };
     }
+    case 'ob/setTrainDone': {
+      const trainDone = ob.trainDone.slice();
+      if (trainDone[action.index] === action.value) return state;
+      trainDone[action.index] = action.value;
+      return { ...state, onboarding: { ...ob, trainDone } };
+    }
     case 'ob/setFaceDone':
       return { ...state, onboarding: { ...ob, faceDone: action.value } };
     case 'ob/setGate':
@@ -74,6 +80,8 @@ export function onboardingSlice(state: AppState, action: Action): AppState | nul
       return { ...state, onboarding: { ...ob, deviceAck: !ob.deviceAck } };
     case 'ob/setDeviceCollected':
       return { ...state, onboarding: { ...ob, deviceCollected: action.value } };
+    case 'ob/setBankSaved':
+      return { ...state, onboarding: { ...ob, bankSaved: action.value } };
     default:
       return null;
   }

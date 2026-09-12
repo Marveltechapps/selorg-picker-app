@@ -6,7 +6,7 @@ import { Skeleton } from '../../components/feedback/Skeleton';
 import { ErrorState } from '../../components/feedback/ErrorState';
 import { EmptyState } from '../../components/feedback/EmptyState';
 import { IconChip } from '../../components/cards/IconChip';
-import { colors, weight, mono } from '../../theme';
+import { colors, weight, mono, shadows } from '../../theme';
 import { useApiResource } from '../../hooks/useApiResource';
 import { performanceApi } from '../../services/api/performanceApi';
 
@@ -94,17 +94,27 @@ const styles = StyleSheet.create({
   title: { fontSize: 22, marginBottom: 2 },
   subtitle: { fontSize: 13, color: colors.inkSecondary, marginBottom: 18 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginBottom: 14 },
-  tile: { width: '48%', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 16, padding: 16 },
+  tile: {
+    width: '48%',
+    flexGrow: 1,
+    maxWidth: '48%',
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 16,
+    padding: 16,
+    ...shadows.card,
+  },
   tileValue: { marginTop: 12 },
   tileLabel: { fontSize: 12.5, color: colors.inkSecondary, ...weight(600) },
   earnCard: { backgroundColor: colors.inkGreen, borderRadius: 18, padding: 20, marginBottom: 14 },
   earnLabel: { fontSize: 13, color: 'rgba(255,255,255,0.8)' },
   earnValue: { color: colors.gold, marginTop: 4 },
   earnHub: { fontSize: 12, color: 'rgba(255,255,255,0.7)', marginTop: 4 },
-  chartCard: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 18, padding: 18 },
+  chartCard: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 18, padding: 18, ...shadows.card },
   chartTitle: { fontSize: 15, marginBottom: 4 },
   chartSub: { fontSize: 12.5, color: colors.inkSecondary, marginBottom: 18 },
-  bars: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, height: 130 },
+  bars: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, minHeight: 100, height: '18%', maxHeight: 160 },
   barCol: { flex: 1, alignItems: 'center', gap: 6, height: '100%', justifyContent: 'flex-end' },
   barTrack: { width: '100%', flex: 1, justifyContent: 'flex-end' },
   bar: { width: '100%', borderTopLeftRadius: 6, borderTopRightRadius: 6 },

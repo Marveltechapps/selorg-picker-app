@@ -3,14 +3,16 @@ import { StatusBar, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { NavigationContainer } from '@react-navigation/native';
-import { navigationRef, resetTo, navigate } from './src/navigation/navigationRef';
+import { navigationRef, resetTo, resetToNested } from './src/navigation/navigationRef';
 import { RootNavigator } from './src/navigation/RootNavigator';
 import { AppStoreProvider, useStore } from './src/store/AppStore';
 import { OverlayHost } from './src/overlays/OverlayHost';
 import { DataStateSwitcher } from './src/components/dev/DataStateSwitcher';
 import { ApiError, setUnauthorizedHandler } from './src/services/api/client';
 import { authApi } from './src/services/api/authApi';
+import { registerDevicePushToken } from './src/services/api/notificationApi';
 import { resolvePostAuthDestination } from './src/services/api/mappers';
+import { resolvePushToken } from './src/services/push/pushTokenProvider';
 import { storageService } from './src/services/storage/storageService';
 import { colors } from './src/theme';
 
@@ -37,10 +39,11 @@ function goToDestination(dest: 'Main' | 'Onboarding' | 'Status') {
     resetTo('Main');
     return;
   }
-  resetTo('Onboarding');
   if (dest === 'Status') {
-    navigate('Onboarding', { screen: 'Status' });
+    resetToNested('Onboarding', 'Status');
+    return;
   }
+  resetTo('Onboarding');
 }
 
 const SessionGate: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -48,16 +51,21 @@ const SessionGate: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 
   useEffect(() => {
     setUnauthorizedHandler(() => {
-      void storageService.remove('token');
+      storageService.remove('token').catch(() => undefined);
       dispatch({ type: 'auth/logout' });
       resetTo('Auth');
     });
     return () => setUnauthorizedHandler(null);
   }, [dispatch]);
 
-  // Cold-start: restore JWT from storage and route past Login when still valid
+  // Cold-start: restore JWT from storage and route past Login when still valid.
+  // Always clear the splash within a hard timeout so a hung API never whitescreens.
   useEffect(() => {
     let cancelled = false;
+    const failsafe = setTimeout(() => {
+      if (!cancelled) dispatch({ type: 'auth/sessionReady' });
+    }, 6000);
+
     (async () => {
       try {
         const token = await storageService.get<string>('token');
@@ -75,7 +83,10 @@ const SessionGate: React.FC<{ children: React.ReactNode }> = ({ children }) => {
         } catch (e) {
           if (e instanceof ApiError && e.status === 401) {
             await storageService.remove('token');
-            if (!cancelled) dispatch({ type: 'auth/logout' });
+            if (!cancelled) {
+              dispatch({ type: 'auth/logout' });
+              resetTo('Auth');
+            }
             return;
           }
           // Transient network error — keep session; prefer Main
@@ -99,12 +110,23 @@ const SessionGate: React.FC<{ children: React.ReactNode }> = ({ children }) => {
         }
 
         goToDestination(dest);
+        if (!cancelled) dispatch({ type: 'auth/sessionReady' });
+
+        (async () => {
+          try {
+            const pushToken = await resolvePushToken();
+            await registerDevicePushToken(pushToken);
+          } catch {
+            // Non-blocking on cold start
+          }
+        })().catch(() => undefined);
       } catch {
         if (!cancelled) dispatch({ type: 'auth/sessionReady' });
       }
     })();
     return () => {
       cancelled = true;
+      clearTimeout(failsafe);
     };
   }, [dispatch]);
 
@@ -131,7 +153,7 @@ const App: React.FC = () => (
 );
 
 const styles = StyleSheet.create({
-  root: { flex: 1 },
+  root: { flex: 1, backgroundColor: colors.screenBg },
 });
 
 export default App;

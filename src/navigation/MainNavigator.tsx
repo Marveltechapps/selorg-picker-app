@@ -11,6 +11,7 @@ import { PersonalInfoScreen } from '../screens/profile/PersonalInfoScreen';
 import { DeviceStatusScreen } from '../screens/profile/DeviceStatusScreen';
 import { WorkHistoryScreen } from '../screens/profile/WorkHistoryScreen';
 import { DocumentsScreen } from '../screens/profile/DocumentsScreen';
+import { UploadDocumentScreen } from '../screens/profile/UploadDocumentScreen';
 import { TrainingScreen } from '../screens/profile/TrainingScreen';
 import { SupportSettingsScreen } from '../screens/support/SupportSettingsScreen';
 import { FaqsScreen } from '../screens/support/FaqsScreen';
@@ -30,6 +31,7 @@ export const MainNavigator: React.FC = () => (
     <Stack.Screen name="DeviceStatus" component={DeviceStatusScreen} />
     <Stack.Screen name="WorkHistory" component={WorkHistoryScreen} />
     <Stack.Screen name="Documents" component={DocumentsScreen} />
+    <Stack.Screen name="UploadDocument" component={UploadDocumentScreen} />
     <Stack.Screen name="Training" component={TrainingScreen} />
     <Stack.Screen name="SupportSettings" component={SupportSettingsScreen} />
     <Stack.Screen name="Faqs" component={FaqsScreen} />

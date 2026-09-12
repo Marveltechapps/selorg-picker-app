@@ -10,7 +10,7 @@ import { OutlineButton } from '../../components/buttons/OutlineButton';
 import { Skeleton } from '../../components/feedback/Skeleton';
 import { ErrorState } from '../../components/feedback/ErrorState';
 import { EmptyState } from '../../components/feedback/EmptyState';
-import { colors, weight } from '../../theme';
+import { colors, weight, shadows } from '../../theme';
 import { useUI } from '../../hooks/useUI';
 import { useApiResource } from '../../hooks/useApiResource';
 import { profileApi } from '../../services/api/profileApi';
@@ -123,7 +123,7 @@ const styles = StyleSheet.create({
   batteryRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
   batteryLabel: { fontSize: 12.5, color: 'rgba(255,255,255,0.8)' },
   batteryPct: { fontSize: 13, color: colors.white },
-  card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 16, paddingHorizontal: 18, paddingVertical: 6, marginBottom: 16 },
+  card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 16, paddingHorizontal: 18, paddingVertical: 6, marginBottom: 16, ...shadows.card },
   reportBtn: { marginBottom: 10 },
   returnBtn: { marginTop: 10 },
 });

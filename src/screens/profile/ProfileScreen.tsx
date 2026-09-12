@@ -1,6 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import type { MainTabScreenNavigation } from '../../navigation/navigationTypes';
 import { Screen } from '../../components/common/Screen';
 import { OfflineBanner } from '../../components/common/OfflineBanner';
 import { Avatar } from '../../components/common/Avatar';
@@ -9,7 +10,7 @@ import { Icon } from '../../components/icons/Icon';
 import { OutlineButton } from '../../components/buttons/OutlineButton';
 import { Skeleton } from '../../components/feedback/Skeleton';
 import { ErrorState } from '../../components/feedback/ErrorState';
-import { colors, weight } from '../../theme';
+import { colors, weight, shadows } from '../../theme';
 import { useUI } from '../../hooks/useUI';
 import { useApiResource } from '../../hooks/useApiResource';
 import { profileApi } from '../../services/api/profileApi';
@@ -18,7 +19,7 @@ import { profileMenu } from '../../mock/profile';
 import type { IconName } from '../../types';
 
 export const ProfileScreen: React.FC = () => {
-  const navigation = useNavigation<{ navigate: (name: string) => void }>();
+  const navigation = useNavigation<MainTabScreenNavigation<'Profile'>>();
   const { setConfirmLogout } = useUI();
   const { data: profile, loading, error, refetch } = useApiResource(() => profileApi.getProfile());
 
@@ -41,10 +42,19 @@ export const ProfileScreen: React.FC = () => {
         {profile && (
           <View style={styles.profileCard}>
             <View style={styles.profileTop}>
-              <Avatar initials={initials} size={60} radius={18} bg="rgba(255,255,255,0.16)" fontSize={22} />
+              <Avatar
+                initials={initials}
+                uri={profile?.photoUri}
+                size={60}
+                radius={18}
+                bg="rgba(255,255,255,0.16)"
+                fontSize={22}
+              />
               <View style={styles.flex1}>
-                <Text style={[styles.name, weight(800)]}>{name}</Text>
-                <Text style={styles.sub}>
+                <Text style={[styles.name, weight(800)]} numberOfLines={1}>
+                  {name}
+                </Text>
+                <Text style={styles.sub} numberOfLines={1}>
                   {phone} · ID {id}
                 </Text>
               </View>
@@ -71,7 +81,10 @@ export const ProfileScreen: React.FC = () => {
             <Pressable
               key={m.title}
               style={[styles.menuRow, i < profileMenu.length - 1 && styles.menuDivider]}
-              onPress={() => navigation.navigate(m.target)}>
+              onPress={() => {
+                const screen = m.target;
+                (navigation.navigate as (name: typeof screen) => void)(screen);
+              }}>
               <IconChip name={m.icon as IconName} color={m.color} bg={m.bg} />
               <View style={styles.flex1}>
                 <Text style={[styles.menuTitle, weight(700)]}>{m.title}</Text>
@@ -92,19 +105,28 @@ const styles = StyleSheet.create({
   content: { paddingBottom: 24 },
   pad: { padding: 16 },
   mb16: { marginBottom: 16 },
-  flex1: { flex: 1 },
+  flex1: { flex: 1, minWidth: 100 },
   title: { fontSize: 22, marginBottom: 16 },
   profileCard: { backgroundColor: colors.inkGreen, borderRadius: 20, padding: 20, marginBottom: 16 },
-  profileTop: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 16 },
+  profileTop: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 16, flexWrap: 'wrap' },
   name: { fontSize: 19, color: colors.white },
   sub: { fontSize: 12.5, color: 'rgba(255,255,255,0.75)' },
-  editBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(255,255,255,0.16)', paddingHorizontal: 13, paddingVertical: 8, borderRadius: 10 },
+  editBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: 'rgba(255,255,255,0.16)',
+    paddingHorizontal: 13,
+    paddingVertical: 8,
+    borderRadius: 10,
+    minHeight: 40,
+  },
   editLabel: { color: colors.white, fontSize: 12.5 },
   statRow: { flexDirection: 'row', gap: 12 },
   statChip: { flex: 1, backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10 },
   statLabel: { fontSize: 10.5, color: 'rgba(255,255,255,0.7)' },
   statValue: { fontSize: 13, color: colors.white },
-  menu: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 18, overflow: 'hidden' },
+  menu: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 18, overflow: 'hidden', ...shadows.card },
   menuRow: { flexDirection: 'row', alignItems: 'center', gap: 13, padding: 14 },
   menuDivider: { borderBottomWidth: 1, borderBottomColor: colors.borderHair },
   menuTitle: { fontSize: 14.5, color: colors.ink },

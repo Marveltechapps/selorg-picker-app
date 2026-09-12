@@ -1,9 +1,11 @@
 import React from 'react';
-import { StyleSheet, Text, View, ViewStyle } from 'react-native';
+import { Image, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import { colors, weight } from '../../theme';
 
 interface Props {
   initials: string;
+  /** Remote or local image URI — shown instead of initials when set. */
+  uri?: string | null;
   size?: number;
   radius?: number;
   bg?: string;
@@ -14,6 +16,7 @@ interface Props {
 
 export const Avatar: React.FC<Props> = ({
   initials,
+  uri,
   size = 44,
   radius = 14,
   bg = colors.primary,
@@ -22,10 +25,14 @@ export const Avatar: React.FC<Props> = ({
   style,
 }) => (
   <View style={[styles.box, { width: size, height: size, borderRadius: radius, backgroundColor: bg }, style]}>
-    <Text style={[weight(800), { color: fg, fontSize }]}>{initials}</Text>
+    {uri ? (
+      <Image source={{ uri }} style={{ width: size, height: size, borderRadius: radius }} />
+    ) : (
+      <Text style={[weight(800), { color: fg, fontSize }]}>{initials}</Text>
+    )}
   </View>
 );
 
 const styles = StyleSheet.create({
-  box: { alignItems: 'center', justifyContent: 'center' },
+  box: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
 });

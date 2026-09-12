@@ -1,4 +1,4 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { BottomSheet } from '../components/bottomSheets/BottomSheet';
 import { Icon } from '../components/icons/Icon';
@@ -9,18 +9,51 @@ import { colors, weight } from '../theme';
 import { useShift } from '../hooks/useShift';
 import { config } from '../constants/config';
 import { onboardingApi } from '../services/api/onboardingApi';
+import { profileApi } from '../services/api/profileApi';
+import { ApiError } from '../services/api/client';
+import { pickProfilePhoto } from '../services/media/pickDocumentImage';
+import { useStore } from '../store/AppStore';
 
 export const ShiftVerifySheet: React.FC = () => {
   const shift = useShift();
+  const { dispatch } = useStore();
   const visible = shift.step !== 'none';
   const { setStep } = shift;
+  const [busy, setBusy] = useState(false);
 
-  const completeIdentity = useCallback(async () => {
+  const completeFace = useCallback(async () => {
+    if (busy) return;
+    setBusy(true);
     try {
-      await onboardingApi.verifyFace({ source: 'shift_start' });
-    } catch {
-      // Verification UI already succeeded locally; backend may be offline in mock/dev.
+      const photo = await pickProfilePhoto();
+      if (!photo?.uri) {
+        dispatch({ type: 'ui/setToast', value: 'Capture a face photo to continue' });
+        return;
+      }
+      const uploaded = await profileApi.uploadFace(photo.uri, {
+        fileName: photo.fileName,
+        mimeType: photo.mimeType,
+      });
+      if (!uploaded?.url) {
+        throw new Error('Face upload did not return a URL');
+      }
+      await onboardingApi.verifyFace({
+        imageUrl: uploaded.url,
+        source: 'shift_start',
+      });
+      setStep('success');
+    } catch (e) {
+      dispatch({
+        type: 'ui/setToast',
+        value: e instanceof ApiError ? e.message : 'Face verification failed',
+      });
+    } finally {
+      setBusy(false);
     }
+  }, [busy, dispatch, setStep]);
+
+  /** Device biometric already confirmed locally — no fake face API call. */
+  const completeFingerprint = useCallback(() => {
     setStep('success');
   }, [setStep]);
 
@@ -47,7 +80,7 @@ export const ShiftVerifySheet: React.FC = () => {
       )}
 
       {shift.step === 'identity' && (
-        <View>
+        <View style={styles.identityBody}>
           <Text style={[styles.h1, styles.tc, weight(800)]}>Verify your identity</Text>
           <Text style={[styles.copy, styles.tc]}>Choose a method to confirm it's you</Text>
           <Pressable style={styles.methodRow} onPress={() => shift.setStep('face')}>
@@ -60,7 +93,7 @@ export const ShiftVerifySheet: React.FC = () => {
             </View>
             <Icon name="chevronRight" size={20} color={colors.inkMuted2} strokeWidth={2} />
           </Pressable>
-          <Pressable style={styles.methodRow} onPress={() => shift.setStep('fingerprint')}>
+          <Pressable style={[styles.methodRow, styles.methodRowLast]} onPress={() => shift.setStep('fingerprint')}>
             <View style={styles.methodIcon}>
               <Icon name="fingerprint" size={24} color={colors.primary} strokeWidth={1.8} />
             </View>
@@ -75,8 +108,14 @@ export const ShiftVerifySheet: React.FC = () => {
 
       {shift.step === 'face' && (
         <View style={styles.authBody}>
-          <FaceScanCamera active={shift.step === 'face'} onVerified={completeIdentity} />
-          <Pressable style={styles.cancel} onPress={() => shift.setStep('identity')}>
+          <FaceScanCamera
+            active={shift.step === 'face' && !busy}
+            onVerified={() => {
+              completeFace().catch(() => undefined);
+            }}
+          />
+          {busy ? <Text style={styles.busyHint}>Uploading & verifying…</Text> : null}
+          <Pressable style={styles.cancel} onPress={() => shift.setStep('identity')} disabled={busy}>
             <Text style={styles.cancelText}>Choose another method</Text>
           </Pressable>
         </View>
@@ -86,7 +125,7 @@ export const ShiftVerifySheet: React.FC = () => {
         <View style={styles.authBody}>
           <FingerprintScanPanel
             active={shift.step === 'fingerprint'}
-            onVerified={completeIdentity}
+            onVerified={completeFingerprint}
             onBack={() => shift.setStep('identity')}
           />
         </View>
@@ -99,7 +138,15 @@ export const ShiftVerifySheet: React.FC = () => {
           </View>
           <Text style={[styles.h1, weight(800)]}>Verified</Text>
           <Text style={styles.copy}>Location confirmed at your hub. Ready to start your shift.</Text>
-          <PrimaryButton label="Start work" onPress={shift.startWork} height={52} fontSize={15} testID="start-work" />
+          <PrimaryButton
+            label="Start work"
+            onPress={shift.startWork}
+            loading={shift.busy}
+            disabled={shift.busy}
+            height={52}
+            fontSize={15}
+            testID="start-work"
+          />
         </View>
       )}
     </BottomSheet>
@@ -108,6 +155,7 @@ export const ShiftVerifySheet: React.FC = () => {
 
 const styles = StyleSheet.create({
   center: { alignItems: 'center' },
+  identityBody: { width: '100%' },
   authBody: { width: '100%' },
   flex1: { flex: 1 },
   tc: { textAlign: 'center' },
@@ -142,6 +190,12 @@ const styles = StyleSheet.create({
   locText: { color: colors.primary, fontSize: 13 },
   cancel: { paddingVertical: 12, marginTop: 6 },
   cancelText: { color: colors.inkMuted, fontSize: 13.5, textAlign: 'center', ...weight(600) },
+  busyHint: {
+    textAlign: 'center',
+    color: colors.inkSecondary,
+    fontSize: 13,
+    marginTop: 8,
+  },
   methodRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -153,6 +207,7 @@ const styles = StyleSheet.create({
     padding: 16,
     marginBottom: 12,
   },
+  methodRowLast: { marginBottom: 4 },
   methodIcon: {
     width: 48,
     height: 48,

@@ -1,26 +1,25 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
+import React, { useCallback, useEffect } from 'react';
+import { BackHandler, StyleSheet, Text, View } from 'react-native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { Screen } from '../../components/common/Screen';
 import { PrimaryButton } from '../../components/buttons/PrimaryButton';
 import { OutlineButton } from '../../components/buttons/OutlineButton';
 import { Icon } from '../../components/icons/Icon';
 import { Skeleton } from '../../components/feedback/Skeleton';
 import { ErrorState } from '../../components/feedback/ErrorState';
-import { colors, weight } from '../../theme';
+import { colors, weight, shadows } from '../../theme';
 import { useOnboarding } from '../../hooks/useOnboarding';
 import { navigate } from '../../navigation/navigationRef';
 import type { IconName, StatusGate } from '../../types';
 
 type ReviewPhase = 'under_review' | 'pending' | 'successful';
 
-/** Demo/auto timing: under review → pending → successful. */
-const PENDING_AFTER_MS = 2500;
-const SUCCESS_AFTER_MS = 5500;
+/** Poll while application is under review — approval comes only from the API. */
 const POLL_MS = 4000;
 
 function goToSupport() {
-  navigate('Main', { screen: 'SupportSettings' });
+  // Same Onboarding stack — back returns to Status; rejected users never enter Main
+  navigate('Onboarding', { screen: 'SupportSettings' });
 }
 
 const StatusHero: React.FC<{
@@ -48,8 +47,12 @@ const VerificationCard: React.FC<{
         <View style={[styles.reviewMark, { backgroundColor: r.done ? colors.primary : colors.amber }]}>
           <Text style={[styles.reviewMarkText, weight(800)]}>{r.done ? '✓' : '…'}</Text>
         </View>
-        <Text style={[styles.reviewLabel, weight(600)]}>{r.label}</Text>
-        <Text style={[styles.reviewStatus, weight(700), { color: r.done ? colors.primary : colors.amber }]}>
+        <Text style={[styles.reviewLabel, weight(600)]} numberOfLines={2}>
+          {r.label}
+        </Text>
+        <Text
+          style={[styles.reviewStatus, weight(700), { color: r.done ? colors.primary : colors.amber }]}
+          numberOfLines={1}>
           {r.status}
         </Text>
       </View>
@@ -208,6 +211,7 @@ const LoadingSkeleton: React.FC = () => (
 );
 
 export const StatusGateScreen: React.FC = () => {
+  const navigation = useNavigation();
   const ob = useOnboarding();
   const {
     gate,
@@ -218,19 +222,7 @@ export const StatusGateScreen: React.FC = () => {
     application,
     approvedContinue,
     reapply,
-    markLocalApproved,
   } = ob;
-
-  const [phase, setPhase] = useState<ReviewPhase>('under_review');
-  const finishedRef = useRef(false);
-
-  const finishApproved = useCallback(() => {
-    if (finishedRef.current) return;
-    finishedRef.current = true;
-    setPhase('successful');
-    markLocalApproved();
-    void refreshStatus({ silent: true });
-  }, [markLocalApproved, refreshStatus]);
 
   useFocusEffect(
     useCallback(() => {
@@ -238,41 +230,36 @@ export const StatusGateScreen: React.FC = () => {
     }, [refreshStatus]),
   );
 
+  // Block hardware / gesture back to Wizard — leave only via CTAs or Support push.
+  useFocusEffect(
+    useCallback(() => {
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => true);
+      return () => sub.remove();
+    }, []),
+  );
+
   useEffect(() => {
-    if (gate === 'approved') {
-      finishedRef.current = true;
-      setPhase('successful');
-      return;
-    }
-    if (gate === 'rejected' || gate === 'blocked' || gate === 'suspended') {
-      finishedRef.current = true;
-      return;
-    }
+    const unsub = navigation.addListener('beforeRemove', e => {
+      const type = e.data.action.type;
+      if (type === 'GO_BACK' || type === 'POP') {
+        e.preventDefault();
+      }
+    });
+    return unsub;
+  }, [navigation]);
+
+  // Poll API while under review — never locally auto-approve.
+  useEffect(() => {
     if (gate !== 'under_review' || !statusHydrated) return;
 
-    const pendingTimer = setTimeout(() => {
-      if (finishedRef.current) return;
-      setPhase(prev => (prev === 'under_review' ? 'pending' : prev));
-    }, PENDING_AFTER_MS);
-
-    const successTimer = setTimeout(() => {
-      if (finishedRef.current) return;
-      finishApproved();
-    }, SUCCESS_AFTER_MS);
-
     const poll = setInterval(() => {
-      if (!finishedRef.current) {
-        void refreshStatus({ silent: true });
-      }
+      void refreshStatus({ silent: true });
     }, POLL_MS);
 
-    return () => {
-      clearTimeout(pendingTimer);
-      clearTimeout(successTimer);
-      clearInterval(poll);
-    };
-  }, [gate, statusHydrated, refreshStatus, finishApproved]);
+    return () => clearInterval(poll);
+  }, [gate, statusHydrated, refreshStatus]);
 
+  const phase: ReviewPhase = gate === 'approved' ? 'successful' : 'under_review';
   const showLoading = !statusHydrated;
   const showError = Boolean(statusError) && !statusHydrated;
 
@@ -312,12 +299,12 @@ const styles = StyleSheet.create({
   iconCircle: { width: 100, height: 100, borderRadius: 50, alignItems: 'center', justifyContent: 'center', marginBottom: 20 },
   h1: { fontSize: 21, marginBottom: 8, textAlign: 'center', color: colors.ink },
   copy: { fontSize: 13.5, color: colors.inkSecondary, lineHeight: 22, textAlign: 'center', marginBottom: 22 },
-  reviewCard: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 16, padding: 16 },
+  reviewCard: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 16, padding: 16, ...shadows.card },
   reviewRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 9 },
   reviewMark: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   reviewMarkText: { color: colors.white, fontSize: 12 },
-  reviewLabel: { flex: 1, fontSize: 13.5, color: colors.ink },
-  reviewStatus: { fontSize: 12 },
+  reviewLabel: { flex: 1, fontSize: 13.5, color: colors.ink, flexShrink: 1 },
+  reviewStatus: { fontSize: 12, flexShrink: 0, maxWidth: '36%', textAlign: 'right' },
   hint: { textAlign: 'center', fontSize: 11.5, color: colors.inkMuted2, marginTop: 16 },
   stackBtn: { marginBottom: 12, alignSelf: 'stretch' },
   fullBtn: { alignSelf: 'stretch' },

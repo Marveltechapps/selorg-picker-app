@@ -47,12 +47,16 @@ export const profileApi = {
         upiId: upi,
         upiName: null as string | null,
         upiPayoutVerificationStatus: 'pending' as const,
+        upiPayoutRejectionReason: null as string | null,
+        upiPayoutSubmittedAt: new Date().toISOString() as string | null,
       });
     }
     return request<{
       upiId: string;
       upiName: string | null;
       upiPayoutVerificationStatus: 'none' | 'pending' | 'verified' | 'rejected';
+      upiPayoutRejectionReason: string | null;
+      upiPayoutSubmittedAt: string | null;
     }>('/user/upi', { method: 'PUT', body: { upi } });
   },
 
@@ -157,6 +161,84 @@ export const profileApi = {
     form.append('fileName', name);
 
     return request<DocumentDto>('/documents', {
+      method: 'POST',
+      body: form,
+      formData: true,
+    });
+  },
+
+  /** Profile avatar — POST /uploads with purpose=avatar (updates user.photoUri). */
+  uploadAvatar(
+    photoUri: string,
+    opts?: { fileName?: string; mimeType?: string },
+  ): Promise<{ url: string; fileName?: string; mimeType?: string; sizeBytes?: number }> {
+    if (config.USE_MOCKS) {
+      return mockResponse({ url: photoUri, fileName: opts?.fileName || 'avatar.jpg' });
+    }
+
+    const ext = (opts?.fileName || photoUri).split('.').pop()?.toLowerCase();
+    const mime =
+      opts?.mimeType ||
+      (ext === 'png'
+        ? 'image/png'
+        : ext === 'webp'
+          ? 'image/webp'
+          : ext === 'heic' || ext === 'heif'
+            ? 'image/heic'
+            : 'image/jpeg');
+    const name =
+      opts?.fileName ||
+      `avatar.${ext === 'png' || ext === 'webp' || ext === 'heic' ? ext : 'jpg'}`;
+
+    const form = new FormData();
+    form.append('file', {
+      uri: photoUri,
+      type: mime,
+      name,
+    } as unknown as Blob);
+    form.append('purpose', 'avatar');
+    form.append('fileName', name);
+
+    return request('/uploads', {
+      method: 'POST',
+      body: form,
+      formData: true,
+    });
+  },
+
+  /** Face capture — POST /uploads with purpose=face (does not change avatar). */
+  uploadFace(
+    photoUri: string,
+    opts?: { fileName?: string; mimeType?: string },
+  ): Promise<{ url: string; fileName?: string; mimeType?: string; sizeBytes?: number }> {
+    if (config.USE_MOCKS) {
+      return mockResponse({ url: photoUri, fileName: opts?.fileName || 'face.jpg' });
+    }
+
+    const ext = (opts?.fileName || photoUri).split('.').pop()?.toLowerCase();
+    const mime =
+      opts?.mimeType ||
+      (ext === 'png'
+        ? 'image/png'
+        : ext === 'webp'
+          ? 'image/webp'
+          : ext === 'heic' || ext === 'heif'
+            ? 'image/heic'
+            : 'image/jpeg');
+    const name =
+      opts?.fileName ||
+      `face.${ext === 'png' || ext === 'webp' || ext === 'heic' ? ext : 'jpg'}`;
+
+    const form = new FormData();
+    form.append('file', {
+      uri: photoUri,
+      type: mime,
+      name,
+    } as unknown as Blob);
+    form.append('purpose', 'face');
+    form.append('fileName', name);
+
+    return request('/uploads', {
       method: 'POST',
       body: form,
       formData: true,

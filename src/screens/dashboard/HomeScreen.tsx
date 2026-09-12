@@ -1,6 +1,7 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useRef } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import type { MainTabScreenNavigation } from '../../navigation/navigationTypes';
 import { Screen } from '../../components/common/Screen';
 import { OfflineBanner } from '../../components/common/OfflineBanner';
 import { Skeleton } from '../../components/feedback/Skeleton';
@@ -9,19 +10,28 @@ import { Avatar } from '../../components/common/Avatar';
 import { Icon } from '../../components/icons/Icon';
 import { ProgressBar } from '../../components/common/ProgressBar';
 import { PrimaryButton } from '../../components/buttons/PrimaryButton';
-import { colors, weight, mono } from '../../theme';
+import { colors, weight, mono, shadows } from '../../theme';
 import { useShift } from '../../hooks/useShift';
 import { useUI } from '../../hooks/useUI';
 import { useStore } from '../../store/AppStore';
 import { useApiResource } from '../../hooks/useApiResource';
 import { homeApi } from '../../services/api/homeApi';
+import { getCurrentCoords } from '../../services/location/locationService';
 
 export const HomeScreen: React.FC = () => {
-  const navigation = useNavigation<{ navigate: (name: string) => void }>();
+  const navigation = useNavigation<MainTabScreenNavigation<'Home'>>();
   const shift = useShift();
   const { openCollectSheet } = useUI();
   const { state, dispatch } = useStore();
-  const { data: home, loading, error, refetch } = useApiResource(() => homeApi.getSummary());
+  const fetchHome = useCallback(async () => {
+    const coords = await getCurrentCoords(8000);
+    return homeApi.getSummary(
+      coords
+        ? { lat: coords.latitude, lng: coords.longitude, accuracyM: coords.accuracyM }
+        : undefined,
+    );
+  }, []);
+  const { data: home, loading, error, refetch } = useApiResource(fetchHome);
   const shiftActiveRef = useRef(state.shift.active);
   shiftActiveRef.current = state.shift.active;
 
@@ -143,7 +153,15 @@ export const HomeScreen: React.FC = () => {
                     </View>
                     <Text style={[styles.timerPill, mono(15, 700)]}>{shift.timer}</Text>
                   </View>
-                  <PrimaryButton label="CHECK OUT" onPress={shift.checkout} danger height={52} fontSize={15} />
+                  <PrimaryButton
+                    label="CHECK OUT"
+                    onPress={shift.checkout}
+                    loading={shift.busy}
+                    disabled={shift.busy}
+                    danger
+                    height={52}
+                    fontSize={15}
+                  />
                   <View style={styles.hubFooter}>
                     <Text style={styles.hubFooterText}>Stay on site · checkout when your shift ends</Text>
                   </View>
@@ -159,7 +177,15 @@ export const HomeScreen: React.FC = () => {
                     </View>
                     <Text style={[styles.shiftWindow, weight(800)]}>{home.shift?.window || '—'}</Text>
                   </View>
-                  <PrimaryButton label="START MY SHIFT" onPress={shift.startShift} height={52} fontSize={15} testID="start-shift" />
+                  <PrimaryButton
+                    label="START MY SHIFT"
+                    onPress={shift.startShift}
+                    loading={shift.busy}
+                    disabled={shift.busy}
+                    height={52}
+                    fontSize={15}
+                    testID="start-shift"
+                  />
                   <View style={styles.hubFooter}>
                     <Text style={styles.hubFooterText}>Face or fingerprint required · on-site only</Text>
                   </View>
@@ -260,7 +286,7 @@ const styles = StyleSheet.create({
   collectTitle: { fontSize: 14.5, color: '#7A5600' },
   collectSub: { fontSize: 12, color: colors.amberText },
 
-  hubCard: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 20, paddingHorizontal: 18, paddingTop: 18, paddingBottom: 14, marginBottom: 14, shadowColor: 'rgba(16,40,24,1)', shadowOpacity: 0.04, shadowRadius: 10, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
+  hubCard: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 20, paddingHorizontal: 18, paddingTop: 18, paddingBottom: 14, marginBottom: 14, ...shadows.card },
   hubHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 6 },
   hubTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 9, flex: 1 },
   hubName: { fontSize: 18 },
@@ -294,7 +320,7 @@ const styles = StyleSheet.create({
   balancePending: { fontSize: 12, color: 'rgba(255,255,255,0.7)' },
   balanceCta: { fontSize: 12.5, color: colors.gold },
 
-  ordersCard: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 18, padding: 16, marginBottom: 14 },
+  ordersCard: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 18, padding: 16, marginBottom: 14, ...shadows.card },
   ordersIcon: { width: 54, height: 54, borderRadius: 14, backgroundColor: colors.tealBg, alignItems: 'center', justifyContent: 'center' },
   ordersTop: { flexDirection: 'row', alignItems: 'baseline', gap: 5 },
   ordersCount: { fontSize: 30 },
@@ -302,12 +328,12 @@ const styles = StyleSheet.create({
   ordersPending: { marginLeft: 'auto', fontSize: 13, color: colors.amber },
   ordersSync: { fontSize: 12, color: colors.inkSecondary, marginVertical: 4 },
 
-  metricTile: { flex: 1, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 16, padding: 15 },
+  metricTile: { flex: 1, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 16, padding: 15, ...shadows.card },
   metricIcon: { width: 42, height: 42, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
   metricValue: {},
   metricLabel: { fontSize: 12, color: colors.inkSecondary, ...weight(600) },
 
-  perfCard: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 18, padding: 18 },
+  perfCard: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 18, padding: 18, ...shadows.card },
   perfHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
   perfTitle: { fontSize: 16 },
   perfPill: { backgroundColor: colors.primarySoftBg, color: colors.primary, fontSize: 11.5, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8, overflow: 'hidden' },

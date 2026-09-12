@@ -6,7 +6,7 @@ import { StatusBadge } from '../../components/badges/StatusBadge';
 import { Skeleton } from '../../components/feedback/Skeleton';
 import { ErrorState } from '../../components/feedback/ErrorState';
 import { EmptyState } from '../../components/feedback/EmptyState';
-import { colors, weight } from '../../theme';
+import { colors, weight, shadows } from '../../theme';
 import { useApiResource } from '../../hooks/useApiResource';
 import { profileApi } from '../../services/api/profileApi';
 
@@ -76,14 +76,14 @@ export const WorkHistoryScreen: React.FC = () => {
 const styles = StyleSheet.create({
   body: { padding: 16, paddingBottom: 28 },
   mb18: { marginBottom: 18 },
-  pager: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 12, paddingHorizontal: 16, paddingVertical: 14, marginBottom: 18 },
+  pager: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 12, paddingHorizontal: 16, paddingVertical: 14, marginBottom: 18, ...shadows.card },
   arrow: { fontSize: 22, color: colors.inkMuted2 },
   month: { fontSize: 15 },
   tiles: { flexDirection: 'row', gap: 10, marginBottom: 18 },
   tile: { flex: 1, borderRadius: 14, padding: 14 },
   tileNum: { fontSize: 24, fontWeight: '800' },
   tileLabel: { fontSize: 11.5, ...weight(600) },
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 14, padding: 16, marginBottom: 10 },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 14, padding: 16, marginBottom: 10, ...shadows.card },
   date: { fontSize: 14 },
   meta: { fontSize: 12, color: colors.inkMuted },
 });

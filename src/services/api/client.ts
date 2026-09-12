@@ -20,6 +20,8 @@ export interface RequestOptions extends Omit<RequestInit, 'body'> {
   auth?: boolean;
   /** When true, skip JSON Content-Type (multipart uploads). */
   formData?: boolean;
+  /** Internal: do not attempt token refresh / unauthorized logout on 401. */
+  skipAuthRecovery?: boolean;
 }
 
 export interface PaginatedResult<T> {
@@ -47,7 +49,7 @@ function extractMessage(parsed: unknown, fallback: string): string {
   const details = p.error?.details;
   if (Array.isArray(details) && details.length) {
     const msgs = details
-      .map((d) => {
+      .map(d => {
         if (typeof d === 'string') return d;
         if (d && typeof d === 'object' && 'message' in d) return String((d as { message: string }).message);
         return null;
@@ -65,12 +67,57 @@ export function setUnauthorizedHandler(handler: UnauthorizedHandler | null): voi
   onUnauthorized = handler;
 }
 
+let refreshInFlight: Promise<boolean> | null = null;
+
+/** POST /auth/refresh — rotates JWT; returns true when a new token was stored. */
+async function refreshAccessToken(): Promise<boolean> {
+  if (refreshInFlight) return refreshInFlight;
+
+  refreshInFlight = (async () => {
+    const existing = await storageService.get<string>('token');
+    if (!existing) return false;
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), config.apiTimeoutMs);
+    try {
+      const res = await fetch(buildUrl('/auth/refresh'), {
+        method: 'POST',
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+          'X-Selorg-Client': 'picker',
+          Authorization: `Bearer ${existing}`,
+        },
+        signal: controller.signal,
+      });
+      const text = await res.text();
+      const parsed = text ? JSON.parse(text) : null;
+      if (!res.ok || !parsed?.success) return false;
+      const token = parsed?.data?.token;
+      if (typeof token !== 'string' || !token) return false;
+      await storageService.set('token', token);
+      return true;
+    } catch {
+      return false;
+    } finally {
+      clearTimeout(timeout);
+    }
+  })();
+
+  try {
+    return await refreshInFlight;
+  } finally {
+    refreshInFlight = null;
+  }
+}
+
 /**
  * Thin fetch wrapper: base URL, JSON, bearer token, timeout, unified errors.
  * Unwraps `{ success, data, pagination }` envelopes.
+ * On 401, tries POST /auth/refresh once then retries the original request.
  */
 export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { body, query, auth = true, headers, formData, ...rest } = options;
+  const { body, query, auth = true, headers, formData, skipAuthRecovery, ...rest } = options;
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), config.apiTimeoutMs);
 
@@ -115,7 +162,17 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
         parsed && typeof parsed === 'object'
           ? (parsed as { error?: { appCode?: string } }).error?.appCode
           : undefined;
-      if (res.status === 401 && onUnauthorized) onUnauthorized();
+
+      if (res.status === 401 && auth && !skipAuthRecovery) {
+        const refreshed = await refreshAccessToken();
+        if (refreshed) {
+          return request<T>(path, { ...options, skipAuthRecovery: true });
+        }
+        if (onUnauthorized) onUnauthorized();
+      } else if (res.status === 401 && onUnauthorized && !skipAuthRecovery) {
+        onUnauthorized();
+      }
+
       throw new ApiError(res.status, msg, parsed, typeof appCode === 'string' ? appCode : undefined);
     }
 
@@ -146,7 +203,7 @@ export async function requestPaginated<T>(
   path: string,
   options: RequestOptions = {},
 ): Promise<PaginatedResult<T>> {
-  const { body, query, auth = true, headers, ...rest } = options;
+  const { body, query, auth = true, headers, skipAuthRecovery, ...rest } = options;
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), config.apiTimeoutMs);
   const finalHeaders: Record<string, string> = {
@@ -169,6 +226,13 @@ export async function requestPaginated<T>(
     const text = await res.text();
     const parsed = text ? JSON.parse(text) : null;
     if (!res.ok) {
+      if (res.status === 401 && auth && !skipAuthRecovery) {
+        const refreshed = await refreshAccessToken();
+        if (refreshed) {
+          return requestPaginated<T>(path, { ...options, skipAuthRecovery: true });
+        }
+        if (onUnauthorized) onUnauthorized();
+      }
       throw new ApiError(res.status, extractMessage(parsed, `HTTP ${res.status}`), parsed);
     }
     if (parsed && typeof parsed === 'object' && 'success' in parsed) {

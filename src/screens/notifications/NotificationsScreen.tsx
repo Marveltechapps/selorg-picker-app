@@ -6,7 +6,7 @@ import { EmptyState } from '../../components/feedback/EmptyState';
 import { ErrorState } from '../../components/feedback/ErrorState';
 import { Skeleton } from '../../components/feedback/Skeleton';
 import { IconChip } from '../../components/cards/IconChip';
-import { colors, weight } from '../../theme';
+import { colors, weight, shadows } from '../../theme';
 import { useApiResource } from '../../hooks/useApiResource';
 import { notificationApi } from '../../services/api/notificationApi';
 
@@ -50,7 +50,7 @@ const styles = StyleSheet.create({
   body: { padding: 16, paddingBottom: 28 },
   mb10: { marginBottom: 10 },
   flex1: { flex: 1 },
-  row: { flexDirection: 'row', gap: 13, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 14, padding: 15, marginBottom: 10 },
+  row: { flexDirection: 'row', gap: 13, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 14, padding: 15, marginBottom: 10, ...shadows.card },
   title: { fontSize: 14, marginBottom: 2 },
   text: { fontSize: 12.5, color: colors.inkSecondary, lineHeight: 18 },
   time: { fontSize: 11, color: colors.inkMuted2, marginTop: 6 },

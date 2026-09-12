@@ -26,7 +26,13 @@ export const StepTracker: React.FC<{ phase: number }> = ({ phase }) => (
               <Text style={[styles.num, weight(800), { color: active ? colors.white : colors.inkMuted2 }]}>{node}</Text>
             )}
           </View>
-          <Text style={[styles.label, weight(600), { color: active ? colors.primary : colors.inkMuted2 }]}>{label}</Text>
+          <Text
+            style={[styles.label, weight(600), { color: active ? colors.primary : colors.inkMuted2 }]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.75}>
+            {label}
+          </Text>
         </View>
       );
     })}
@@ -38,5 +44,5 @@ const styles = StyleSheet.create({
   node: { flex: 1, alignItems: 'center' },
   dot: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   num: { fontSize: 12 },
-  label: { fontSize: 9.5, marginTop: 5, textAlign: 'center' },
+  label: { fontSize: 10, marginTop: 5, textAlign: 'center', paddingHorizontal: 2 },
 });

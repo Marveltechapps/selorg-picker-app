@@ -8,7 +8,7 @@ import { ErrorState } from '../../components/feedback/ErrorState';
 import { Skeleton } from '../../components/feedback/Skeleton';
 import { KeyValueRow } from '../../components/lists/KeyValueRow';
 import { Icon } from '../../components/icons/Icon';
-import { colors, weight, mono } from '../../theme';
+import { colors, weight, mono, shadows } from '../../theme';
 import { useAttendance } from '../../hooks/useAttendance';
 import { useApiResource } from '../../hooks/useApiResource';
 import { attendanceApi } from '../../services/api/attendanceApi';
@@ -212,7 +212,7 @@ const styles = StyleSheet.create({
   tabActive: { borderBottomColor: colors.primary },
   tabLabel: { fontSize: 13.5 },
   body: { padding: 16 },
-  presentCard: { flexDirection: 'row', gap: 14, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 16, padding: 18, marginBottom: 16 },
+  presentCard: { flexDirection: 'row', gap: 14, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 16, padding: 18, marginBottom: 16, ...shadows.card },
   presentRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 },
   presentDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.primary },
   presentLabel: { fontSize: 16, color: colors.primary },
@@ -222,10 +222,10 @@ const styles = StyleSheet.create({
   punchTickText: { fontSize: 9, color: colors.white, fontWeight: '800' },
   punchText: { fontSize: 12.5, color: colors.primary },
   hoursLabel: { fontSize: 11.5, color: colors.inkMuted, marginBottom: 3 },
-  card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 16, paddingHorizontal: 18, paddingVertical: 6 },
+  card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 16, paddingHorizontal: 18, paddingVertical: 6, ...shadows.card },
   statusPill: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   statusText: { fontSize: 13.5, color: colors.primary },
-  pager: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 12, paddingHorizontal: 16, paddingVertical: 14, marginBottom: 16 },
+  pager: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 12, paddingHorizontal: 16, paddingVertical: 14, marginBottom: 16, ...shadows.card },
   pagerArrow: { fontSize: 22, color: colors.inkMuted2 },
   pagerMonth: { fontSize: 15 },
   otSummary: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: colors.primarySoftBg, borderRadius: 16, padding: 18, marginBottom: 18 },
@@ -233,7 +233,7 @@ const styles = StyleSheet.create({
   otRate: { fontSize: 12.5, color: colors.primaryDark, marginTop: 8 },
   otIcon: { width: 60, height: 60, borderRadius: 16, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   weeklyTitle: { fontSize: 14, marginBottom: 12 },
-  weekRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 14, padding: 16, marginBottom: 10 },
+  weekRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 14, padding: 16, marginBottom: 10, ...shadows.card },
   weekName: { fontSize: 14 },
   weekRange: { fontSize: 12, color: colors.inkMuted },
   weekRight: { alignItems: 'flex-end' },
@@ -241,12 +241,12 @@ const styles = StyleSheet.create({
   weekAmt: { fontSize: 12, color: colors.inkMuted },
   otEarnings: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.primarySoftBg, borderRadius: 16, padding: 18, marginTop: 8 },
   otEarningsIcon: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
-  calCard: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 16, padding: 16, marginBottom: 16 },
+  calCard: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 16, padding: 16, marginBottom: 16, ...shadows.card },
   dowRow: { flexDirection: 'row', marginBottom: 8 },
   dow: { flex: 1, textAlign: 'center', fontSize: 11, fontWeight: '700', color: colors.inkMuted },
   calGrid: { flexDirection: 'row', flexWrap: 'wrap' },
-  calCell: { width: `${100 / 7}%`, height: 40, alignItems: 'center', justifyContent: 'center' },
-  calCircle: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  calCell: { width: `${100 / 7}%`, minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingVertical: 4 },
+  calCircle: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
   calCircleSel: { backgroundColor: colors.primary },
   calNum: { fontSize: 12.5, color: colors.ink },
   calNumSel: { color: colors.white },
