@@ -1,4 +1,4 @@
-import { config } from '../../constants/config';
+import { config, ensureReachableApiHost } from '../../constants/config';
 import { storageService } from '../storage/storageService';
 import type { PaginationMeta } from '../../types/api';
 
@@ -22,6 +22,10 @@ export interface RequestOptions extends Omit<RequestInit, 'body'> {
   formData?: boolean;
   /** Internal: do not attempt token refresh / unauthorized logout on 401. */
   skipAuthRecovery?: boolean;
+  /** Override the default API timeout (ms). */
+  timeoutMs?: number;
+  /** Internal: already tried another API host after a network failure. */
+  skipHostFailover?: boolean;
 }
 
 export interface PaginatedResult<T> {
@@ -31,13 +35,34 @@ export interface PaginatedResult<T> {
 
 function buildUrl(path: string, query?: RequestOptions['query']): string {
   const base = config.apiBaseUrl.replace(/\/$/, '');
-  const url = new URL(base + (path.startsWith('/') ? path : `/${path}`));
+  const pathPart = path.startsWith('/') ? path : `/${path}`;
+  let url = `${base}${pathPart}`;
   if (query) {
+    const params: string[] = [];
     for (const [k, v] of Object.entries(query)) {
-      if (v !== undefined) url.searchParams.set(k, String(v));
+      if (v !== undefined) params.push(`${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`);
     }
+    if (params.length) url += `?${params.join('&')}`;
   }
-  return url.toString();
+  return url;
+}
+
+function extractAppCode(parsed: unknown): string | undefined {
+  if (!parsed || typeof parsed !== 'object') return undefined;
+  const p = parsed as { appCode?: unknown; error?: { appCode?: unknown } };
+  if (typeof p.error?.appCode === 'string') return p.error.appCode;
+  if (typeof p.appCode === 'string') return p.appCode;
+  return undefined;
+}
+
+export function isApiError(error: unknown): error is ApiError {
+  return (
+    error instanceof ApiError ||
+    (!!error &&
+      typeof error === 'object' &&
+      (error as ApiError).name === 'ApiError' &&
+      typeof (error as ApiError).status === 'number')
+  );
 }
 
 function extractMessage(parsed: unknown, fallback: string): string {
@@ -117,9 +142,9 @@ async function refreshAccessToken(): Promise<boolean> {
  * On 401, tries POST /auth/refresh once then retries the original request.
  */
 export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { body, query, auth = true, headers, formData, skipAuthRecovery, ...rest } = options;
+  const { body, query, auth = true, headers, formData, skipAuthRecovery, timeoutMs, skipHostFailover, ...rest } = options;
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), config.apiTimeoutMs);
+  const timeout = setTimeout(() => controller.abort(), timeoutMs ?? config.apiTimeoutMs);
 
   const finalHeaders: Record<string, string> = {
     Accept: 'application/json',
@@ -136,6 +161,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   try {
     const res = await fetch(buildUrl(path, query), {
       ...rest,
+      method: rest.method || 'GET',
       headers: finalHeaders,
       body:
         body === undefined
@@ -158,10 +184,6 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
 
     if (!res.ok) {
       const msg = extractMessage(parsed, `HTTP ${res.status}`);
-      const appCode =
-        parsed && typeof parsed === 'object'
-          ? (parsed as { error?: { appCode?: string } }).error?.appCode
-          : undefined;
 
       if (res.status === 401 && auth && !skipAuthRecovery) {
         const refreshed = await refreshAccessToken();
@@ -173,7 +195,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
         onUnauthorized();
       }
 
-      throw new ApiError(res.status, msg, parsed, typeof appCode === 'string' ? appCode : undefined);
+      throw new ApiError(res.status, msg, parsed, extractAppCode(parsed));
     }
 
     if (parsed && typeof parsed === 'object' && 'success' in parsed) {
@@ -184,14 +206,29 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
         pagination?: PaginationMeta | null;
       };
       if (!envelope.success) {
-        throw new ApiError(res.status, envelope.message || 'Request failed', parsed);
+        throw new ApiError(
+          res.status,
+          envelope.message || 'Request failed',
+          parsed,
+          extractAppCode(parsed),
+        );
       }
       return (envelope.data ?? parsed) as T;
     }
     return parsed as T;
   } catch (err) {
-    if (err instanceof ApiError) throw err;
-    if ((err as Error).name === 'AbortError') throw new ApiError(0, 'Request timed out', undefined, 'TIMEOUT');
+    if (isApiError(err)) throw err;
+    // Stale adb-reverse / OkHttp sockets often fail the first POST even though
+    // GET /health on the same host succeeds. Always retry the original call once.
+    if (!skipHostFailover) {
+      await ensureReachableApiHost();
+      return request<T>(path, { ...options, skipHostFailover: true });
+    }
+    const name = (err as Error)?.name;
+    const message = String((err as Error)?.message || '');
+    if (name === 'AbortError' || controller.signal.aborted || /aborted|timed out/i.test(message)) {
+      throw new ApiError(0, 'Request timed out. Please try again.', undefined, 'TIMEOUT');
+    }
     throw new ApiError(0, 'Network unavailable.', undefined, 'NETWORK_UNAVAILABLE');
   } finally {
     clearTimeout(timeout);
@@ -203,9 +240,9 @@ export async function requestPaginated<T>(
   path: string,
   options: RequestOptions = {},
 ): Promise<PaginatedResult<T>> {
-  const { body, query, auth = true, headers, skipAuthRecovery, ...rest } = options;
+  const { body, query, auth = true, headers, skipAuthRecovery, timeoutMs, skipHostFailover: _skipHostFailover, ...rest } = options;
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), config.apiTimeoutMs);
+  const timeout = setTimeout(() => controller.abort(), timeoutMs ?? config.apiTimeoutMs);
   const finalHeaders: Record<string, string> = {
     'Content-Type': 'application/json',
     Accept: 'application/json',
@@ -243,7 +280,11 @@ export async function requestPaginated<T>(
     return { items: Array.isArray(parsed) ? parsed : [], pagination: null };
   } catch (err) {
     if (err instanceof ApiError) throw err;
-    if ((err as Error).name === 'AbortError') throw new ApiError(0, 'Request timed out', undefined, 'TIMEOUT');
+    const name = (err as Error)?.name;
+    const message = String((err as Error)?.message || '');
+    if (name === 'AbortError' || controller.signal.aborted || /aborted|timed out/i.test(message)) {
+      throw new ApiError(0, 'Request timed out. Please try again.', undefined, 'TIMEOUT');
+    }
     throw new ApiError(0, 'Network unavailable.', undefined, 'NETWORK_UNAVAILABLE');
   } finally {
     clearTimeout(timeout);

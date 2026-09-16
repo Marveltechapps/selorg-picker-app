@@ -16,21 +16,13 @@ import { useUI } from '../../hooks/useUI';
 import { useStore } from '../../store/AppStore';
 import { useApiResource } from '../../hooks/useApiResource';
 import { homeApi } from '../../services/api/homeApi';
-import { getCurrentCoords } from '../../services/location/locationService';
 
 export const HomeScreen: React.FC = () => {
   const navigation = useNavigation<MainTabScreenNavigation<'Home'>>();
   const shift = useShift();
   const { openCollectSheet } = useUI();
   const { state, dispatch } = useStore();
-  const fetchHome = useCallback(async () => {
-    const coords = await getCurrentCoords(8000);
-    return homeApi.getSummary(
-      coords
-        ? { lat: coords.latitude, lng: coords.longitude, accuracyM: coords.accuracyM }
-        : undefined,
-    );
-  }, []);
+  const fetchHome = useCallback(async () => homeApi.getSummary(), []);
   const { data: home, loading, error, refetch } = useApiResource(fetchHome);
   const shiftActiveRef = useRef(state.shift.active);
   shiftActiveRef.current = state.shift.active;

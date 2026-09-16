@@ -9,8 +9,12 @@ const OB_KEY = { obProfile: 'profile', obKyc: 'kyc', obBank: 'bank' } as const;
 export function onboardingSlice(state: AppState, action: Action): AppState | null {
   const ob = state.onboarding;
   switch (action.type) {
-    case 'ob/setStep':
-      return { ...state, onboarding: { ...ob, step: Math.max(1, Math.min(8, action.step)) as ObStep } };
+    case 'ob/setStep': {
+      // Shift + training (steps 4–5) removed — resume/advance lands on KYC.
+      const raw = Math.max(1, Math.min(8, action.step));
+      const step = (raw === 4 || raw === 5 ? 6 : raw) as ObStep;
+      return { ...state, onboarding: { ...ob, step } };
+    }
     case 'ob/setField': {
       const target = OB_KEY[action.section];
       let value = action.value;
@@ -59,7 +63,9 @@ export function onboardingSlice(state: AppState, action: Action): AppState | nul
           statusError: null,
           application: mapApplicationSnapshot(action.dto),
           deviceCollected: Boolean(action.dto.deviceCollected) || ob.deviceCollected,
-          ...(step && step >= 1 && step <= 8 ? { step: step as ObStep } : {}),
+          ...(step && step >= 1 && step <= 8
+            ? { step: (step === 4 || step === 5 ? 6 : step) as ObStep }
+            : {}),
         },
       };
     }

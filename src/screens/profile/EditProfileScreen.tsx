@@ -14,6 +14,7 @@ import { ErrorState } from '../../components/feedback/ErrorState';
 import { Skeleton } from '../../components/feedback/Skeleton';
 import { colors, weight } from '../../theme';
 import { useProfileForms } from '../../hooks/useProfileForms';
+import { displayPickerGender, GENDER_OPTIONS } from '../../utils/gender';
 import { useUI } from '../../hooks/useUI';
 import { profileApi } from '../../services/api/profileApi';
 import { ApiError } from '../../services/api/client';
@@ -165,7 +166,7 @@ export const EditProfileScreen: React.FC = () => {
             <ReadonlyField label="Full name" value={form.edit.name} />
             <ReadonlyField label="Date of birth" value={form.edit.dob} />
             <ReadonlyField label="Email" value={form.edit.email} />
-            <ReadonlyField label="Gender" value={form.edit.gender} />
+            <ReadonlyField label="Gender" value={displayPickerGender(form.edit.gender)} />
             <PrimaryButton label="Edit profile" onPress={startEdit} />
           </>
         ) : (
@@ -197,7 +198,7 @@ export const EditProfileScreen: React.FC = () => {
             <Text style={styles.label}>Gender</Text>
             <View style={styles.segment}>
               <SegmentedControl
-                options={['Male', 'Female', 'Other'] as const}
+                options={GENDER_OPTIONS}
                 value={form.edit.gender}
                 onChange={v => form.setField('edit', 'gender', v)}
               />

@@ -14,7 +14,7 @@ const PICKER_OPTS: ImageLibraryOptions = {
   quality: 0.8 as PhotoQuality,
   maxWidth: 2000,
   maxHeight: 2000,
-  includeBase64: false,
+  includeBase64: true,
   includeExtra: true,
 };
 
@@ -35,6 +35,8 @@ export type PickedDocumentImage = {
   uri: string;
   fileName?: string;
   mimeType?: string;
+  /** Raw base64 payload (no data-URI prefix). */
+  base64?: string;
 };
 
 type PickOptions = {
@@ -76,6 +78,7 @@ function validateAsset(asset?: Asset | null): PickedDocumentImage | null {
     uri: asset.uri,
     fileName,
     mimeType: mimeOk ? mime : mimeFromName(fileName || asset.uri),
+    base64: asset.base64 || undefined,
   };
 }
 

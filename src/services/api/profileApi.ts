@@ -1,6 +1,7 @@
 import { config } from '../../constants/config';
 import { request, mockResponse } from './client';
 import { mapDeviceResponse, mapDocumentDtos, mapDocuments, toIsoDob } from './mappers';
+import { normalizePickerGender } from '../../utils/gender';
 import type {
   AssignedDeviceDto,
   DocumentDto,
@@ -38,6 +39,11 @@ export const profileApi = {
     if (config.USE_MOCKS) return mockResponse({ ok: true, ...data });
     const body = { ...data };
     if (typeof body.dob === 'string') body.dob = toIsoDob(body.dob);
+    if (typeof body.gender === 'string') {
+      const gender = normalizePickerGender(body.gender);
+      if (gender) body.gender = gender;
+      else delete body.gender;
+    }
     return request<Picker>('/user/profile', { method: 'PUT', body });
   },
 
@@ -75,6 +81,11 @@ export const profileApi = {
     }
     const body = { ...data };
     if (typeof body.dob === 'string') body.dob = toIsoDob(String(body.dob));
+    if (typeof body.gender === 'string') {
+      const gender = normalizePickerGender(body.gender);
+      if (gender) body.gender = gender;
+      else delete body.gender;
+    }
     return request('/user/profile', { method: 'PUT', body });
   },
 

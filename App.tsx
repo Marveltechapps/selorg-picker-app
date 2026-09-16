@@ -1,5 +1,7 @@
 import React, { useEffect } from 'react';
-import { StatusBar, StyleSheet, View } from 'react-native';
+import { LogBox, StatusBar, StyleSheet, View } from 'react-native';
+
+LogBox.ignoreLogs(['DrawerLayoutAndroid is deprecated']);
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { NavigationContainer } from '@react-navigation/native';
@@ -8,6 +10,7 @@ import { RootNavigator } from './src/navigation/RootNavigator';
 import { AppStoreProvider, useStore } from './src/store/AppStore';
 import { OverlayHost } from './src/overlays/OverlayHost';
 import { DataStateSwitcher } from './src/components/dev/DataStateSwitcher';
+import { ensureReachableApiHost } from './src/constants/config';
 import { ApiError, setUnauthorizedHandler } from './src/services/api/client';
 import { authApi } from './src/services/api/authApi';
 import { registerDevicePushToken } from './src/services/api/notificationApi';
@@ -68,6 +71,7 @@ const SessionGate: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 
     (async () => {
       try {
+        await ensureReachableApiHost();
         const token = await storageService.get<string>('token');
         if (cancelled) return;
         if (!token) {

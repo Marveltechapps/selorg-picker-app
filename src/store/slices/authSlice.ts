@@ -7,9 +7,9 @@ import { config } from '../../constants/config';
 export function authSlice(state: AppState, action: Action): AppState | null {
   switch (action.type) {
     case 'auth/setChannel':
-      return { ...state, auth: { ...state.auth, channel: action.channel, loginNotFound: false } };
+      return { ...state, auth: { ...state.auth, channel: action.channel, loginNotFound: false, accountExists: false } };
     case 'auth/setIntent':
-      return { ...state, auth: { ...state.auth, intent: action.value, loginNotFound: false } };
+      return { ...state, auth: { ...state.auth, intent: action.value, loginNotFound: false, accountExists: false } };
     case 'auth/toggleIntent':
       return {
         ...state,
@@ -17,12 +17,13 @@ export function authSlice(state: AppState, action: Action): AppState | null {
           ...state.auth,
           intent: state.auth.intent === 'signup' ? 'login' : 'signup',
           loginNotFound: false,
+          accountExists: false,
         },
       };
     case 'auth/setLoginPhone':
-      return { ...state, auth: { ...state.auth, loginPhone: digitsOnly(action.value, 10), loginNotFound: false } };
+      return { ...state, auth: { ...state.auth, loginPhone: digitsOnly(action.value, 10), loginNotFound: false, accountExists: false } };
     case 'auth/setLoginEmail':
-      return { ...state, auth: { ...state.auth, loginEmail: action.value, loginNotFound: false } };
+      return { ...state, auth: { ...state.auth, loginEmail: action.value, loginNotFound: false, accountExists: false } };
     case 'auth/toggleAgree':
       return { ...state, auth: { ...state.auth, agree: !state.auth.agree } };
     case 'auth/setOtp':
@@ -32,7 +33,9 @@ export function authSlice(state: AppState, action: Action): AppState | null {
     case 'auth/setBusy':
       return { ...state, auth: { ...state.auth, busy: action.value } };
     case 'auth/setLoginNotFound':
-      return { ...state, auth: { ...state.auth, loginNotFound: action.value, busy: false } };
+      return { ...state, auth: { ...state.auth, loginNotFound: action.value, accountExists: false, busy: false } };
+    case 'auth/setAccountExists':
+      return { ...state, auth: { ...state.auth, accountExists: action.value, loginNotFound: false, busy: false } };
     case 'auth/loginSuccess':
       return {
         ...state,
@@ -43,6 +46,7 @@ export function authSlice(state: AppState, action: Action): AppState | null {
           sessionReady: true,
           busy: false,
           loginNotFound: false,
+          accountExists: false,
         },
       };
     case 'auth/sessionReady':

@@ -69,15 +69,15 @@ export function useOnboarding() {
       dispatch({ type: 'ui/setToast', value: 'Select your work location' });
       return;
     }
-    if (step === 4 && !ob.shift) {
-      dispatch({ type: 'ui/setToast', value: 'Select a shift' });
+    if ((step === 4 || step === 5 || step === 6) && !gate('obKyc')) return;
+    if ((step === 4 || step === 5 || step === 6) && !ob.kyc.aadhaarUrl) {
+      dispatch({ type: 'ui/setToast', value: 'Upload Aadhaar card image' });
       return;
     }
-    if (step === 5 && !ob.trainDone.every(Boolean)) {
-      dispatch({ type: 'ui/setToast', value: 'Complete all training modules' });
+    if ((step === 4 || step === 5 || step === 6) && !ob.kyc.panUrl) {
+      dispatch({ type: 'ui/setToast', value: 'Upload PAN card image' });
       return;
     }
-    if (step === 6 && !gate('obKyc')) return;
     if (step === 7 && !ob.faceDone) {
       dispatch({ type: 'ui/setToast', value: 'Complete face verification' });
       return;
@@ -104,15 +104,20 @@ export function useOnboarding() {
       } else if (step === 3) {
         await onboardingApi.setWorkLocation(ob.location);
         await onboardingApi.registerAtDarkStore({ hubId: ob.location }).catch(() => undefined);
-      } else if (step === 4) {
-        await onboardingApi.selectShift(ob.shift);
-      } else if (step === 5) {
-        // Training already completed via video APIs — advance only.
-      } else if (step === 6) {
+        // Skip removed shift + training steps → KYC
+        dispatch({ type: 'ob/setStep', step: 6 });
+        return;
+      } else if (step === 4 || step === 5 || step === 6) {
         await onboardingApi.submitKyc({
           aadhaar: ob.kyc.aadhaar.replace(/\s/g, ''),
           pan: ob.kyc.pan.toUpperCase(),
+          aadhaarUrl: ob.kyc.aadhaarUrl,
+          panUrl: ob.kyc.panUrl,
+          aadhaarFileName: ob.kyc.aadhaarFileName,
+          panFileName: ob.kyc.panFileName,
         });
+        dispatch({ type: 'ob/setStep', step: 7 });
+        return;
       } else if (step === 7) {
         try {
           await onboardingApi.submitForReview({});
@@ -157,6 +162,8 @@ export function useOnboarding() {
   const back = useCallback(() => {
     const step = ob.step;
     if (step === 8) return navigate('Onboarding', { screen: 'Status' });
+    // Skip removed shift + training (4–5): KYC ↔ Work location
+    if (step === 4 || step === 5 || step === 6) return dispatch({ type: 'ob/setStep', step: 3 });
     if (step > 1) return dispatch({ type: 'ob/setStep', step: (step - 1) as typeof step });
     // Cross-root: clear Onboarding from history so back from OTP cannot return to Wizard
     resetToNested('Auth', 'Otp');
@@ -171,7 +178,8 @@ export function useOnboarding() {
           : 'Save bank & continue'
         : 'Continue';
   const backLabel = ob.step === 1 ? 'Back to OTP' : ob.step === 8 ? 'Back to status' : 'Back';
-  const phase = ob.step <= 1 ? 1 : ob.step <= 4 ? 2 : ob.step <= 5 ? 3 : ob.step <= 7 ? 4 : 5;
+  // 4-phase tracker: Profile → Work → KYC → Bank (shift + training removed)
+  const phase = ob.step <= 1 ? 1 : ob.step <= 3 ? 2 : ob.step <= 7 ? 3 : 4;
 
   const refreshStatus = useCallback(async (opts?: { silent?: boolean }) => {
     if (!opts?.silent) {
@@ -268,8 +276,6 @@ export function useOnboarding() {
       dispatch({ type: 'ob/setField', section, key, value }),
     setLocType: (value: LocationType) => dispatch({ type: 'ob/setLocType', value }),
     setLocation: (value: string) => dispatch({ type: 'ob/setLocation', value }),
-    setShift: (value: string) => dispatch({ type: 'ob/setShift', value }),
-    trainToggle: (index: number) => dispatch({ type: 'ob/toggleTrain', index }),
     setFaceDone: (value: boolean) => dispatch({ type: 'ob/setFaceDone', value }),
     setMgrOtp: (value: string) => dispatch({ type: 'ob/setMgrOtp', value }),
     toggleDeviceAck: () => dispatch({ type: 'ob/toggleDeviceAck' }),

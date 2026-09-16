@@ -252,7 +252,8 @@ export function resolvePostAuthDestination(opts: {
   const gate = mapApplicationStatus(opts.dto);
   if (gate === 'rejected' || gate === 'blocked' || gate === 'suspended') return 'Status';
 
-  if (opts.dto?.state === 'ACTIVE' || opts.nextScreen === 'main') return 'Main';
+  const state = String(opts.dto?.state || '').toUpperCase();
+  if (state === 'ACTIVE' || opts.nextScreen === 'main') return 'Main';
 
   if (gate === 'approved') {
     const next = opts.dto?.nextAction;

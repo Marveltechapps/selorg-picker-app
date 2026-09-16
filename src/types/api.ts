@@ -41,6 +41,7 @@ export interface VerifyOtpResult {
   expiresAt?: string;
   isNewUser: boolean;
   nextScreen?: NextScreen;
+  onboardingStatus?: 'ONBOARDING_REQUIRED' | 'ONBOARDING_COMPLETED';
   user?: Partial<Picker> & {
     id?: string;
     status?: string;

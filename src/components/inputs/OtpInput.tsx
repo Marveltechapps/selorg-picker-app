@@ -13,11 +13,17 @@ interface Props {
 export const OtpInput: React.FC<Props> = ({ value, onChangeText, length = 4, letterSpacing = 18 }) => (
   <TextInput
     value={value}
-    onChangeText={t => onChangeText(t.replace(/\D/g, '').slice(0, length))}
+    onChangeText={text => {
+      const next = String(text ?? '').replace(/\D/g, '').slice(0, length);
+      onChangeText(next);
+    }}
     keyboardType="number-pad"
     maxLength={length}
     placeholder={'–'.repeat(length)}
     placeholderTextColor={colors.inkMuted}
+    autoComplete="sms-otp"
+    textContentType="oneTimeCode"
+    importantForAutofill="yes"
     style={[styles.input, { letterSpacing }]}
     accessibilityLabel="One-time passcode"
   />

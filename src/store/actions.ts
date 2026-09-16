@@ -18,6 +18,7 @@ export type Action =
   | { type: 'auth/startResend' }
   | { type: 'auth/setBusy'; value: boolean }
   | { type: 'auth/setLoginNotFound'; value: boolean }
+  | { type: 'auth/setAccountExists'; value: boolean }
   | { type: 'auth/loginSuccess'; token: string }
   | { type: 'auth/sessionReady' }
   | { type: 'auth/logout' }

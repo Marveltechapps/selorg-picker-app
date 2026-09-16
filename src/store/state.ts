@@ -107,9 +107,10 @@ export const initialState: AppState = {
     sessionReady: false,
     busy: false,
     loginNotFound: false,
+    accountExists: false,
   },
   profile: {
-    edit: { name: '', dob: '', gender: 'Male', email: '' },
+    edit: { name: '', dob: '', gender: 'male', email: '' },
     personal: {
       altPhone: '', address: '', city: '', pincode: '',
       emgName: '', emgPhone: '', emgRel: 'Parent',
@@ -119,8 +120,8 @@ export const initialState: AppState = {
   },
   onboarding: {
     step: 1,
-    profile: { name: '', dob: '', gender: 'Male' },
-    kyc: { aadhaar: '', pan: '' },
+    profile: { name: '', dob: '', gender: 'male' },
+    kyc: { aadhaar: '', pan: '', aadhaarUrl: '', panUrl: '' },
     bank: { holder: '', bank: '', acc: '', ifsc: '' },
     locType: '',
     location: '',

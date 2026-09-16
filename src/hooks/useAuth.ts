@@ -2,13 +2,25 @@ import { useCallback, useState } from 'react';
 import { useStore } from '../store/AppStore';
 import { authApi } from '../services/api/authApi';
 import { registerDevicePushToken } from '../services/api/notificationApi';
-import { ApiError } from '../services/api/client';
+import { type ApiError, isApiError } from '../services/api/client';
+import { ensureReachableApiHost } from '../constants/config';
 import { resolvePostAuthDestination } from '../services/api/mappers';
 import { resolvePushToken } from '../services/push/pushTokenProvider';
 import { storageService } from '../services/storage/storageService';
 import { isEmail, isPhone10, isOtp4 } from '../utils/validators';
 import { resetTo, navigate, resetToNested } from '../navigation/navigationRef';
 import type { AuthIntent, LoginChannel } from '../types';
+
+const ACCOUNT_NOT_FOUND_CODES = new Set(['USER_NOT_FOUND', 'ACCOUNT_NOT_FOUND']);
+const ACCOUNT_EXISTS_CODES = new Set(['PHONE_EXISTS', 'EMAIL_EXISTS', 'USER_EXISTS']);
+
+function isAccountNotFound(error: ApiError): boolean {
+  return ACCOUNT_NOT_FOUND_CODES.has(String(error.appCode || ''));
+}
+
+function isAccountExists(error: ApiError): boolean {
+  return ACCOUNT_EXISTS_CODES.has(String(error.appCode || ''));
+}
 
 /** Best-effort push registration — skipped when no FCM/APNs provider is configured. */
 async function tryRegisterPush(): Promise<void> {
@@ -49,7 +61,7 @@ export function useAuth() {
   const otpChannelLabel =
     auth.channel === 'email' ? 'Email' : auth.channel === 'whatsapp' ? 'WhatsApp' : 'SMS';
 
-  const sendOtp = useCallback(async () => {
+  const sendOtp = useCallback(async (intentOverride?: AuthIntent) => {
     if (auth.busy) return;
     if (auth.channel === 'email' && !isEmail(auth.loginEmail)) {
       dispatch({ type: 'ui/setToast', value: 'Enter a valid email address' });
@@ -63,20 +75,33 @@ export function useAuth() {
       dispatch({ type: 'ui/setToast', value: 'Please accept the Terms to continue' });
       return;
     }
+    const intent = intentOverride ?? auth.intent;
     dispatch({ type: 'auth/setBusy', value: true });
     try {
+      await ensureReachableApiHost();
       await authApi.sendOtp({
         channel: auth.channel,
         contact: auth.channel === 'email' ? auth.loginEmail : auth.loginPhone,
+        intent,
       });
+      if (intentOverride && intentOverride !== auth.intent) {
+        dispatch({ type: 'auth/setIntent', value: intentOverride });
+      }
       dispatch({ type: 'auth/startResend' });
       navigate('Auth', { screen: 'Otp' });
     } catch (e) {
-      const message =
-        e instanceof ApiError
-          ? e.message
-          : 'Network unavailable.';
-      dispatch({ type: 'ui/setToast', value: message });
+      const err = isApiError(e) ? e : null;
+      if (err && isAccountNotFound(err)) {
+        dispatch({ type: 'auth/setLoginNotFound', value: true });
+        dispatch({ type: 'ui/setToast', value: err.message });
+        return;
+      }
+      if (err && isAccountExists(err)) {
+        dispatch({ type: 'auth/setAccountExists', value: true });
+        dispatch({ type: 'ui/setToast', value: err.message });
+        return;
+      }
+      dispatch({ type: 'ui/setToast', value: err?.message || 'Network unavailable.' });
     } finally {
       dispatch({ type: 'auth/setBusy', value: false });
     }
@@ -90,10 +115,11 @@ export function useAuth() {
     }
     dispatch({ type: 'auth/setBusy', value: true });
     try {
+      await ensureReachableApiHost();
       const res = await authApi.verifyOtp({
         channel: auth.channel,
         contact: auth.channel === 'email' ? auth.loginEmail : auth.loginPhone,
-        otp: auth.otp,
+        otp: String(auth.otp || '').replace(/\D/g, '').slice(0, 4),
         intent: auth.intent,
       });
       if (!res?.token) {
@@ -141,14 +167,20 @@ export function useAuth() {
 
       goToDestination(dest);
     } catch (e) {
-      if (e instanceof ApiError && e.appCode === 'ACCOUNT_NOT_FOUND') {
+      const err = isApiError(e) ? e : null;
+      if (err && isAccountNotFound(err)) {
         dispatch({ type: 'auth/setLoginNotFound', value: true });
-        dispatch({ type: 'ui/setToast', value: e.message });
-        // Reset Auth stack so back from Login cannot return to a stale OTP screen
+        dispatch({ type: 'ui/setToast', value: err.message });
         resetToNested('Auth', 'Login');
         return;
       }
-      dispatch({ type: 'ui/setToast', value: e instanceof ApiError ? e.message : 'OTP verification failed' });
+      if (err && isAccountExists(err)) {
+        dispatch({ type: 'auth/setAccountExists', value: true });
+        dispatch({ type: 'ui/setToast', value: err.message });
+        resetToNested('Auth', 'Login');
+        return;
+      }
+      dispatch({ type: 'ui/setToast', value: err?.message || 'OTP verification failed' });
     } finally {
       dispatch({ type: 'auth/setBusy', value: false });
     }
@@ -161,11 +193,12 @@ export function useAuth() {
       await authApi.resendOtp({
         channel: auth.channel,
         contact: auth.channel === 'email' ? auth.loginEmail : auth.loginPhone,
+        intent: auth.intent,
       });
       dispatch({ type: 'auth/startResend' });
       dispatch({ type: 'ui/setToast', value: 'OTP resent' });
     } catch (e) {
-      dispatch({ type: 'ui/setToast', value: e instanceof ApiError ? e.message : 'Failed to resend OTP' });
+      dispatch({ type: 'ui/setToast', value: isApiError(e) ? e.message : 'Failed to resend OTP' });
     } finally {
       setResending(false);
     }
@@ -204,6 +237,8 @@ export function useAuth() {
     toggleAgree: () => dispatch({ type: 'auth/toggleAgree' }),
     setOtp: (value: string) => dispatch({ type: 'auth/setOtp', value }),
     sendOtp,
+    continueAsSignup: () => sendOtp('signup'),
+    continueAsLogin: () => sendOtp('login'),
     verifyOtp,
     resendOtp,
     logout,

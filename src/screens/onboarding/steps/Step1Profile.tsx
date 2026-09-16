@@ -5,6 +5,7 @@ import { Icon } from '../../../components/icons/Icon';
 import { TextField } from '../../../components/inputs/TextField';
 import { SegmentedControl } from '../../../components/inputs/SegmentedControl';
 import { useOnboarding } from '../../../hooks/useOnboarding';
+import { GENDER_OPTIONS } from '../../../utils/gender';
 
 export const Step1Profile: React.FC = () => {
   const ob = useOnboarding();
@@ -38,7 +39,7 @@ export const Step1Profile: React.FC = () => {
       <Text style={styles.label}>Gender</Text>
       <SegmentedControl
         variant="outline"
-        options={['Male', 'Female', 'Other'] as const}
+        options={GENDER_OPTIONS}
         value={ob.profile.gender}
         onChange={v => ob.setField('obProfile', 'gender', v)}
       />

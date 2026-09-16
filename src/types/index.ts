@@ -23,6 +23,7 @@ export interface AuthState {
   sessionReady: boolean;
   busy: boolean;
   loginNotFound: boolean;
+  accountExists: boolean;
 }
 
 // ---- picker / profile ----
@@ -61,7 +62,7 @@ export interface Picker {
 export interface EditProfileForm {
   name: string;
   dob: string;
-  gender: 'Male' | 'Female' | 'Other';
+  gender: 'male' | 'female' | 'other';
   email: string;
 }
 
@@ -89,11 +90,15 @@ export type LocationType = 'Darkstore' | 'Warehouse' | '';
 export interface OnboardingProfileForm {
   name: string;
   dob: string;
-  gender: 'Male' | 'Female' | 'Other';
+  gender: 'male' | 'female' | 'other';
 }
 export interface OnboardingKycForm {
   aadhaar: string;
   pan: string;
+  aadhaarUrl: string;
+  panUrl: string;
+  aadhaarFileName?: string;
+  panFileName?: string;
 }
 
 export interface WorkLocation {

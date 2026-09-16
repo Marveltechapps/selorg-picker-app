@@ -1,6 +1,7 @@
 import { config } from '../../constants/config';
 import { request, mockResponse } from './client';
 import { mapHubToWorkLocation, mapTrainingModule, locationTypeToApi } from './mappers';
+import { normalizePickerGender } from '../../utils/gender';
 import type { HubDto, OnboardingStateDto, ShiftOption, TrainingModuleDto, WorkLocation } from '../../types/api';
 
 export const onboardingApi = {
@@ -50,7 +51,13 @@ export const onboardingApi = {
 
   submitProfile(data: Record<string, unknown>) {
     if (config.USE_MOCKS) return mockResponse({ ok: true });
-    return request('/user/profile', { method: 'PUT', body: data });
+    const body = { ...data };
+    if (typeof body.gender === 'string') {
+      const gender = normalizePickerGender(body.gender);
+      if (gender) body.gender = gender;
+      else delete body.gender;
+    }
+    return request('/user/profile', { method: 'PUT', body });
   },
 
   submitLocationType(locationType: string) {
@@ -81,9 +88,78 @@ export const onboardingApi = {
     return request(`/training/complete/${encodeURIComponent(videoId)}`, { method: 'POST' });
   },
 
-  submitKyc(data: { aadhaar?: string; pan?: string }) {
+  submitKyc(data: {
+    aadhaar?: string;
+    pan?: string;
+    aadhaarUrl?: string;
+    panUrl?: string;
+    aadhaarFileName?: string;
+    panFileName?: string;
+  }) {
     if (config.USE_MOCKS) return mockResponse({ ok: true });
-    return request('/documents/upload', { method: 'POST', body: data });
+    return request('/documents/upload', {
+      method: 'POST',
+      body: {
+        aadhaar: data.aadhaar,
+        pan: data.pan,
+        aadhaarUrl: data.aadhaarUrl,
+        panUrl: data.panUrl,
+        aadhaarFileName: data.aadhaarFileName,
+        panFileName: data.panFileName,
+      },
+    });
+  },
+
+  /** Upload KYC card as Base64 JSON; optional OCR via ocrType=aadhaar|pan. */
+  uploadKycCard(
+    payload: {
+      base64: string;
+      ocrType: 'aadhaar' | 'pan';
+      fileName?: string;
+      mimeType?: string;
+    },
+  ): Promise<{
+    url: string;
+    fileName?: string;
+    mimeType?: string;
+    sizeBytes?: number;
+    ocrNumber?: string | null;
+    ocrText?: string;
+  }> {
+    if (config.USE_MOCKS) {
+      return mockResponse({
+        url: `data:${payload.mimeType || 'image/jpeg'};base64,${payload.base64.slice(0, 32)}`,
+        fileName: payload.fileName || `${payload.ocrType}.jpg`,
+        ocrNumber: payload.ocrType === 'aadhaar' ? '123456789012' : 'ABCDE1234F',
+      });
+    }
+
+    const ext = (payload.fileName || '').split('.').pop()?.toLowerCase();
+    const mime =
+      payload.mimeType ||
+      (ext === 'png'
+        ? 'image/png'
+        : ext === 'webp'
+          ? 'image/webp'
+          : ext === 'heic' || ext === 'heif'
+            ? 'image/heic'
+            : 'image/jpeg');
+    const name =
+      payload.fileName ||
+      `${payload.ocrType}.${ext === 'png' || ext === 'webp' || ext === 'heic' ? ext : 'jpg'}`;
+
+    return request('/uploads', {
+      method: 'POST',
+      body: {
+        base64: payload.base64,
+        purpose: 'document',
+        ocrType: payload.ocrType,
+        fileName: name,
+        mimeType: mime,
+      },
+      // First OCR pass may download language data — allow a longer window.
+      timeoutMs: 120_000,
+    });
   },
 
   verifyFace(data: { imageUrl?: string; url?: string; source?: string } = {}) {

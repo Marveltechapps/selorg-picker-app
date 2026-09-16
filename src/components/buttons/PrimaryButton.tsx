@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, ViewStyle } from 'react-native';
 import { colors, weight } from '../../theme';
 
@@ -25,6 +25,7 @@ export const PrimaryButton: React.FC<Props> = ({
   style,
   testID,
 }) => {
+  const [pressed, setPressed] = useState(false);
   const blocked = disabled || loading;
   const bg =
     loading
@@ -39,15 +40,15 @@ export const PrimaryButton: React.FC<Props> = ({
   return (
     <Pressable
       testID={testID}
-      onPress={onPress}
+      onPress={() => {
+        if (!blocked) onPress();
+      }}
+      onPressIn={() => setPressed(true)}
+      onPressOut={() => setPressed(false)}
       disabled={blocked}
       accessibilityRole="button"
       accessibilityState={{ disabled: blocked }}
-      style={({ pressed }) => [
-        styles.btn,
-        { backgroundColor: bg, height, opacity: pressed && !blocked ? 0.9 : 1 },
-        style,
-      ]}>
+      style={[styles.btn, { backgroundColor: bg, height, opacity: pressed && !blocked ? 0.9 : 1 }, style]}>
       {loading ? (
         <ActivityIndicator color={colors.white} />
       ) : (

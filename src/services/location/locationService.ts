@@ -9,24 +9,29 @@ export type DeviceCoords = {
 
 async function ensureAndroidPermission(): Promise<boolean> {
   if (Platform.OS !== 'android') return true;
-  const fine = await PermissionsAndroid.request(
-    PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION,
-    {
-      title: 'Location permission',
-      message: 'Selorg Picker needs your location to start and end shifts at the hub.',
-      buttonPositive: 'Allow',
-      buttonNegative: 'Deny',
-    },
-  );
-  return fine === PermissionsAndroid.RESULTS.GRANTED;
+  try {
+    const fine = await PermissionsAndroid.request(
+      PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION,
+      {
+        title: 'Location permission',
+        message: 'Selorg Picker needs your location to start and end shifts at the hub.',
+        buttonPositive: 'Allow',
+        buttonNegative: 'Deny',
+      },
+    );
+    return fine === PermissionsAndroid.RESULTS.GRANTED;
+  } catch {
+    return false;
+  }
 }
 
 /**
- * Current device position for shift/home APIs.
- * Returns null when permission is denied or GPS fails (caller should toast).
+ * Current device position for shift APIs.
+ * Returns null when permission is denied, GPS fails, or the native call hangs.
  */
 export function getCurrentCoords(timeoutMs = 12000): Promise<DeviceCoords | null> {
-  return (async () => {
+  const hardLimit = Math.max(1500, timeoutMs + 1500);
+  const work = (async (): Promise<DeviceCoords | null> => {
     const allowed = await ensureAndroidPermission();
     if (!allowed) return null;
 
@@ -49,4 +54,9 @@ export function getCurrentCoords(timeoutMs = 12000): Promise<DeviceCoords | null
       );
     });
   })();
+
+  return Promise.race([
+    work.catch(() => null),
+    new Promise<null>(resolve => setTimeout(() => resolve(null), hardLimit)),
+  ]);
 }

@@ -116,8 +116,13 @@ export const LoginScreen: React.FC = () => {
 
                   {auth.loginNotFound ? (
                     <Text style={styles.notFound}>
-                      We couldn't find an account for this {isEmail ? 'email' : 'number'}. Create an account
-                      instead.
+                      Account not found. Please create an account to continue.
+                    </Text>
+                  ) : null}
+                  {auth.accountExists ? (
+                    <Text style={styles.notFound}>
+                      An account already exists with this {isEmail ? 'email' : 'phone number'}. Please log
+                      in to continue.
                     </Text>
                   ) : null}
 
@@ -136,25 +141,42 @@ export const LoginScreen: React.FC = () => {
                     </Checkbox>
                   </View>
 
-                  <PrimaryButton
-                    label={auth.busy ? 'Sending…' : 'Send OTP'}
-                    onPress={auth.sendOtp}
-                    disabled={!auth.contactOk || !auth.agree}
-                    loading={auth.busy}
-                    style={styles.sendBtn}
-                    testID="send-otp"
-                  />
+                  {auth.loginNotFound ? (
+                    <PrimaryButton
+                      label={auth.busy ? 'Sending…' : 'Create Account'}
+                      onPress={auth.continueAsSignup}
+                      disabled={!auth.contactOk || !auth.agree}
+                      loading={auth.busy}
+                      style={styles.sendBtn}
+                      testID="create-account"
+                    />
+                  ) : auth.accountExists ? (
+                    <PrimaryButton
+                      label={auth.busy ? 'Sending…' : 'Log in'}
+                      onPress={auth.continueAsLogin}
+                      disabled={!auth.contactOk || !auth.agree}
+                      loading={auth.busy}
+                      style={styles.sendBtn}
+                      testID="login-existing"
+                    />
+                  ) : (
+                    <PrimaryButton
+                      label={auth.busy ? 'Sending…' : 'Send OTP'}
+                      onPress={auth.sendOtp}
+                      disabled={!auth.contactOk || !auth.agree}
+                      loading={auth.busy}
+                      style={styles.sendBtn}
+                      testID="send-otp"
+                    />
+                  )}
 
-                  <Pressable
-                    onPress={() => {
-                      if (auth.loginNotFound) auth.setIntent('signup');
-                      else auth.toggleIntent();
-                    }}
-                    style={styles.switchBtn}>
-                    <Text style={styles.switchText}>
-                      {isSignup ? 'Already have an account? Log in' : 'New picker? Create account'}
-                    </Text>
-                  </Pressable>
+                  {auth.loginNotFound || auth.accountExists ? null : (
+                    <Pressable onPress={auth.toggleIntent} style={styles.switchBtn}>
+                      <Text style={styles.switchText}>
+                        {isSignup ? 'Already have an account? Log in' : 'New picker? Create account'}
+                      </Text>
+                    </Pressable>
+                  )}
                 </View>
 
                 <Text style={styles.footer}>

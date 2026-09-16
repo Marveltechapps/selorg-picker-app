@@ -9,20 +9,19 @@ import { StepTracker } from './steps/StepTracker';
 import { Step1Profile } from './steps/Step1Profile';
 import { Step2LocationType } from './steps/Step2LocationType';
 import { Step3WorkLocation } from './steps/Step3WorkLocation';
-import { Step4Shift } from './steps/Step4Shift';
-import { Step5Training } from './steps/Step5Training';
 import { Step6Kyc } from './steps/Step6Kyc';
 import { Step7Face } from './steps/Step7Face';
 import { Step8Bank } from './steps/Step8Bank';
 import { useOnboarding } from '../../hooks/useOnboarding';
 import { useLayout } from '../../hooks/useLayout';
 
+/** Steps 4–5 (shift + training) removed — map stale resume to KYC. */
 const STEP_VIEWS: Record<number, React.FC> = {
   1: Step1Profile,
   2: Step2LocationType,
   3: Step3WorkLocation,
-  4: Step4Shift,
-  5: Step5Training,
+  4: Step6Kyc,
+  5: Step6Kyc,
   6: Step6Kyc,
   7: Step7Face,
   8: Step8Bank,

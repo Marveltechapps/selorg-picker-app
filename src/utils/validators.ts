@@ -70,7 +70,7 @@ export function computeFieldError(val: string | undefined, opts: FieldValidation
 }
 
 export const digitsOnly = (v: string, max?: number) => {
-  const d = v.replace(/\D/g, '');
+  const d = String(v ?? '').replace(/\D/g, '');
   return max ? d.slice(0, max) : d;
 };
 

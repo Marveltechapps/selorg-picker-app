@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useStore } from '../store/AppStore';
 import { computeFieldError, last10Digits } from '../utils/validators';
+import { normalizePickerGender } from '../utils/gender';
 import { goBack, goBackOrToMain } from '../navigation/navigationRef';
 import { profileApi } from '../services/api/profileApi';
 import { ApiError } from '../services/api/client';
@@ -45,7 +46,7 @@ function mapEdit(p: {
   return {
     name: p.name || '',
     dob: isoToDisplayDob(p.dob),
-    gender: (p.gender as EditProfileForm['gender']) || 'Male',
+    gender: normalizePickerGender(p.gender) || 'male',
     email: p.email || '',
   };
 }

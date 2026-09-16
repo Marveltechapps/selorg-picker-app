@@ -3,9 +3,9 @@ import { StyleSheet, Text, View } from 'react-native';
 import { colors, weight } from '../../../theme';
 import { Icon } from '../../../components/icons/Icon';
 
-const NODES = ['Profile', 'Work', 'Training', 'KYC', 'Bank'];
+const NODES = ['Profile', 'Work', 'KYC', 'Bank'];
 
-/** 5-node tracker. `phase` 1..5 from useOnboarding(). */
+/** 4-node tracker. `phase` 1..4 from useOnboarding(). */
 export const StepTracker: React.FC<{ phase: number }> = ({ phase }) => (
   <View style={styles.row}>
     {NODES.map((label, i) => {
