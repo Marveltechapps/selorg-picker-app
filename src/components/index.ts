@@ -6,6 +6,7 @@ export { ProgressBar } from './common/ProgressBar';
 export { ProgressRing } from './common/ProgressRing';
 export { SectionLabel } from './common/SectionLabel';
 export { Avatar } from './common/Avatar';
+export { VerifiedContactField } from './common/VerifiedContactField';
 export { PrimaryButton } from './buttons/PrimaryButton';
 export { OutlineButton } from './buttons/OutlineButton';
 export { TextField } from './inputs/TextField';

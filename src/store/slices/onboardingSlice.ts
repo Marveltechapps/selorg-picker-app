@@ -20,6 +20,8 @@ export function onboardingSlice(state: AppState, action: Action): AppState | nul
       let value = action.value;
       if (action.section === 'obKyc' && action.key === 'aadhaar') value = digitsOnly(value, 12);
       if (action.section === 'obKyc' && action.key === 'pan') value = value.toUpperCase().slice(0, 10);
+      if (action.section === 'obProfile' && action.key === 'phone') value = digitsOnly(value, 10);
+      if (action.section === 'obProfile' && action.key === 'email') value = value.trim().toLowerCase();
       return {
         ...state,
         onboarding: { ...ob, [target]: { ...(ob[target] as object), [action.key]: value } },

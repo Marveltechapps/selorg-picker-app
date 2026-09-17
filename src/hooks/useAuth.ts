@@ -88,6 +88,11 @@ export function useAuth() {
         dispatch({ type: 'auth/setIntent', value: intentOverride });
       }
       dispatch({ type: 'auth/startResend' });
+      dispatch({ type: 'auth/setOtp', value: '' });
+      dispatch({
+        type: 'ui/setToast',
+        value: auth.channel === 'email' ? 'OTP sent to your email' : 'OTP sent via SMS',
+      });
       navigate('Auth', { screen: 'Otp' });
     } catch (e) {
       const err = isApiError(e) ? e : null;
@@ -196,7 +201,11 @@ export function useAuth() {
         intent: auth.intent,
       });
       dispatch({ type: 'auth/startResend' });
-      dispatch({ type: 'ui/setToast', value: 'OTP resent' });
+      dispatch({ type: 'auth/setOtp', value: '' });
+      dispatch({
+        type: 'ui/setToast',
+        value: auth.channel === 'email' ? 'OTP resent to your email' : 'OTP resent via SMS',
+      });
     } catch (e) {
       dispatch({ type: 'ui/setToast', value: isApiError(e) ? e.message : 'Failed to resend OTP' });
     } finally {

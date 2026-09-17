@@ -29,24 +29,57 @@ export function mapTrainingModule(m: TrainingModuleDto): TrainingModuleDto {
   };
 }
 
-const DOC_LABEL: Record<string, string> = Object.fromEntries(
-  DOC_LIST.map(d => [d.code, d.label]),
-);
+const DOC_LABEL: Record<string, string> = {
+  ...Object.fromEntries(DOC_LIST.map(d => [d.code, d.label])),
+  aadhaar: 'Aadhaar card',
+};
+
+export function normalizeKycDocType(raw: string | undefined | null): string {
+  const t = String(raw || '').toLowerCase().replace(/[_-\s]/g, '');
+  if (t === 'aadhaar' || t === 'aadhar' || t === 'aadhaarcard' || t === 'aadharcard') return 'aadhar';
+  if (t === 'pan' || t === 'pancard') return 'pan';
+  if (t === 'dl' || t === 'drivinglicence' || t === 'drivinglicense' || t === 'licence' || t === 'license') {
+    return 'dl';
+  }
+  return String(raw || '').toLowerCase();
+}
+
+export function maskKycNumber(type: string, value?: string | null): string {
+  const raw = String(value || '').trim();
+  if (!raw) return '';
+  if (/[•*]/.test(raw)) return raw;
+  const code = normalizeKycDocType(type);
+  const n = raw.replace(/\s/g, '').toUpperCase();
+  if (code === 'aadhar') {
+    const digits = n.replace(/\D/g, '');
+    if (digits.length >= 4) return `•••• •••• ${digits.slice(-4)}`;
+  }
+  if (code === 'pan' && n.length >= 6) return `${n.slice(0, 5)}••••${n.slice(-1)}`;
+  if (n.length > 4) return `•••• ${n.slice(-4)}`;
+  return raw;
+}
 
 export function mapDocumentDtos(docs: unknown): DocumentDto[] {
   if (!Array.isArray(docs)) return [];
   return docs.map(d => {
-    const row = d as Partial<DocumentDto> & { _id?: string };
-    const type = String(row.type || '').toLowerCase();
+    const row = d as Partial<DocumentDto> & { _id?: string; number?: string };
+    const type = normalizeKycDocType(row.type);
+    const mimeType = row.mimeType || 'image/jpeg';
+    const base64 = row.base64 ? String(row.base64).replace(/^data:[^;]+;base64,/i, '') : undefined;
+    const url =
+      row.url ||
+      (base64 ? `data:${mimeType};base64,${base64}` : undefined);
     return {
       id: String(row.id || row._id || ''),
       _id: row._id,
       type,
       side: row.side === 'front' || row.side === 'back' ? row.side : row.side ?? null,
-      url: row.url,
+      url,
+      base64,
+      mimeType: base64 || row.url ? mimeType : undefined,
       fileName: row.fileName,
       status: String(row.status || 'pending').toLowerCase(),
-      documentNumber: row.documentNumber,
+      documentNumber: maskKycNumber(type, row.documentNumber || row.number),
       rejectionReason: row.rejectionReason ?? null,
       reviewedAt: row.reviewedAt ?? null,
       createdAt: row.createdAt,

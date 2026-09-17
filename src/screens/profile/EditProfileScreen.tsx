@@ -10,6 +10,7 @@ import { PrimaryButton } from '../../components/buttons/PrimaryButton';
 import { OutlineButton } from '../../components/buttons/OutlineButton';
 import { SavedSuccessBanner } from '../../components/common/SavedSuccessBanner';
 import { ReadonlyField } from '../../components/common/ReadonlyField';
+import { VerifiedContactField } from '../../components/common/VerifiedContactField';
 import { ErrorState } from '../../components/feedback/ErrorState';
 import { Skeleton } from '../../components/feedback/Skeleton';
 import { colors, weight } from '../../theme';
@@ -20,6 +21,8 @@ import { profileApi } from '../../services/api/profileApi';
 import { ApiError } from '../../services/api/client';
 import { initialsFromName } from '../../services/api/mappers';
 import { pickProfilePhoto } from '../../services/media/pickDocumentImage';
+import { digitsOnly } from '../../utils/validators';
+import { formatInPhone } from '../../utils/authContact';
 import type { EditProfileForm } from '../../types';
 
 type Mode = 'view' | 'edit';
@@ -112,6 +115,8 @@ export const EditProfileScreen: React.FC = () => {
     );
   }
 
+  const phoneDisplay = form.edit.phone ? formatInPhone(form.edit.phone) : '';
+
   return (
     <Screen scroll keyboard={mode === 'edit'} edges={['top', 'bottom']}>
       <AppHeader title={mode === 'view' ? 'Profile' : 'Edit profile'} />
@@ -165,7 +170,16 @@ export const EditProfileScreen: React.FC = () => {
           <>
             <ReadonlyField label="Full name" value={form.edit.name} />
             <ReadonlyField label="Date of birth" value={form.edit.dob} />
-            <ReadonlyField label="Email" value={form.edit.email} />
+            {form.authContact.phoneLocked ? (
+              <VerifiedContactField label="Phone number" value={phoneDisplay} />
+            ) : (
+              <ReadonlyField label="Phone number" value={phoneDisplay} />
+            )}
+            {form.authContact.emailLocked ? (
+              <VerifiedContactField label="Email address" value={form.edit.email} />
+            ) : (
+              <ReadonlyField label="Email address" value={form.edit.email} />
+            )}
             <ReadonlyField label="Gender" value={displayPickerGender(form.edit.gender)} />
             <PrimaryButton label="Edit profile" onPress={startEdit} />
           </>
@@ -187,14 +201,31 @@ export const EditProfileScreen: React.FC = () => {
               error={errs.dob}
               maxLength={14}
             />
-            <TextField
-              label="Email"
-              value={form.edit.email}
-              onChangeText={t => form.setField('edit', 'email', t)}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              error={errs.email}
-            />
+            {form.authContact.phoneLocked ? (
+              <VerifiedContactField label="Phone number" value={phoneDisplay} />
+            ) : (
+              <TextField
+                label="Phone number"
+                value={form.edit.phone}
+                onChangeText={t => form.setField('edit', 'phone', digitsOnly(t, 10))}
+                keyboardType="number-pad"
+                maxLength={10}
+                placeholder="10-digit mobile number"
+                error={errs.phone}
+              />
+            )}
+            {form.authContact.emailLocked ? (
+              <VerifiedContactField label="Email address" value={form.edit.email} />
+            ) : (
+              <TextField
+                label="Email address"
+                value={form.edit.email}
+                onChangeText={t => form.setField('edit', 'email', t)}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                error={errs.email}
+              />
+            )}
             <Text style={styles.label}>Gender</Text>
             <View style={styles.segment}>
               <SegmentedControl

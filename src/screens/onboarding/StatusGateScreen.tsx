@@ -10,6 +10,7 @@ import { ErrorState } from '../../components/feedback/ErrorState';
 import { colors, weight, shadows } from '../../theme';
 import { useOnboarding } from '../../hooks/useOnboarding';
 import { navigate } from '../../navigation/navigationRef';
+import { config } from '../../constants/config';
 import type { IconName, StatusGate } from '../../types';
 
 type ReviewPhase = 'under_review' | 'pending' | 'successful';
@@ -222,6 +223,7 @@ export const StatusGateScreen: React.FC = () => {
     application,
     approvedContinue,
     reapply,
+    markLocalApproved,
   } = ob;
 
   useFocusEffect(
@@ -248,7 +250,7 @@ export const StatusGateScreen: React.FC = () => {
     return unsub;
   }, [navigation]);
 
-  // Poll API while under review — never locally auto-approve.
+  // Poll API while under review. Production never locally auto-approves.
   useEffect(() => {
     if (gate !== 'under_review' || !statusHydrated) return;
 
@@ -258,6 +260,13 @@ export const StatusGateScreen: React.FC = () => {
 
     return () => clearInterval(poll);
   }, [gate, statusHydrated, refreshStatus]);
+
+  // Development only: treat the current picker as Verified so Status can continue.
+  useEffect(() => {
+    if (!config.DEV_AUTO_VERIFY || !statusHydrated) return;
+    if (gate !== 'under_review') return;
+    markLocalApproved();
+  }, [gate, statusHydrated, markLocalApproved]);
 
   const phase: ReviewPhase = gate === 'approved' ? 'successful' : 'under_review';
   const showLoading = !statusHydrated;

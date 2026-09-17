@@ -25,6 +25,7 @@ import { DOC_LIST, TWO_SIDED_DOC_CODES } from '../../mock/documents';
 import { profileApi } from '../../services/api/profileApi';
 import { pickDocumentImage } from '../../services/media/pickDocumentImage';
 import { ApiError } from '../../services/api/client';
+import { normalizeKycDocType } from '../../services/api/mappers';
 import type { DocumentDto, KycDocumentSide, KycDocumentType } from '../../types/api';
 
 type SlotSide = KycDocumentSide | 'file';
@@ -55,7 +56,7 @@ function slotKey(code: string, side: SlotSide): string {
 }
 
 function findDocRow(docs: DocumentDto[], code: string, side: SlotSide): DocumentDto | undefined {
-  const rows = docs.filter(d => d.type.toLowerCase() === code);
+  const rows = docs.filter(d => normalizeKycDocType(d.type) === normalizeKycDocType(code));
   if (side === 'file') return rows[0];
   return rows.find(d => d.side === side) || (side === 'front' ? rows.find(d => !d.side) : undefined);
 }
@@ -261,6 +262,7 @@ export const UploadDocumentScreen: React.FC = () => {
         side: side === 'file' ? undefined : side,
         fileName: picked.fileName,
         mimeType: picked.mimeType || 'image/jpeg',
+        base64: picked.base64,
       });
       if (result?.url) {
         setSlotUris(prev => ({ ...prev, [key]: result.url as string }));

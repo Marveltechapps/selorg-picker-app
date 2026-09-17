@@ -110,7 +110,7 @@ export const initialState: AppState = {
     accountExists: false,
   },
   profile: {
-    edit: { name: '', dob: '', gender: 'male', email: '' },
+    edit: { name: '', dob: '', gender: 'male', email: '', phone: '' },
     personal: {
       altPhone: '', address: '', city: '', pincode: '',
       emgName: '', emgPhone: '', emgRel: 'Parent',
@@ -120,7 +120,7 @@ export const initialState: AppState = {
   },
   onboarding: {
     step: 1,
-    profile: { name: '', dob: '', gender: 'male' },
+    profile: { name: '', dob: '', gender: 'male', phone: '', email: '' },
     kyc: { aadhaar: '', pan: '', aadhaarUrl: '', panUrl: '' },
     bank: { holder: '', bank: '', acc: '', ifsc: '' },
     locType: '',

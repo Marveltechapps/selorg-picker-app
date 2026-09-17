@@ -7,79 +7,48 @@ import {
   type ImageLibraryOptions,
   type PhotoQuality,
 } from 'react-native-image-picker';
+import { ensureImageBase64, type EnsuredImage } from './ensureImageBase64';
 
 const PICKER_OPTS: ImageLibraryOptions = {
   mediaType: 'photo',
   selectionLimit: 1,
-  quality: 0.8 as PhotoQuality,
-  maxWidth: 2000,
-  maxHeight: 2000,
+  quality: 0.7 as PhotoQuality,
+  maxWidth: 1600,
+  maxHeight: 1600,
   includeBase64: true,
   includeExtra: true,
 };
 
-const MAX_BYTES = 10 * 1024 * 1024;
-
-const ALLOWED_MIME = new Set([
-  'image/jpeg',
-  'image/jpg',
-  'image/png',
-  'image/webp',
-  'image/heic',
-  'image/heif',
-]);
-
-const ALLOWED_EXT = new Set(['jpg', 'jpeg', 'png', 'webp', 'heic', 'heif']);
-
-export type PickedDocumentImage = {
-  uri: string;
-  fileName?: string;
-  mimeType?: string;
-  /** Raw base64 payload (no data-URI prefix). */
-  base64?: string;
-};
+export type PickedDocumentImage = EnsuredImage;
 
 type PickOptions = {
   cameraType?: CameraType;
 };
 
-function extOf(name?: string): string {
-  return (name || '').split('.').pop()?.toLowerCase() || '';
+function mimeFromAsset(asset: Asset): string {
+  const named = (asset.fileName || asset.uri || '').split('.').pop()?.toLowerCase();
+  if (asset.type) return String(asset.type).toLowerCase();
+  if (named === 'png') return 'image/png';
+  if (named === 'webp') return 'image/webp';
+  if (named === 'heic' || named === 'heif') return 'image/heic';
+  return 'image/jpeg';
 }
 
-function mimeFromName(name?: string, fallback = 'image/jpeg'): string {
-  const ext = extOf(name);
-  if (ext === 'png') return 'image/png';
-  if (ext === 'webp') return 'image/webp';
-  if (ext === 'heic' || ext === 'heif') return 'image/heic';
-  if (ext === 'jpg' || ext === 'jpeg') return 'image/jpeg';
-  return fallback;
-}
-
-function validateAsset(asset?: Asset | null): PickedDocumentImage | null {
+async function fromAsset(asset?: Asset | null): Promise<PickedDocumentImage | null> {
   if (!asset?.uri) return null;
-  const fileName = asset.fileName || undefined;
-  const mime = (asset.type || mimeFromName(fileName || asset.uri)).toLowerCase();
-  const ext = extOf(fileName || asset.uri);
-  const mimeOk = ALLOWED_MIME.has(mime);
-  const extOk = ALLOWED_EXT.has(ext);
-  if (!mimeOk && !extOk) {
-    Alert.alert(
-      'Unsupported file',
-      'Please upload a JPG, JPEG, PNG, WEBP, or HEIC image.',
-    );
-    return null;
-  }
-  if (typeof asset.fileSize === 'number' && asset.fileSize > MAX_BYTES) {
+
+  if (typeof asset.fileSize === 'number' && asset.fileSize > 10 * 1024 * 1024) {
     Alert.alert('File too large', 'Please use an image smaller than 10 MB.');
     return null;
   }
-  return {
+
+  const ensured = await ensureImageBase64({
     uri: asset.uri,
-    fileName,
-    mimeType: mimeOk ? mime : mimeFromName(fileName || asset.uri),
     base64: asset.base64 || undefined,
-  };
+    mimeType: mimeFromAsset(asset),
+    fileName: asset.fileName || undefined,
+  });
+  return ensured;
 }
 
 async function fromCamera(cameraType: CameraType = 'back'): Promise<PickedDocumentImage | null> {
@@ -90,35 +59,29 @@ async function fromCamera(cameraType: CameraType = 'back'): Promise<PickedDocume
   });
   if (result.didCancel || result.errorCode) {
     if (result.errorCode === 'permission') {
-      Alert.alert(
-        'Permission needed',
-        'Allow camera access in Settings to take a photo.',
-      );
+      Alert.alert('Permission needed', 'Allow camera access in Settings to take a photo.');
     } else if (result.errorMessage) {
       Alert.alert('Camera', result.errorMessage);
     }
     return null;
   }
-  return validateAsset(result.assets?.[0]);
+  return fromAsset(result.assets?.[0]);
 }
 
 async function fromGallery(): Promise<PickedDocumentImage | null> {
   const result = await launchImageLibrary(PICKER_OPTS);
   if (result.didCancel || result.errorCode) {
     if (result.errorCode === 'permission') {
-      Alert.alert(
-        'Permission needed',
-        'Allow photo library access in Settings to choose a photo.',
-      );
+      Alert.alert('Permission needed', 'Allow photo library access in Settings to choose a photo.');
     } else if (result.errorMessage) {
       Alert.alert('Gallery', result.errorMessage);
     }
     return null;
   }
-  return validateAsset(result.assets?.[0]);
+  return fromAsset(result.assets?.[0]);
 }
 
-/** Shows Camera / Gallery chooser and returns the selected image, or null if cancelled. */
+/** Shows Camera / Gallery chooser and returns a Base64-ready image, or null if cancelled. */
 export function pickDocumentImage(
   title = 'Upload document',
   opts?: PickOptions,

@@ -6,12 +6,15 @@ import { onboardingApi } from '../services/api/onboardingApi';
 import { ApiError } from '../services/api/client';
 import { toIsoDob } from '../services/api/mappers';
 import type { ObFormSection } from '../store/actions';
+import type { OnboardingStateDto } from '../types/api';
 import type { FieldValidationOpts, LocationType } from '../types';
 
 const FIELD_SPECS: Record<ObFormSection, [string, FieldValidationOpts][]> = {
   obProfile: [
     ['name', { req: true, maxLen: 100 }],
     ['dob', { req: true, dob: true }],
+    ['phone', { phone: true }],
+    ['email', { email: true }],
   ],
   obKyc: [['aadhaar', { req: true, aadhaar: true }], ['pan', { req: true, pan: true }]],
   obBank: [
@@ -94,11 +97,15 @@ export function useOnboarding() {
     setStepBusy(true);
     try {
       if (step === 1) {
-        await onboardingApi.submitProfile({
+        const body: Record<string, unknown> = {
           name: ob.profile.name,
           dob: toIsoDob(ob.profile.dob),
           gender: ob.profile.gender,
-        });
+        };
+        // Only send the non-login contact so locked identity is never overwritten.
+        if (ob.profile.email.trim()) body.email = ob.profile.email.trim().toLowerCase();
+        if (ob.profile.phone.trim()) body.phone = ob.profile.phone.replace(/\D/g, '').slice(-10);
+        await onboardingApi.submitProfile(body);
       } else if (step === 2) {
         await onboardingApi.submitLocationType(ob.locType!);
       } else if (step === 3) {
@@ -119,8 +126,13 @@ export function useOnboarding() {
         dispatch({ type: 'ob/setStep', step: 7 });
         return;
       } else if (step === 7) {
+        let submitted: OnboardingStateDto = {
+          state: 'ONBOARDING',
+          submittedForReviewAt: new Date().toISOString(),
+        };
         try {
-          await onboardingApi.submitForReview({});
+          const st = await onboardingApi.submitForReview({});
+          if (st?.state) submitted = st;
         } catch (e) {
           // Face verify may already have marked review; formal submit can also race.
           if (
@@ -132,10 +144,7 @@ export function useOnboarding() {
             throw e;
           }
         }
-        dispatch({
-          type: 'ob/statusFetched',
-          dto: { state: 'ONBOARDING', submittedForReviewAt: new Date().toISOString() },
-        });
+        dispatch({ type: 'ob/statusFetched', dto: submitted });
         navigate('Onboarding', { screen: 'Status' });
         return;
       } else if (step === 8) {

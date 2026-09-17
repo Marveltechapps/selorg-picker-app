@@ -47,6 +47,7 @@ export interface VerifyOtpResult {
     status?: string;
     role?: string;
     workforceRole?: 'picker' | 'rider' | null;
+    loginMethod?: 'mobile' | 'whatsapp' | 'email' | null;
   };
 }
 
@@ -260,7 +261,10 @@ export interface DocumentDto {
   id?: string;
   type: string;
   side?: KycDocumentSide | null;
+  /** Data URI or remote URL — prefer Base64-backed data URI from API. */
   url?: string;
+  base64?: string;
+  mimeType?: string;
   fileName?: string;
   status: string;
   documentNumber?: string;

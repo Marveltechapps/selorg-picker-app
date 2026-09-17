@@ -41,6 +41,7 @@ export interface Picker {
   hub: string;
   role: string;
   workforceRole?: 'picker' | 'rider' | null;
+  loginMethod?: 'mobile' | 'whatsapp' | 'email' | null;
   photoUri?: string | null;
   dob?: string | null;
   gender?: string | null;
@@ -64,6 +65,7 @@ export interface EditProfileForm {
   dob: string;
   gender: 'male' | 'female' | 'other';
   email: string;
+  phone: string;
 }
 
 export interface PersonalInfoForm {
@@ -91,6 +93,8 @@ export interface OnboardingProfileForm {
   name: string;
   dob: string;
   gender: 'male' | 'female' | 'other';
+  phone: string;
+  email: string;
 }
 export interface OnboardingKycForm {
   aadhaar: string;

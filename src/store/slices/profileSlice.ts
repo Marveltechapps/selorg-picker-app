@@ -5,9 +5,16 @@ export function profileSlice(state: AppState, action: Action): AppState | null {
   switch (action.type) {
     case 'profile/setField': {
       const sec = state.profile[action.section];
+      let value = action.value;
+      if (action.section === 'edit' && action.key === 'phone') {
+        value = String(value || '').replace(/\D/g, '').slice(0, 10);
+      }
+      if (action.section === 'edit' && action.key === 'email') {
+        value = String(value || '').trim().toLowerCase();
+      }
       return {
         ...state,
-        profile: { ...state.profile, [action.section]: { ...sec, [action.key]: action.value } },
+        profile: { ...state.profile, [action.section]: { ...sec, [action.key]: value } },
       };
     }
     case 'profile/replaceEdit':

@@ -110,28 +110,31 @@ export const onboardingApi = {
     });
   },
 
-  /** Upload KYC card as Base64 JSON; optional OCR via ocrType=aadhaar|pan. */
+  /**
+   * Upload KYC card via multipart (reliable on Android) + Base64 field.
+   * Backend stores Base64 in MongoDB and returns a data URI for preview.
+   */
   uploadKycCard(
     payload: {
       base64: string;
       ocrType: 'aadhaar' | 'pan';
       fileName?: string;
       mimeType?: string;
+      /** Local file/content URI from the image picker — preferred transport on device. */
+      uri?: string;
     },
   ): Promise<{
     url: string;
+    base64?: string;
     fileName?: string;
     mimeType?: string;
     sizeBytes?: number;
     ocrNumber?: string | null;
     ocrText?: string;
+    id?: string;
   }> {
     if (config.USE_MOCKS) {
-      return mockResponse({
-        url: `data:${payload.mimeType || 'image/jpeg'};base64,${payload.base64.slice(0, 32)}`,
-        fileName: payload.fileName || `${payload.ocrType}.jpg`,
-        ocrNumber: payload.ocrType === 'aadhaar' ? '123456789012' : 'ABCDE1234F',
-      });
+      throw new Error('Mock KYC upload is disabled — use the real API');
     }
 
     const ext = (payload.fileName || '').split('.').pop()?.toLowerCase();
@@ -148,6 +151,8 @@ export const onboardingApi = {
       payload.fileName ||
       `${payload.ocrType}.${ext === 'png' || ext === 'webp' || ext === 'heic' ? ext : 'jpg'}`;
 
+    // JSON Base64 only — multipart+huge Base64 fields were unreliable on Android,
+    // and the API stores Base64 in MongoDB as the source of truth.
     return request('/uploads', {
       method: 'POST',
       body: {
@@ -157,8 +162,7 @@ export const onboardingApi = {
         fileName: name,
         mimeType: mime,
       },
-      // First OCR pass may download language data — allow a longer window.
-      timeoutMs: 120_000,
+      timeoutMs: 60_000,
     });
   },
 
@@ -217,8 +221,14 @@ export const onboardingApi = {
 
   /** Formal application submit — POST /onboarding/submit (not /verify/face). */
   submitForReview(data?: { acceptedTermsVersion?: string; acceptedPrivacyVersion?: string }) {
-    if (config.USE_MOCKS) return mockResponse({ ok: true, status: 'under_review' });
-    return request('/onboarding/submit', {
+    if (config.USE_MOCKS) {
+      return mockResponse<OnboardingStateDto>({
+        state: 'ONBOARDING',
+        submittedForReviewAt: new Date().toISOString(),
+        nextAction: 'bank_details',
+      });
+    }
+    return request<OnboardingStateDto>('/onboarding/submit', {
       method: 'POST',
       body: data ?? {},
     });

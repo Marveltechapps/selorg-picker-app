@@ -79,6 +79,27 @@ export const profileApi = {
         },
       });
     }
+    if (section === 'personal') {
+      const alt = String(data.altPhone || '').replace(/\D/g, '').slice(-10);
+      const body: Record<string, unknown> = {
+        address: String(data.address || '').trim(),
+        city: String(data.city || '').trim(),
+        pincode: String(data.pincode || '').replace(/\D/g, '').slice(0, 6),
+        emergencyContact: {
+          name: String(data.emgName || '').trim(),
+          phone: String(data.emgPhone || '').replace(/\D/g, '').slice(-10),
+          relation: String(data.emgRel || '').trim(),
+        },
+      };
+      if (alt) body.altPhone = alt;
+      if (typeof data.email === 'string' && data.email.trim()) {
+        body.email = String(data.email).trim().toLowerCase();
+      }
+      if (typeof data.phone === 'string' && data.phone.trim()) {
+        body.phone = String(data.phone).replace(/\D/g, '').slice(-10);
+      }
+      return request<Picker>('/user/profile', { method: 'PUT', body });
+    }
     const body = { ...data };
     if (typeof body.dob === 'string') body.dob = toIsoDob(String(body.dob));
     if (typeof body.gender === 'string') {
@@ -86,7 +107,7 @@ export const profileApi = {
       if (gender) body.gender = gender;
       else delete body.gender;
     }
-    return request('/user/profile', { method: 'PUT', body });
+    return request<Picker>('/user/profile', { method: 'PUT', body });
   },
 
   async getDevice(): Promise<AssignedDeviceDto> {
@@ -127,21 +148,17 @@ export const profileApi = {
     return mapDocumentDtos(raw);
   },
 
-  /** Multipart KYC upload — form field `file`, plus `type` and optional `side` (Aadhaar / PAN). */
+  /**
+   * KYC document upload — Base64 JSON to POST /uploads (purpose=document).
+   * Backend stores Base64 in MongoDB and returns a data URI for display.
+   */
   uploadKycDocument(
     type: KycDocumentType,
     photoUri: string,
-    opts?: { side?: KycDocumentSide; fileName?: string; mimeType?: string },
+    opts?: { side?: KycDocumentSide; fileName?: string; mimeType?: string; base64?: string },
   ): Promise<DocumentDto> {
     if (config.USE_MOCKS) {
-      return mockResponse({
-        id: `mock-${type}-${opts?.side || 'file'}`,
-        type,
-        side: opts?.side ?? null,
-        url: photoUri,
-        status: 'pending',
-        fileName: opts?.fileName,
-      });
+      throw new Error('Mock document upload is disabled — use the real API');
     }
 
     const ext = (opts?.fileName || photoUri).split('.').pop()?.toLowerCase();
@@ -160,21 +177,92 @@ export const profileApi = {
         ext === 'png' || ext === 'webp' || ext === 'heic' ? ext : 'jpg'
       }`;
 
-    const form = new FormData();
-    form.append('file', {
-      uri: photoUri,
-      type: mime,
-      name,
-    } as unknown as Blob);
-    form.append('documentType', type);
-    form.append('type', type);
-    if (opts?.side) form.append('side', opts.side);
-    form.append('fileName', name);
+    const ocrType =
+      type === 'aadhar' || type === 'aadhaar' ? 'aadhaar' : type === 'pan' ? 'pan' : type === 'dl' ? 'dl' : undefined;
 
-    return request<DocumentDto>('/documents', {
+    // Prefer multipart file upload (reliable on Android). Fall back to JSON Base64.
+    if (photoUri) {
+      const form = new FormData();
+      form.append('file', {
+        uri: photoUri,
+        type: mime,
+        name,
+      } as unknown as Blob);
+      form.append('purpose', 'document');
+      form.append('ocrType', ocrType || type);
+      form.append('fileName', name);
+      form.append('mimeType', mime);
+      if (opts?.side) form.append('side', opts.side);
+
+      return request<{
+        url?: string;
+        base64?: string;
+        mimeType?: string;
+        fileName?: string;
+        id?: string;
+      }>('/uploads', {
+        method: 'POST',
+        body: form,
+        formData: true,
+        timeoutMs: 120_000,
+      }).then(uploaded => {
+        const dataUri =
+          uploaded.url ||
+          (uploaded.base64
+            ? `data:${uploaded.mimeType || mime};base64,${uploaded.base64}`
+            : opts.base64
+              ? `data:${mime};base64,${opts.base64}`
+              : photoUri);
+        return {
+          id: uploaded.id,
+          type,
+          side: opts?.side ?? null,
+          url: dataUri,
+          base64: uploaded.base64 || opts.base64,
+          mimeType: uploaded.mimeType || mime,
+          fileName: uploaded.fileName || name,
+          status: 'pending',
+        } as DocumentDto;
+      });
+    }
+
+    if (!opts?.base64) {
+      throw new Error('Base64 image data is required for document upload');
+    }
+
+    return request<{
+      url?: string;
+      base64?: string;
+      mimeType?: string;
+      fileName?: string;
+      id?: string;
+    }>('/uploads', {
       method: 'POST',
-      body: form,
-      formData: true,
+      body: {
+        base64: opts.base64,
+        purpose: 'document',
+        ocrType: ocrType || type,
+        fileName: name,
+        mimeType: mime,
+        side: opts?.side,
+      },
+      timeoutMs: 120_000,
+    }).then(uploaded => {
+      const dataUri =
+        uploaded.url ||
+        (uploaded.base64
+          ? `data:${uploaded.mimeType || mime};base64,${uploaded.base64}`
+          : `data:${mime};base64,${opts.base64}`);
+      return {
+        id: uploaded.id,
+        type,
+        side: opts?.side ?? null,
+        url: dataUri,
+        base64: uploaded.base64 || opts.base64,
+        mimeType: uploaded.mimeType || mime,
+        fileName: uploaded.fileName || name,
+        status: 'pending',
+      } as DocumentDto;
     });
   },
 

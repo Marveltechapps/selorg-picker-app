@@ -1,12 +1,13 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { Screen } from '../../components/common/Screen';
 import { AppHeader } from '../../components/common/AppHeader';
 import { TextField } from '../../components/inputs/TextField';
 import { SegmentedControl } from '../../components/inputs/SegmentedControl';
 import { PrimaryButton } from '../../components/buttons/PrimaryButton';
 import { OutlineButton } from '../../components/buttons/OutlineButton';
-import { StatusBadge } from '../../components/badges/StatusBadge';
+import { VerifiedContactField } from '../../components/common/VerifiedContactField';
 import { SavedSuccessBanner } from '../../components/common/SavedSuccessBanner';
 import { ReadonlyField } from '../../components/common/ReadonlyField';
 import { ErrorState } from '../../components/feedback/ErrorState';
@@ -14,6 +15,7 @@ import { Skeleton } from '../../components/feedback/Skeleton';
 import { colors, weight } from '../../theme';
 import { useProfileForms } from '../../hooks/useProfileForms';
 import { digitsOnly } from '../../utils/validators';
+import { formatInPhone } from '../../utils/authContact';
 import type { PersonalInfoForm } from '../../types';
 
 type Mode = 'view' | 'edit';
@@ -23,8 +25,16 @@ export const PersonalInfoScreen: React.FC = () => {
   const errs = form.errorsFor('personal');
   const p = form.personal;
   const [mode, setMode] = useState<Mode>('view');
+  const [justSaved, setJustSaved] = useState(false);
   const snapshotRef = useRef<PersonalInfoForm | null>(null);
+  const contactSnapRef = useRef<{ phone: string; email: string } | null>(null);
   const modeInitialized = useRef(false);
+
+  useFocusEffect(
+    useCallback(() => {
+      void form.reload({ silent: true });
+    }, [form.reload]),
+  );
 
   useEffect(() => {
     if (form.loading || modeInitialized.current) return;
@@ -32,27 +42,39 @@ export const PersonalInfoScreen: React.FC = () => {
     setMode(form.hasPersonalData ? 'view' : 'edit');
   }, [form.loading, form.hasPersonalData]);
 
-  const primaryDisplay = form.primaryPhone
-    ? `+91 ${form.primaryPhone.slice(0, 5)} ${form.primaryPhone.slice(5)}`
-    : '—';
+  // After a successful save/reload, switch to view when backend data is present.
+  useEffect(() => {
+    if (!form.loading && form.hasPersonalData && justSaved) {
+      setMode('view');
+    }
+  }, [form.loading, form.hasPersonalData, justSaved]);
 
   const startEdit = useCallback(() => {
     snapshotRef.current = { ...form.personal };
+    contactSnapRef.current = { phone: form.extraPhone, email: form.extraEmail };
+    setJustSaved(false);
     setMode('edit');
-  }, [form.personal]);
+  }, [form.personal, form.extraPhone, form.extraEmail]);
 
   const cancelEdit = useCallback(() => {
     if (snapshotRef.current) form.restorePersonal(snapshotRef.current);
+    if (contactSnapRef.current) {
+      form.setExtraPhone(contactSnapRef.current.phone);
+      form.setExtraEmail(contactSnapRef.current.email);
+    }
     setMode('view');
   }, [form]);
 
   const save = useCallback(async () => {
     if (form.saving) return;
     const ok = await form.save('personal', { navigateOnSuccess: false });
-    if (ok) setMode('view');
+    if (ok) {
+      setJustSaved(true);
+      setMode('view');
+    }
   }, [form]);
 
-  if (form.loading) {
+  if (form.loading && !form.hasPersonalData && mode !== 'edit') {
     return (
       <Screen scroll edges={['top', 'bottom']}>
         <AppHeader title="Personal information" />
@@ -79,19 +101,53 @@ export const PersonalInfoScreen: React.FC = () => {
     );
   }
 
+  const phoneValue = form.authContact.phoneLocked
+    ? form.primaryPhoneDisplay
+    : form.extraPhone
+      ? formatInPhone(form.extraPhone)
+      : '';
+  const emailValue = form.authContact.emailLocked
+    ? form.primaryEmailDisplay
+    : form.extraEmail;
+
   return (
     <Screen scroll keyboard={mode === 'edit'} edges={['top', 'bottom']}>
       <AppHeader title="Personal information" />
       <View style={styles.body}>
-        {mode === 'view' ? (
+        {mode === 'view' && (justSaved || form.hasPersonalData) ? (
           <SavedSuccessBanner message="Details saved · tap Edit to update" />
         ) : null}
 
-        <Text style={styles.label}>Primary phone</Text>
-        <View style={styles.readonly}>
-          <Text style={[styles.readonlyText, weight(600)]}>{primaryDisplay}</Text>
-          <StatusBadge label="Verified" tone="success" small />
-        </View>
+        {form.authContact.phoneLocked ? (
+          <VerifiedContactField label="Phone number" value={phoneValue} />
+        ) : mode === 'view' ? (
+          <ReadonlyField label="Phone number" value={phoneValue} />
+        ) : (
+          <TextField
+            label="Phone number"
+            value={form.extraPhone}
+            onChangeText={form.setExtraPhone}
+            keyboardType="number-pad"
+            maxLength={10}
+            placeholder="10-digit mobile number"
+          />
+        )}
+
+        {form.authContact.emailLocked ? (
+          <VerifiedContactField label="Email address" value={emailValue} />
+        ) : mode === 'view' ? (
+          <ReadonlyField label="Email address" value={emailValue} />
+        ) : (
+          <TextField
+            label="Email address"
+            value={form.extraEmail}
+            onChangeText={form.setExtraEmail}
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoCorrect={false}
+            placeholder="name@example.com"
+          />
+        )}
 
         {mode === 'view' ? (
           <>
@@ -180,7 +236,7 @@ export const PersonalInfoScreen: React.FC = () => {
             </View>
 
             <PrimaryButton
-              label={form.saving ? 'Saving…' : 'Save changes'}
+              label={form.saving ? 'Saving…' : form.hasPersonalData ? 'Save changes' : 'Submit'}
               onPress={() => {
                 save().catch(() => undefined);
               }}
@@ -207,19 +263,6 @@ const styles = StyleSheet.create({
   flex1: { flex: 1 },
   row: { flexDirection: 'row', gap: 12 },
   label: { fontSize: 12, ...weight(600), color: colors.inkSecondary, marginBottom: 6 },
-  readonly: {
-    height: 50,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 12,
-    backgroundColor: colors.neutralGreenBg2,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 14,
-    marginBottom: 14,
-  },
-  readonlyText: { fontSize: 15 },
   divider: { height: 1, backgroundColor: colors.border, marginVertical: 20 },
   section: { fontSize: 14, marginBottom: 14 },
   segment: { marginBottom: 20 },

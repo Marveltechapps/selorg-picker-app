@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useStore } from '../store/AppStore';
 import { computeFieldError, last10Digits } from '../utils/validators';
 import { normalizePickerGender } from '../utils/gender';
+import { formatInPhone, resolveAuthContact, type AuthContact } from '../utils/authContact';
 import { goBack, goBackOrToMain } from '../navigation/navigationRef';
 import { profileApi } from '../services/api/profileApi';
 import { ApiError } from '../services/api/client';
@@ -13,6 +14,7 @@ const SPECS: Record<ProfileFormSection, [string, FieldValidationOpts][]> = {
     ['name', { req: true, maxLen: 100 }],
     ['dob', { dob: true }],
     ['email', { email: true }],
+    ['phone', { phone: true }],
   ],
   personal: [
     ['altPhone', { phone: true }],
@@ -42,12 +44,14 @@ function mapEdit(p: {
   dob?: string | null;
   gender?: string | null;
   email?: string | null;
+  phone?: string | null;
 }): EditProfileForm {
   return {
     name: p.name || '',
     dob: isoToDisplayDob(p.dob),
     gender: normalizePickerGender(p.gender) || 'male',
     email: p.email || '',
+    phone: last10Digits(p.phone || ''),
   };
 }
 
@@ -71,9 +75,18 @@ function mapPersonal(p: {
 
 export function useProfileForms() {
   const { state, dispatch } = useStore();
-  const { profile } = state;
+  const { profile, auth } = state;
   const primaryPhoneRef = useRef('');
-  const [primaryPhone, setPrimaryPhone] = useState('');
+  const [authContact, setAuthContact] = useState<AuthContact>(() =>
+    resolveAuthContact({
+      channel: auth.channel,
+      loginPhone: auth.loginPhone,
+      loginEmail: auth.loginEmail,
+    }),
+  );
+  /** Editable unlocked contact (personal screen). */
+  const [extraPhone, setExtraPhone] = useState('');
+  const [extraEmail, setExtraEmail] = useState('');
   const [photoUri, setPhotoUri] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -82,14 +95,31 @@ export function useProfileForms() {
   const applyProfile = useCallback(
     (p: Awaited<ReturnType<typeof profileApi.getProfile>>) => {
       if (!p) return;
-      const phone = last10Digits(p.phone || '');
-      primaryPhoneRef.current = phone;
-      setPrimaryPhone(phone);
+      const contact = resolveAuthContact({
+        loginMethod: p.loginMethod,
+        phone: p.phone,
+        email: p.email,
+        // Only use session channel when this OTP session still has a contact filled.
+        channel: auth.loginPhone || auth.loginEmail ? auth.channel : null,
+        loginPhone: auth.loginPhone,
+        loginEmail: auth.loginEmail,
+      });
+      setAuthContact(contact);
+      primaryPhoneRef.current = contact.phone;
+      setExtraPhone(contact.phone);
+      setExtraEmail(contact.email);
       setPhotoUri(p.photoUri || null);
-      dispatch({ type: 'profile/replaceEdit', value: mapEdit(p) });
+      dispatch({
+        type: 'profile/replaceEdit',
+        value: mapEdit({
+          ...p,
+          phone: contact.phone,
+          email: contact.email,
+        }),
+      });
       dispatch({ type: 'profile/replacePersonal', value: mapPersonal(p) });
     },
-    [dispatch],
+    [auth.channel, auth.loginEmail, auth.loginPhone, dispatch],
   );
 
   const reload = useCallback(async (opts?: { silent?: boolean }) => {
@@ -146,13 +176,24 @@ export function useProfileForms() {
     const data = profile[section] as unknown as Record<string, string>;
     const out: Record<string, string> = {};
     for (const [k, opts] of SPECS[section]) {
-      out[k] = attempted ? fieldError(section, k, data[k], opts) : '';
+      if (section === 'edit' && k === 'phone' && authContact.phoneLocked) {
+        out[k] = '';
+        continue;
+      }
+      if (section === 'edit' && k === 'email' && authContact.emailLocked) {
+        out[k] = '';
+        continue;
+      }
+      out[k] = attempted ? fieldError(section, k, data[k] || '', opts) : '';
     }
     return out;
   };
 
-  const setField = (section: ProfileFormSection, key: string, value: string) =>
+  const setField = (section: ProfileFormSection, key: string, value: string) => {
+    if (section === 'edit' && key === 'phone' && authContact.phoneLocked) return;
+    if (section === 'edit' && key === 'email' && authContact.emailLocked) return;
     dispatch({ type: 'profile/setField', section, key, value });
+  };
 
   const restoreEdit = useCallback(
     (snapshot: EditProfileForm) => {
@@ -178,10 +219,6 @@ export function useProfileForms() {
     [dispatch],
   );
 
-  /**
-   * Validate + API save.
-   * `navigateOnSuccess: false` keeps the user on-screen for SUCCESS → Edit flow.
-   */
   const save = useCallback(
     async (
       section: ProfileFormSection,
@@ -191,17 +228,61 @@ export function useProfileForms() {
       const navigateOnSuccess = options?.navigateOnSuccess ?? 'profile';
       dispatch({ type: 'profile/setAttempt', section, value: true });
       const data = state.profile[section] as unknown as Record<string, string>;
-      const ok = SPECS[section].every(([k, opts]) => !fieldError(section, k, data[k], opts));
+
+      const ok = SPECS[section].every(([k, opts]) => {
+        if (section === 'edit' && k === 'phone' && authContact.phoneLocked) return true;
+        if (section === 'edit' && k === 'email' && authContact.emailLocked) return true;
+        return !fieldError(section, k, data[k] || '', opts);
+      });
+
+      // Personal screen: validate editable unlocked contact if present.
+      if (section === 'personal') {
+        if (!authContact.phoneLocked && extraPhone.trim()) {
+          const phoneErr = computeFieldError(extraPhone, { phone: true });
+          if (phoneErr) {
+            dispatch({ type: 'ui/setToast', value: phoneErr });
+            return false;
+          }
+        }
+        if (!authContact.emailLocked && extraEmail.trim()) {
+          const emailErr = computeFieldError(extraEmail, { email: true });
+          if (emailErr) {
+            dispatch({ type: 'ui/setToast', value: emailErr });
+            return false;
+          }
+        }
+      }
+
       if (!ok) {
         dispatch({ type: 'ui/setToast', value: 'Please fix the highlighted fields' });
         return false;
       }
       setSaving(true);
       try {
-        await profileApi.save(section, data);
+        const payload: Record<string, unknown> = { ...data };
+        if (section === 'edit') {
+          if (authContact.phoneLocked) delete payload.phone;
+          else if (data.phone) payload.phone = last10Digits(data.phone);
+          if (authContact.emailLocked) delete payload.email;
+          else if (data.email) payload.email = String(data.email).trim().toLowerCase();
+        }
+        if (section === 'personal') {
+          // Address / emergency payload — also persist unlocked contact.
+          if (!authContact.phoneLocked && extraPhone.trim()) {
+            payload.phone = last10Digits(extraPhone);
+          }
+          if (!authContact.emailLocked && extraEmail.trim()) {
+            payload.email = extraEmail.trim().toLowerCase();
+          }
+        }
+
+        const saved = await profileApi.save(section, payload);
         dispatch({ type: 'profile/setAttempt', section, value: false });
-        // Refresh from backend so SUCCESS shows server truth.
-        await reload({ silent: true });
+        // Prefer fresh GET; if it fails, apply PUT response when it looks like a profile.
+        const refreshed = await reload({ silent: true });
+        if (!refreshed && saved && typeof saved === 'object' && ('phone' in saved || 'address' in saved || 'id' in saved)) {
+          applyProfile(saved as Awaited<ReturnType<typeof profileApi.getProfile>>);
+        }
         dispatch({ type: 'ui/setToast', value: 'Changes saved' });
         if (navigateOnSuccess === 'payouts') goBackOrToMain('Payouts');
         else if (navigateOnSuccess === 'profile') goBack();
@@ -216,7 +297,17 @@ export function useProfileForms() {
         setSaving(false);
       }
     },
-    [state.profile, dispatch, fieldError, saving, reload],
+    [
+      state.profile,
+      dispatch,
+      fieldError,
+      saving,
+      reload,
+      applyProfile,
+      authContact,
+      extraEmail,
+      extraPhone,
+    ],
   );
 
   const hasEditData = Boolean(profile.edit.name.trim());
@@ -236,7 +327,19 @@ export function useProfileForms() {
     loading,
     loadError,
     reload,
-    primaryPhone,
+    authContact,
+    primaryPhone: authContact.phone,
+    primaryEmail: authContact.email,
+    primaryPhoneDisplay: authContact.phone ? formatInPhone(authContact.phone) : '',
+    primaryEmailDisplay: authContact.email,
+    extraPhone,
+    extraEmail,
+    setExtraPhone: (v: string) => {
+      if (!authContact.phoneLocked) setExtraPhone(last10Digits(v));
+    },
+    setExtraEmail: (v: string) => {
+      if (!authContact.emailLocked) setExtraEmail(v);
+    },
     photoUri,
     setPhotoUri,
     restoreEdit,
