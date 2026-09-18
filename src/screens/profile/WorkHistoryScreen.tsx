@@ -13,6 +13,9 @@ import { profileApi } from '../../services/api/profileApi';
 export const WorkHistoryScreen: React.FC = () => {
   const { data: wh, loading, error, refetch } = useApiResource(() => profileApi.getWorkHistory());
   const rows = wh?.rows ?? [];
+  const present = wh?.summary?.present ?? '0';
+  const overtime = wh?.summary?.overtime ?? '0h';
+  const total = wh?.summary?.total ?? '0';
 
   return (
     <Screen scroll edges={['top']}>
@@ -38,15 +41,15 @@ export const WorkHistoryScreen: React.FC = () => {
 
             <View style={styles.tiles}>
               <View style={[styles.tile, { backgroundColor: colors.primarySoftBg }]}>
-                <Text style={[styles.tileNum, { color: colors.primaryDeep }]}>{wh.summary.present}</Text>
+                <Text style={[styles.tileNum, { color: colors.primaryDeep }]}>{present}</Text>
                 <Text style={[styles.tileLabel, { color: colors.primaryDark }]}>Present</Text>
               </View>
               <View style={[styles.tile, { backgroundColor: colors.amberBg }]}>
-                <Text style={[styles.tileNum, { color: colors.amberText2 }]}>{wh.summary.overtime}</Text>
+                <Text style={[styles.tileNum, { color: colors.amberText2 }]}>{overtime}</Text>
                 <Text style={[styles.tileLabel, { color: colors.amberText }]}>Overtime</Text>
               </View>
               <View style={[styles.tile, { backgroundColor: colors.tealBg }]}>
-                <Text style={[styles.tileNum, { color: colors.tealDeep }]}>{wh.summary.total}</Text>
+                <Text style={[styles.tileNum, { color: colors.tealDeep }]}>{total}</Text>
                 <Text style={[styles.tileLabel, { color: colors.tealDeep }]}>Total</Text>
               </View>
             </View>

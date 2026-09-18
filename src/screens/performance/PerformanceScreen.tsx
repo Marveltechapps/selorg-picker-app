@@ -64,8 +64,8 @@ export const PerformanceScreen: React.FC = () => {
                 <Text style={[styles.chartTitle, weight(800)]}>Weekly Earnings</Text>
                 <Text style={styles.chartSub}>Your performance this week</Text>
                 <View style={styles.bars}>
-                  {weekBars.map(b => (
-                    <View key={b.d} style={styles.barCol}>
+                  {weekBars.map((b, i) => (
+                    <View key={`week-bar-${i}-${b.d}`} style={styles.barCol}>
                       <View style={styles.barTrack}>
                         <View
                           style={[

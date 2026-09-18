@@ -3,21 +3,30 @@ import { NativeModules, Platform } from 'react-native';
 /**
  * Dev API host:
  * Android emulator → 10.0.2.2 (host loopback).
- * Physical Android → 127.0.0.1 via `adb reverse tcp:3333`, then Metro LAN IP.
+ * Physical Android → Metro LAN IP, then DEV_API_HOST / LAN fallback.
  * Never pin a stale Wi‑Fi IP as the only target — that is what produced
  * "Network unavailable" when Send OTP never reached selorg-service.
+ *
+ * Set EXPO_PUBLIC_DEV_API_HOST (or DEV_API_HOST) to your PC's current LAN IP
+ * when testing on a physical phone (ipconfig → IPv4).
  */
-const LAN_FALLBACK_HOST = '192.168.0.6';
+const LAN_FALLBACK_HOST = '192.168.0.10';
 
-const envHostRaw =
-  typeof globalThis !== 'undefined' &&
-  (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.DEV_API_HOST;
-const envHost = typeof envHostRaw === 'string' ? envHostRaw.trim() : '';
+function readEnv(name: string): string {
+  try {
+    const env =
+      (typeof globalThis !== 'undefined' &&
+        (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env) ||
+      {};
+    const value = env[name];
+    return typeof value === 'string' ? value.trim() : '';
+  } catch {
+    return '';
+  }
+}
 
-const envPortRaw =
-  typeof globalThis !== 'undefined' &&
-  (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.DEV_API_PORT;
-const envPort = typeof envPortRaw === 'string' ? envPortRaw.trim() : '';
+const envHost = readEnv('EXPO_PUBLIC_DEV_API_HOST') || readEnv('DEV_API_HOST');
+const envPort = readEnv('EXPO_PUBLIC_DEV_API_PORT') || readEnv('DEV_API_PORT');
 
 export const DEV_API_PORT = envPort || '3333';
 
@@ -48,7 +57,8 @@ function isEmulatorOnlyHost(host: string): boolean {
 function isAndroidEmulator(): boolean {
   if (Platform.OS !== 'android') return false;
   const fromNative = (NativeModules.PlatformConstants || {}) as Record<string, string>;
-  const fromPlatform = ((Platform as { constants?: Record<string, string> }).constants || {});
+  const fromPlatform =
+    ((Platform as unknown as { constants?: Record<string, string> }).constants || {});
   const constants = { ...fromNative, ...fromPlatform };
   const blob = `${constants.Fingerprint || ''} ${constants.Model || ''} ${constants.Brand || ''} ${constants.Manufacturer || ''}`.toLowerCase();
   return (
@@ -125,7 +135,18 @@ async function probeHost(host: string): Promise<boolean> {
   }
 }
 
-/** Probe candidates and pin the first host that answers. Safe to call on every Send OTP. */
+/** Thrown when no candidate API host answers GET /health. */
+export class HostUnreachableError extends Error {
+  readonly appCode = 'NETWORK_UNAVAILABLE';
+  constructor(message: string) {
+    super(message);
+    this.name = 'HostUnreachableError';
+  }
+}
+
+/** Probe candidates and pin the first host that answers. Safe to call on every Send OTP.
+ *  Throws HostUnreachableError when no host answers — avoids a long silent hang on device.
+ */
 export async function ensureReachableApiHost(): Promise<string> {
   const current = getActiveApiHost();
   const ordered = [current, ...getApiHostCandidates().filter(h => h !== current)];
@@ -143,7 +164,9 @@ export async function ensureReachableApiHost(): Promise<string> {
     // eslint-disable-next-line no-console
     console.warn('[SelorgPicker] No API host reachable. Tried:', ordered.join(', '));
   }
-  return current;
+  throw new HostUnreachableError(
+    `Cannot reach the API (${ordered.join(', ')}). Check Wi‑Fi, that selorg-service is running on port ${DEV_API_PORT}, and set EXPO_PUBLIC_DEV_API_HOST to your PC LAN IP.`,
+  );
 }
 
 /** App-wide configuration. `apiBaseUrl` follows the host pinned by `ensureReachableApiHost`. */
@@ -153,6 +176,8 @@ export const config = {
     return `http://${getActiveApiHost()}:${DEV_API_PORT}/api/v1/picker`;
   },
   apiTimeoutMs: 15000,
+  /** Longer budget for OTP send (SMTP/SMS) — still under a snappy UX ceiling. */
+  otpRequestTimeoutMs: 20000,
   USE_MOCKS: false,
   USE_DUMMY_SHIFT: false,
   /** __DEV__ only: treat submitted applications as Verified so Status can continue. */

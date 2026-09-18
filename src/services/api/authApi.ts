@@ -13,7 +13,7 @@ export const authApi = {
         method: 'POST',
         body: { email: payload.contact, intent: payload.intent },
         auth: false,
-        timeoutMs: 15000,
+        timeoutMs: config.otpRequestTimeoutMs,
       });
     }
     return request<{ ok?: boolean; smsDelivered?: boolean }>('/auth/send-otp', {
@@ -24,7 +24,7 @@ export const authApi = {
         intent: payload.intent,
       },
       auth: false,
-      timeoutMs: 20000,
+      timeoutMs: config.otpRequestTimeoutMs,
     });
   },
 
@@ -37,14 +37,14 @@ export const authApi = {
         method: 'POST',
         body: { email: payload.contact, intent: payload.intent },
         auth: false,
-        timeoutMs: 15000,
+        timeoutMs: config.otpRequestTimeoutMs,
       });
     }
     return request<{ ok?: boolean; smsDelivered?: boolean }>('/auth/resend-otp', {
       method: 'POST',
       body: { phone: payload.contact, intent: payload.intent },
       auth: false,
-      timeoutMs: 20000,
+      timeoutMs: config.otpRequestTimeoutMs,
     });
   },
 

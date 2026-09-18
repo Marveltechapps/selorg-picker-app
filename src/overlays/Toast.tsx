@@ -4,6 +4,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '../components/icons/Icon';
 import { colors, weight, shadows } from '../theme';
 import { useUI } from '../hooks/useUI';
+import type { IconName } from '../types';
+
+function isErrorToast(message: string): boolean {
+  return /timed out|fail|error|unavailable|invalid|unable|couldn'?t|please try|required|incorrect|cannot reach|not found|already exists|suspended|denied|network/i.test(
+    message,
+  );
+}
 
 export const Toast: React.FC = () => {
   const message = useUI().toastMessage;
@@ -18,6 +25,9 @@ export const Toast: React.FC = () => {
 
   // Sit above tab bar / home indicator without a magic fixed offset.
   const bottom = Math.max(insets.bottom, 12) + 72;
+  const error = isErrorToast(message);
+  const iconName: IconName = error ? 'alert' : 'check';
+  const iconBg = error ? colors.danger : colors.primary;
 
   return (
     <Animated.View
@@ -31,8 +41,8 @@ export const Toast: React.FC = () => {
         },
       ]}>
       <View style={styles.pill}>
-        <View style={styles.check}>
-          <Icon name="check" size={10} color={colors.white} strokeWidth={3.4} />
+        <View style={[styles.badge, { backgroundColor: iconBg }]}>
+          <Icon name={iconName} size={10} color={colors.white} strokeWidth={3.4} />
         </View>
         <Text style={[styles.text, weight(700)]}>{message}</Text>
       </View>
@@ -53,11 +63,10 @@ const styles = StyleSheet.create({
     maxWidth: '88%',
     ...shadows.toast,
   },
-  check: {
+  badge: {
     width: 18,
     height: 18,
     borderRadius: 9,
-    backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },

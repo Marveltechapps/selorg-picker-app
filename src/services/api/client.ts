@@ -1,4 +1,4 @@
-import { config, ensureReachableApiHost } from '../../constants/config';
+import { config, ensureReachableApiHost, HostUnreachableError } from '../../constants/config';
 import { storageService } from '../storage/storageService';
 import type { PaginationMeta } from '../../types/api';
 
@@ -218,16 +218,32 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     return parsed as T;
   } catch (err) {
     if (isApiError(err)) throw err;
-    // Stale adb-reverse / OkHttp sockets often fail the first POST even though
-    // GET /health on the same host succeeds. Always retry the original call once.
-    if (!skipHostFailover) {
-      await ensureReachableApiHost();
-      return request<T>(path, { ...options, skipHostFailover: true });
+    if (err instanceof HostUnreachableError) {
+      throw new ApiError(0, err.message, undefined, 'NETWORK_UNAVAILABLE');
     }
     const name = (err as Error)?.name;
     const message = String((err as Error)?.message || '');
-    if (name === 'AbortError' || controller.signal.aborted || /aborted|timed out/i.test(message)) {
+    const timedOut =
+      name === 'AbortError' || controller.signal.aborted || /aborted|timed out/i.test(message);
+
+    // Timeouts are not host-failover cases — retrying OTP would wait another full
+    // timeout window and can double-send SMS/email. Fail fast with TIMEOUT.
+    if (timedOut) {
       throw new ApiError(0, 'Request timed out. Please try again.', undefined, 'TIMEOUT');
+    }
+
+    // Stale adb-reverse / OkHttp sockets often fail the first POST even though
+    // GET /health on the same host succeeds. Retry once on a reachable host.
+    if (!skipHostFailover) {
+      try {
+        await ensureReachableApiHost();
+      } catch (hostErr) {
+        if (hostErr instanceof HostUnreachableError) {
+          throw new ApiError(0, hostErr.message, undefined, 'NETWORK_UNAVAILABLE');
+        }
+        throw hostErr;
+      }
+      return request<T>(path, { ...options, skipHostFailover: true });
     }
     throw new ApiError(0, 'Network unavailable.', undefined, 'NETWORK_UNAVAILABLE');
   } finally {

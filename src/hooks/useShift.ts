@@ -66,7 +66,18 @@ export function useShift() {
           });
           return;
         }
+        const myShifts = await shiftApi.listMy().catch(() => [] as unknown[]);
+        const first = Array.isArray(myShifts) ? myShifts[0] as Record<string, unknown> | undefined : undefined;
+        const shiftId =
+          (first?.shiftId && typeof first.shiftId === 'object' && first.shiftId !== null
+            ? String((first.shiftId as { _id?: string; id?: string })._id || (first.shiftId as { id?: string }).id || '')
+            : null)
+          || (first?.shiftId ? String(first.shiftId) : null)
+          || (first?.id ? String(first.id) : null)
+          || undefined;
+
         await shiftApi.start({
+          shiftId: shiftId || undefined,
           latitude: coords.latitude,
           longitude: coords.longitude,
         });

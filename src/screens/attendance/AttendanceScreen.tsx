@@ -31,11 +31,11 @@ const MonthPager: React.FC<{ month: string }> = ({ month }) => (
 export const AttendanceScreen: React.FC = () => {
   const att = useAttendance();
   const { data: a, loading, error, refetch } = useApiResource(() => attendanceApi.getSummary());
-  const hours = att.liveHours ?? a?.present.hoursToday ?? '—';
+  const hours = att.liveHours ?? a?.present?.hoursToday ?? '—';
   const detailsRows = a?.detailsRows ?? [];
-  const otWeeks = a?.ot.weeks ?? [];
-  const dow = a?.history.dow ?? [];
-  const cells = a?.history.cells ?? [];
+  const otWeeks = a?.ot?.weeks ?? [];
+  const dow = a?.history?.dow ?? [];
+  const cells = a?.history?.cells ?? [];
 
   return (
     <Screen scroll contentStyle={styles.content}>
@@ -74,8 +74,8 @@ export const AttendanceScreen: React.FC = () => {
                   <View style={styles.presentDot} />
                   <Text style={[styles.presentLabel, weight(800)]}>Present</Text>
                 </View>
-                <Text style={styles.presentWindow}>{a.present.window || '—'}</Text>
-                {a.present.punchedInOnTime && (
+                <Text style={styles.presentWindow}>{a.present?.window || '—'}</Text>
+                {a.present?.punchedInOnTime && (
                   <View style={styles.punchRow}>
                     <View style={styles.punchTick}>
                       <Text style={styles.punchTickText}>✓</Text>
@@ -86,7 +86,7 @@ export const AttendanceScreen: React.FC = () => {
                 <Text style={styles.hoursLabel}>Hours Worked Today</Text>
                 <Text style={mono(24)}>{hours}</Text>
               </View>
-              <ProgressRing size={88} stroke={8} pct={a.present.pct} label={`${a.present.pct}%`} labelColor={colors.primary} />
+              <ProgressRing size={88} stroke={8} pct={a.present?.pct ?? 0} label={`${a.present?.pct ?? 0}%`} labelColor={colors.primary} />
             </View>
 
             {att.tab === 'details' && (
@@ -109,7 +109,7 @@ export const AttendanceScreen: React.FC = () => {
 
             {att.tab === 'ot' && (
               <View>
-                <MonthPager month={a.history.month || '—'} />
+                <MonthPager month={a.history?.month || '—'} />
                 {!otWeeks.length ? (
                   <EmptyState icon="zap" title="No overtime hours recorded" subtitle="for this period" compact />
                 ) : (
@@ -117,9 +117,9 @@ export const AttendanceScreen: React.FC = () => {
                     <View style={styles.otSummary}>
                       <View>
                         <Text style={styles.otSmall}>Total OT Hours</Text>
-                        <Text style={[mono(30), { color: colors.primaryDeep }]}>{a.ot.totalHrs}</Text>
+                        <Text style={[mono(30), { color: colors.primaryDeep }]}>{a.ot?.totalHrs ?? '0'}</Text>
                         <Text style={styles.otRate}>
-                          OT Rate · <Text style={weight(700)}>{a.ot.rate}</Text>
+                          OT Rate · <Text style={weight(700)}>{a.ot?.rate ?? '—'}</Text>
                         </Text>
                       </View>
                       <View style={styles.otIcon}>
@@ -145,7 +145,7 @@ export const AttendanceScreen: React.FC = () => {
                       </View>
                       <View>
                         <Text style={styles.otSmall}>Total OT Earnings</Text>
-                        <Text style={[mono(26), { color: colors.primaryDeep }]}>{a.ot.totalEarnings}</Text>
+                        <Text style={[mono(26), { color: colors.primaryDeep }]}>{a.ot?.totalEarnings ?? '₹0'}</Text>
                       </View>
                     </View>
                   </>
@@ -155,7 +155,7 @@ export const AttendanceScreen: React.FC = () => {
 
             {att.tab === 'history' && (
               <View>
-                <MonthPager month={a.history.month || '—'} />
+                <MonthPager month={a.history?.month || '—'} />
                 <View style={styles.calCard}>
                   <View style={styles.dowRow}>
                     {dow.map((d, i) => (
@@ -183,11 +183,11 @@ export const AttendanceScreen: React.FC = () => {
                 </View>
                 <View style={styles.historyTiles}>
                   <View style={[styles.historyTile, { backgroundColor: colors.primarySoftBg }]}>
-                    <Text style={[styles.historyNum, { color: colors.primaryDeep }]}>{a.history.presentDays}</Text>
+                    <Text style={[styles.historyNum, { color: colors.primaryDeep }]}>{a.history?.presentDays ?? 0}</Text>
                     <Text style={[styles.historyLabel, { color: colors.primaryDark }]}>Present Days</Text>
                   </View>
                   <View style={[styles.historyTile, { backgroundColor: colors.amberBg }]}>
-                    <Text style={[styles.historyNum, { color: colors.amberText2 }]}>{a.history.halfDays}</Text>
+                    <Text style={[styles.historyNum, { color: colors.amberText2 }]}>{a.history?.halfDays ?? 0}</Text>
                     <Text style={[styles.historyLabel, { color: colors.amberText }]}>Half Days</Text>
                   </View>
                 </View>

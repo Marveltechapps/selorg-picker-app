@@ -3,7 +3,7 @@ import { useStore } from '../store/AppStore';
 import { authApi } from '../services/api/authApi';
 import { registerDevicePushToken } from '../services/api/notificationApi';
 import { type ApiError, isApiError } from '../services/api/client';
-import { ensureReachableApiHost } from '../constants/config';
+import { ensureReachableApiHost, HostUnreachableError } from '../constants/config';
 import { resolvePostAuthDestination } from '../services/api/mappers';
 import { resolvePushToken } from '../services/push/pushTokenProvider';
 import { storageService } from '../services/storage/storageService';
@@ -13,6 +13,12 @@ import type { AuthIntent, LoginChannel } from '../types';
 
 const ACCOUNT_NOT_FOUND_CODES = new Set(['USER_NOT_FOUND', 'ACCOUNT_NOT_FOUND']);
 const ACCOUNT_EXISTS_CODES = new Set(['PHONE_EXISTS', 'EMAIL_EXISTS', 'USER_EXISTS']);
+
+function toastErrorMessage(e: unknown, fallback: string): string {
+  if (isApiError(e)) return e.message;
+  if (e instanceof HostUnreachableError) return e.message;
+  return (e as Error)?.message || fallback;
+}
 
 function isAccountNotFound(error: ApiError): boolean {
   return ACCOUNT_NOT_FOUND_CODES.has(String(error.appCode || ''));
@@ -106,7 +112,7 @@ export function useAuth() {
         dispatch({ type: 'ui/setToast', value: err.message });
         return;
       }
-      dispatch({ type: 'ui/setToast', value: err?.message || 'Network unavailable.' });
+      dispatch({ type: 'ui/setToast', value: toastErrorMessage(e, 'Network unavailable.') });
     } finally {
       dispatch({ type: 'auth/setBusy', value: false });
     }
@@ -185,7 +191,7 @@ export function useAuth() {
         resetToNested('Auth', 'Login');
         return;
       }
-      dispatch({ type: 'ui/setToast', value: err?.message || 'OTP verification failed' });
+      dispatch({ type: 'ui/setToast', value: toastErrorMessage(e, 'OTP verification failed') });
     } finally {
       dispatch({ type: 'auth/setBusy', value: false });
     }
@@ -207,7 +213,7 @@ export function useAuth() {
         value: auth.channel === 'email' ? 'OTP resent to your email' : 'OTP resent via SMS',
       });
     } catch (e) {
-      dispatch({ type: 'ui/setToast', value: isApiError(e) ? e.message : 'Failed to resend OTP' });
+      dispatch({ type: 'ui/setToast', value: toastErrorMessage(e, 'Failed to resend OTP') });
     } finally {
       setResending(false);
     }

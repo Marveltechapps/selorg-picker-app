@@ -71,7 +71,11 @@ const SessionGate: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 
     (async () => {
       try {
-        await ensureReachableApiHost();
+        try {
+          await ensureReachableApiHost();
+        } catch {
+          // Device may be offline at cold start — keep going; Send OTP will re-probe.
+        }
         const token = await storageService.get<string>('token');
         if (cancelled) return;
         if (!token) {
