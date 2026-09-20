@@ -39,6 +39,8 @@ export interface AppState {
       verification: { key: string; label: string; status: string; done: boolean }[];
       nextAction: 'bank_details' | 'collect_device' | 'enter_app' | null;
       canReapply: boolean;
+      requiredItems: string[];
+      infoRequestMessage: string | null;
     } | null;
     mgrOtp: string;
     mgrSent: boolean;

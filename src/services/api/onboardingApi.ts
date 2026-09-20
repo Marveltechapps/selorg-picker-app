@@ -49,6 +49,11 @@ export const onboardingApi = {
     return request<OnboardingStateDto>('/onboarding/state');
   },
 
+  resubmitForReview() {
+    if (config.USE_MOCKS) return mockResponse({ ok: true });
+    return request('/onboarding/resubmit', { method: 'POST', body: {} });
+  },
+
   submitProfile(data: Record<string, unknown>) {
     if (config.USE_MOCKS) return mockResponse({ ok: true });
     const body = { ...data };

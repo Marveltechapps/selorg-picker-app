@@ -183,6 +183,8 @@ export function onboardingStateToGate(state: OnboardingStateValue | string | nul
       return 'blocked';
     case 'SUSPENDED':
       return 'suspended';
+    case 'DOCS_REQUIRED':
+      return 'docs_required';
     case 'ONBOARDING':
     case 'PENDING':
     case 'UNDER_REVIEW':
@@ -260,6 +262,8 @@ export function mapApplicationSnapshot(dto: OnboardingStateDto | null | undefine
     verification: mapVerificationSteps(dto),
     nextAction: dto?.nextAction ?? null,
     canReapply: Boolean(dto?.canReapply),
+    requiredItems: dto?.requiredItems ?? [],
+    infoRequestMessage: dto?.infoRequestMessage ?? null,
   };
 }
 

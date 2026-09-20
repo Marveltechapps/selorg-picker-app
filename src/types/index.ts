@@ -29,7 +29,7 @@ export interface AuthState {
 // ---- picker / profile ----
 export type PickerStatus = 'PENDING' | 'ACTIVE' | 'REJECTED' | 'BLOCKED' | 'SUSPENDED' | 'DELETION_PENDING';
 /** UI gate keys used by the Status screen. */
-export type StatusGate = 'under_review' | 'approved' | 'rejected' | 'blocked' | 'suspended';
+export type StatusGate = 'under_review' | 'approved' | 'rejected' | 'blocked' | 'suspended' | 'docs_required';
 
 export interface Picker {
   id: string;

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Screen } from '../../components/common/Screen';
 import { AppHeader } from '../../components/common/AppHeader';
@@ -15,11 +15,25 @@ import { trainingApi } from '../../services/api/trainingApi';
 import { pct } from '../../utils/formatters';
 
 export const TrainingScreen: React.FC = () => {
-  const { state } = useStore();
+  const { state, dispatch } = useStore();
   const { openVideo } = useUI();
   const { data, loading, error, refetch } = useApiResource(() => trainingApi.listVideos());
   const modules = data ?? [];
   const done = state.support.profTrainDone;
+
+  // Hydrate local completion state from the backend on video list load.
+  useEffect(() => {
+    if (!data?.length) return;
+    trainingApi.getProgress().then(progress => {
+      const completed = new Set(progress.completed ?? []);
+      data.forEach((m, i) => {
+        if (m.videoId && completed.has(m.videoId)) {
+          dispatch({ type: 'support/markTrainingDone', index: i });
+        }
+      });
+    }).catch(() => undefined);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data]);
   const count = done.filter(Boolean).length;
   const total = modules.length;
   const allDone = count >= total && total > 0;

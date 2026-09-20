@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import { useStore } from '../store/AppStore';
+import { trainingApi } from '../services/api/trainingApi';
 import type { DataState } from '../types';
 
 export function useUI() {
@@ -25,6 +26,15 @@ export function useUI() {
     openVideo: (scope: 'ob' | 'profile', index: number, title: string, videoId?: string) =>
       dispatch({ type: 'ui/openVideo', scope, index, title, videoId }),
     toggleVideoPlay: () => dispatch({ type: 'ui/toggleVideoPlay' }),
-    closeVideo: () => dispatch({ type: 'ui/closeVideo' }),
+    closeVideo: () => {
+      const { videoScope, videoIdx, videoId } = state.ui;
+      dispatch({ type: 'ui/closeVideo' });
+      if (videoScope === 'profile' && videoIdx >= 0) {
+        dispatch({ type: 'support/markTrainingDone', index: videoIdx });
+        if (videoId) {
+          trainingApi.markComplete(videoId).catch(() => undefined);
+        }
+      }
+    },
   };
 }

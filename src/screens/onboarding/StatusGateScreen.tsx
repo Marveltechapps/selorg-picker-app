@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect } from 'react';
-import { BackHandler, StyleSheet, Text, View } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, BackHandler, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { Screen } from '../../components/common/Screen';
 import { PrimaryButton } from '../../components/buttons/PrimaryButton';
@@ -11,9 +11,27 @@ import { colors, weight, shadows } from '../../theme';
 import { useOnboarding } from '../../hooks/useOnboarding';
 import { navigate } from '../../navigation/navigationRef';
 import { config } from '../../constants/config';
+import { onboardingApi } from '../../services/api/onboardingApi';
 import type { IconName, StatusGate } from '../../types';
 
 type ReviewPhase = 'under_review' | 'pending' | 'successful';
+
+const DOC_ITEM_LABELS: Record<string, string> = {
+  face_photo: 'Face photo',
+  aadhar_front: 'Aadhaar – Front side',
+  aadhar_back: 'Aadhaar – Back side',
+  pan_front: 'PAN Card – Front side',
+  pan_back: 'PAN Card – Back side',
+  dl: 'Driving Licence',
+  rc: 'RC Book',
+  ins: 'Insurance document',
+  bank_details: 'Bank account details',
+  upi: 'UPI ID',
+};
+
+function itemLabel(key: string): string {
+  return DOC_ITEM_LABELS[key] ?? key.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+}
 
 /** Poll while application is under review — approval comes only from the API. */
 const POLL_MS = 4000;
@@ -105,8 +123,11 @@ const GateBody: React.FC<{
   verification: { key: string; label: string; status: string; done: boolean }[];
   nextAction: 'bank_details' | 'collect_device' | 'enter_app' | null;
   canReapply: boolean;
+  requiredItems: string[];
+  infoRequestMessage: string | null;
   onApprovedContinue: () => void;
   onReapply: () => void;
+  onResubmit: () => Promise<void>;
 }> = ({
   gate,
   phase,
@@ -115,9 +136,13 @@ const GateBody: React.FC<{
   verification,
   nextAction,
   canReapply,
+  requiredItems,
+  infoRequestMessage,
   onApprovedContinue,
   onReapply,
+  onResubmit,
 }) => {
+  const [resubmitting, setResubmitting] = useState(false);
   const reviewPhase = gate === 'approved' ? 'successful' : gate === 'under_review' ? phase : 'under_review';
 
   if (gate === 'under_review' && reviewPhase !== 'successful') {
@@ -171,6 +196,50 @@ const GateBody: React.FC<{
         {canReapply ? (
           <PrimaryButton label="Re-apply" onPress={onReapply} style={styles.stackBtn} />
         ) : null}
+        <OutlineButton label="Contact support" onPress={goToSupport} style={styles.fullBtn} />
+      </View>
+    );
+  }
+
+  if (gate === 'docs_required') {
+    const items = requiredItems.length > 0 ? requiredItems : [];
+    return (
+      <View style={styles.center}>
+        <StatusHero icon="alert" bg={colors.amberBg} tone={colors.amber} title="Documents required">
+          <Text style={styles.copy}>
+            {infoRequestMessage || 'Our team has reviewed your application and needs you to re-upload some documents before we can continue.'}
+          </Text>
+        </StatusHero>
+        {items.length > 0 && (
+          <View style={styles.reviewCard}>
+            <Text style={[styles.docsRequired_heading, weight(700)]}>Please re-upload:</Text>
+            {items.map(key => (
+              <View key={key} style={styles.reviewRow}>
+                <View style={[styles.reviewMark, { backgroundColor: colors.amber }]}>
+                  <Text style={[styles.reviewMarkText, weight(800)]}>!</Text>
+                </View>
+                <Text style={[styles.reviewLabel, weight(600)]}>{itemLabel(key)}</Text>
+              </View>
+            ))}
+          </View>
+        )}
+        <PrimaryButton
+          label="Go to KYC upload"
+          onPress={() => {
+            navigate('Onboarding', { screen: 'Wizard' });
+          }}
+          style={styles.stackBtn}
+        />
+        <PrimaryButton
+          label={resubmitting ? 'Submitting…' : 'Submit for review'}
+          disabled={resubmitting}
+          onPress={async () => {
+            setResubmitting(true);
+            await onResubmit();
+            setResubmitting(false);
+          }}
+          style={styles.stackBtn}
+        />
         <OutlineButton label="Contact support" onPress={goToSupport} style={styles.fullBtn} />
       </View>
     );
@@ -295,8 +364,16 @@ export const StatusGateScreen: React.FC = () => {
           verification={application?.verification ?? []}
           nextAction={application?.nextAction ?? null}
           canReapply={Boolean(application?.canReapply)}
+          requiredItems={application?.requiredItems ?? []}
+          infoRequestMessage={application?.infoRequestMessage ?? null}
           onApprovedContinue={approvedContinue}
           onReapply={reapply}
+          onResubmit={async () => {
+            try {
+              await onboardingApi.resubmitForReview();
+              await refreshStatus({ silent: true });
+            } catch { /* silent */ }
+          }}
         />
       ) : null}
     </Screen>
@@ -321,4 +398,5 @@ const styles = StyleSheet.create({
   skelTitle: { marginBottom: 12 },
   skelLine: { marginBottom: 8 },
   skelCard: { marginTop: 18, alignSelf: 'stretch' },
+  docsRequired_heading: { fontSize: 13, color: colors.ink, marginBottom: 8 },
 });

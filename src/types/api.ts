@@ -75,6 +75,8 @@ export interface OnboardingStateDto {
   deviceCollected?: boolean;
   canReapply?: boolean;
   documents?: Array<{ type?: string; status?: string; rejectionReason?: string | null }>;
+  requiredItems?: string[];
+  infoRequestMessage?: string | null;
 }
 
 export interface HubDto {
