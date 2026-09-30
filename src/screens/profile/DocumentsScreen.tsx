@@ -9,7 +9,7 @@ import { StatusBadge } from '../../components/badges/StatusBadge';
 import { Skeleton } from '../../components/feedback/Skeleton';
 import { ErrorState } from '../../components/feedback/ErrorState';
 import { colors, radius, weight, mono } from '../../theme';
-import { DOC_LIST } from '../../mock/documents';
+import { DOC_LIST } from '../../constants/documents';
 import { profileApi } from '../../services/api/profileApi';
 import { ApiError } from '../../services/api/client';
 import { maskKycNumber, normalizeKycDocType } from '../../services/api/mappers';
@@ -18,19 +18,15 @@ import type { BadgeTone } from '../../types';
 
 type DocUiStatus = 'missing' | 'pending' | 'approved' | 'rejected';
 
-const ONBOARDING_CODES = new Set(['aadhar', 'pan']);
-
 function findLatest(docs: DocumentDto[], code: string): DocumentDto | undefined {
   return docs.find(d => normalizeKycDocType(d.type) === code);
 }
 
-function mapRowStatus(code: string, row: DocumentDto | undefined): DocUiStatus {
+function mapRowStatus(row: DocumentDto | undefined): DocUiStatus {
   if (!row) return 'missing';
   const s = String(row.status || '').toLowerCase();
   if (s === 'rejected') return 'rejected';
   if (s === 'approved' || s === 'verified') return 'approved';
-  // Aadhaar / PAN from onboarding are already submitted — never ask to re-upload.
-  if (ONBOARDING_CODES.has(code) && (row.url || row.documentNumber)) return 'approved';
   if (s === 'pending' || row.url || row.documentNumber) return 'pending';
   return 'missing';
 }
@@ -79,7 +75,7 @@ export const DocumentsScreen: React.FC = () => {
     () =>
       DOC_LIST.map(d => {
         const row = findLatest(docs, d.code);
-        const status = mapRowStatus(d.code, row);
+        const status = mapRowStatus(row);
         return { ...d, row, status, num: subtitle(d.code, status, row) };
       }),
     [docs],

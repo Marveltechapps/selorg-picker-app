@@ -1,10 +1,11 @@
 import { colors } from '../theme';
+import { config } from './config';
 import type { IconName, Language } from '../types';
 
 export const helpActions: { icon: IconName; color: string; bg: string; label: string; sub: string; action: 'chat' | 'call' | 'mail' }[] = [
-  { icon: 'chat', color: colors.primary, bg: colors.primarySoftBg, label: 'Chat with support', sub: 'Avg reply under 5 min', action: 'chat' },
-  { icon: 'phone', color: colors.teal, bg: colors.tealBg, label: 'Call support', sub: '+91 9444183378 · 9am–9pm', action: 'call' },
-  { icon: 'mail', color: colors.amber, bg: colors.amberBg, label: 'Email us', sub: 'selorginfo@gmail.com', action: 'mail' },
+  { icon: 'chat', color: colors.primary, bg: colors.primarySoftBg, label: 'Chat with support', sub: 'Message the Selorg support team', action: 'chat' },
+  { icon: 'phone', color: colors.teal, bg: colors.tealBg, label: 'Call support', sub: config.supportPhone, action: 'call' },
+  { icon: 'mail', color: colors.amber, bg: colors.amberBg, label: 'Email us', sub: config.supportEmail, action: 'mail' },
 ];
 
 export const settingsRows: { key: 'push' | 'shiftRem' | 'payout' | 'incentive' | 'sound'; label: string; sub: string }[] = [

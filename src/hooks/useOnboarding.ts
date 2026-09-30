@@ -2,9 +2,11 @@ import { useCallback, useRef, useState } from 'react';
 import { useStore } from '../store/AppStore';
 import { computeFieldError } from '../utils/validators';
 import { navigate, resetTo, resetToNested } from '../navigation/navigationRef';
+import { routeFromOnboardingState } from '../navigation/postAuthRoute';
 import { onboardingApi } from '../services/api/onboardingApi';
 import { ApiError } from '../services/api/client';
 import { toIsoDob } from '../services/api/mappers';
+import { firstSubmitGap } from '../utils/onboardingSubmit';
 import type { ObFormSection } from '../store/actions';
 import type { OnboardingStateDto } from '../types/api';
 import type { FieldValidationOpts, LocationType } from '../types';
@@ -13,6 +15,7 @@ const FIELD_SPECS: Record<ObFormSection, [string, FieldValidationOpts][]> = {
   obProfile: [
     ['name', { req: true, maxLen: 100 }],
     ['dob', { req: true, dob: true }],
+    ['gender', { req: true }],
     ['phone', { phone: true }],
     ['email', { email: true }],
   ],
@@ -29,10 +32,10 @@ const SEC_KEY = { obProfile: 'profile', obKyc: 'kyc', obBank: 'bank' } as const;
 export function useOnboarding() {
   const { state, dispatch } = useStore();
   const ob = state.onboarding;
-  const collectBusyRef = useRef(false);
-  const [collectBusy, setCollectBusy] = useState(false);
   const stepBusyRef = useRef(false);
   const [stepBusy, setStepBusy] = useState(false);
+  const approved = ob.gate === 'approved';
+  const bankOnFile = ob.bankSaved || Boolean(ob.application?.bankDetailsComplete);
 
   const toastErr = useCallback((e: unknown, fallback: string) => {
     dispatch({ type: 'ui/setToast', value: e instanceof ApiError ? e.message : fallback });
@@ -85,13 +88,7 @@ export function useOnboarding() {
       dispatch({ type: 'ui/setToast', value: 'Complete face verification' });
       return;
     }
-    if (step === 8) {
-      if (ob.bankSaved) {
-        resetTo('Main');
-        return;
-      }
-      if (!gate('obBank')) return;
-    }
+    if (step === 8 && !bankOnFile && !gate('obBank')) return;
 
     stepBusyRef.current = true;
     setStepBusy(true);
@@ -125,16 +122,36 @@ export function useOnboarding() {
         });
         dispatch({ type: 'ob/setStep', step: 7 });
         return;
-      } else if (step === 7) {
-        let submitted: OnboardingStateDto = {
-          state: 'ONBOARDING',
-          submittedForReviewAt: new Date().toISOString(),
-        };
+      } else if (step === 8) {
+        if (!bankOnFile) {
+          await onboardingApi.complete({
+            holder: ob.bank.holder,
+            bank: ob.bank.bank,
+            acc: ob.bank.acc,
+            ifsc: ob.bank.ifsc,
+          });
+          dispatch({ type: 'ob/setBankSaved', value: true });
+        }
+
+        if (approved) {
+          // Approved account completing payout details: backend decides Home vs device collection.
+          routeFromOnboardingState(await onboardingApi.getState(), dispatch);
+          return;
+        }
+
+        let submitted: OnboardingStateDto;
         try {
-          const st = await onboardingApi.submitForReview({});
-          if (st?.state) submitted = st;
+          submitted = await onboardingApi.submitForReview({});
         } catch (e) {
-          // Face verify may already have marked review; formal submit can also race.
+          const gap = e instanceof ApiError && e.appCode === 'ONBOARDING_INCOMPLETE' ? firstSubmitGap(e) : null;
+          if (gap) {
+            // Backend is the source of truth: reopen the first section it reports as incomplete.
+            if (gap.step === 'face') dispatch({ type: 'ob/setFaceDone', value: false });
+            if (gap.step === 'bank') dispatch({ type: 'ob/setBankSaved', value: false });
+            dispatch({ type: 'ob/setStep', step: gap.wizardStep });
+            dispatch({ type: 'ui/setToast', value: gap.reason });
+            return;
+          }
           if (
             !(
               e instanceof ApiError &&
@@ -143,19 +160,11 @@ export function useOnboarding() {
           ) {
             throw e;
           }
+          // Already under review / approved: show the real status rather than an assumed one.
+          submitted = await onboardingApi.getState();
         }
         dispatch({ type: 'ob/statusFetched', dto: submitted });
-        navigate('Onboarding', { screen: 'Status' });
-        return;
-      } else if (step === 8) {
-        await onboardingApi.complete({
-          holder: ob.bank.holder,
-          bank: ob.bank.bank,
-          acc: ob.bank.acc,
-          ifsc: ob.bank.ifsc,
-        });
-        dispatch({ type: 'ob/setBankSaved', value: true });
-        dispatch({ type: 'ui/setToast', value: 'Bank details saved' });
+        resetToNested('Onboarding', 'Status');
         return;
       }
       dispatch({ type: 'ob/setStep', step: (step + 1) as typeof step });
@@ -166,27 +175,29 @@ export function useOnboarding() {
       setStepBusy(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ob, dispatch]);
+  }, [ob, dispatch, bankOnFile, approved]);
 
   const back = useCallback(() => {
     const step = ob.step;
-    if (step === 8) return navigate('Onboarding', { screen: 'Status' });
+    if (step === 8 && approved) return navigate('Onboarding', { screen: 'Status' });
     // Skip removed shift + training (4–5): KYC ↔ Work location
     if (step === 4 || step === 5 || step === 6) return dispatch({ type: 'ob/setStep', step: 3 });
     if (step > 1) return dispatch({ type: 'ob/setStep', step: (step - 1) as typeof step });
     // Cross-root: clear Onboarding from history so back from OTP cannot return to Wizard
     resetToNested('Auth', 'Otp');
-  }, [ob.step, dispatch]);
+  }, [ob.step, dispatch, approved]);
 
   const continueLabel =
-    ob.step === 7
-      ? 'Submit for review'
-      : ob.step === 8
-        ? ob.bankSaved
-          ? 'Enter app'
+    ob.step === 8
+      ? approved
+        ? bankOnFile
+          ? 'Continue'
           : 'Save bank & continue'
-        : 'Continue';
-  const backLabel = ob.step === 1 ? 'Back to OTP' : ob.step === 8 ? 'Back to status' : 'Back';
+        : bankOnFile
+          ? 'Submit for review'
+          : 'Save bank & submit for review'
+      : 'Continue';
+  const backLabel = ob.step === 1 ? 'Back to OTP' : ob.step === 8 && approved ? 'Back to status' : 'Back';
   // 4-phase tracker: Profile → Work → KYC → Bank (shift + training removed)
   const phase = ob.step <= 1 ? 1 : ob.step <= 3 ? 2 : ob.step <= 7 ? 3 : 4;
 
@@ -206,67 +217,15 @@ export function useOnboarding() {
     }
   }, [dispatch, toastErr]);
 
-  const requestMgrOtp = useCallback(async () => {
-    try {
-      await onboardingApi.requestManagerOtp();
-      dispatch({ type: 'ob/setMgrSent', value: true });
-      dispatch({ type: 'ui/setToast', value: 'OTP sent to your hub manager' });
-    } catch (e) {
-      toastErr(e, 'Failed to send manager OTP');
-    }
-  }, [dispatch, toastErr]);
-
-  const confirmCollect = useCallback(async () => {
-    if (collectBusyRef.current) return;
-    if (!ob.mgrSent) {
-      dispatch({ type: 'ui/setToast', value: 'Request a collection OTP first' });
-      return;
-    }
-    if (!/^\d{4}$/.test(ob.mgrOtp)) {
-      dispatch({ type: 'ui/setToast', value: 'Enter the 4-digit manager OTP' });
-      return;
-    }
-    if (!ob.deviceAck) {
-      dispatch({ type: 'ui/setToast', value: 'Confirm device receipt' });
-      return;
-    }
-    collectBusyRef.current = true;
-    setCollectBusy(true);
-    try {
-      const res = await onboardingApi.confirmDeviceCollection({ otp: ob.mgrOtp });
-      dispatch({ type: 'ui/closeCollectSheet' });
-      dispatch({ type: 'ob/setDeviceCollected', value: true });
-      dispatch({
-        type: 'ui/setToast',
-        value: `Device collected · ${res.deviceId || 'HHD'} assigned`,
-      });
-      await refreshStatus({ silent: true });
-      resetTo('Main');
-    } catch (e) {
-      toastErr(e, 'Device collection failed');
-    } finally {
-      collectBusyRef.current = false;
-      setCollectBusy(false);
-    }
-  }, [ob.mgrSent, ob.mgrOtp, ob.deviceAck, dispatch, toastErr, refreshStatus]);
-
   const approvedContinue = useCallback(() => {
     const action = ob.application?.nextAction;
-    if (action === 'collect_device') {
-      dispatch({ type: 'ui/openCollectSheet' });
-      return;
-    }
-    if (action === 'enter_app') {
+    if (action === 'enter_app' && ob.gate === 'approved') {
       resetTo('Main');
       return;
     }
     dispatch({ type: 'ob/setStep', step: 8 });
     navigate('Onboarding', { screen: 'Wizard' });
-  }, [dispatch, ob.application?.nextAction]);
-
-  const markLocalApproved = useCallback(() => {
-    dispatch({ type: 'ob/setGate', value: 'approved' });
-  }, [dispatch]);
+  }, [dispatch, ob.application?.nextAction, ob.gate]);
 
   const reapply = useCallback(() => {
     dispatch({ type: 'ob/setStep', step: 6 });
@@ -278,7 +237,6 @@ export function useOnboarding() {
     phase,
     continueLabel,
     backLabel,
-    collectBusy,
     stepBusy,
     errorsFor,
     setField: (section: ObFormSection, key: string, value: string) =>
@@ -286,16 +244,13 @@ export function useOnboarding() {
     setLocType: (value: LocationType) => dispatch({ type: 'ob/setLocType', value }),
     setLocation: (value: string) => dispatch({ type: 'ob/setLocation', value }),
     setFaceDone: (value: boolean) => dispatch({ type: 'ob/setFaceDone', value }),
-    setMgrOtp: (value: string) => dispatch({ type: 'ob/setMgrOtp', value }),
-    toggleDeviceAck: () => dispatch({ type: 'ob/toggleDeviceAck' }),
     next,
     back,
-    requestMgrOtp,
-    confirmCollect,
     approvedContinue,
     refreshStatus,
     reapply,
-    markLocalApproved,
+    bankOnFile,
+    approved,
     upload: () => dispatch({ type: 'ui/setToast', value: 'Use the KYC form fields to submit document numbers' }),
   };
 }

@@ -13,6 +13,7 @@ const SPECS: Record<ProfileFormSection, [string, FieldValidationOpts][]> = {
   edit: [
     ['name', { req: true, maxLen: 100 }],
     ['dob', { dob: true }],
+    ['gender', { req: true }],
     ['email', { email: true }],
     ['phone', { phone: true }],
   ],
@@ -23,6 +24,7 @@ const SPECS: Record<ProfileFormSection, [string, FieldValidationOpts][]> = {
     ['pincode', { pin: true }],
     ['emgName', { req: true, maxLen: 100 }],
     ['emgPhone', { req: true, phone: true }],
+    ['emgRel', { req: true }],
   ],
   bank: [
     ['holder', { req: true, maxLen: 100 }],
@@ -31,6 +33,8 @@ const SPECS: Record<ProfileFormSection, [string, FieldValidationOpts][]> = {
     ['ifsc', { req: true, ifsc: true }],
   ],
 };
+
+const EMG_RELATIONS = new Set(['Spouse', 'Parent', 'Sibling', 'Friend']);
 
 export function isoToDisplayDob(iso?: string | null): string {
   if (!iso) return '';
@@ -49,7 +53,7 @@ function mapEdit(p: {
   return {
     name: p.name || '',
     dob: isoToDisplayDob(p.dob),
-    gender: normalizePickerGender(p.gender) || 'male',
+    gender: normalizePickerGender(p.gender) || '',
     email: p.email || '',
     phone: last10Digits(p.phone || ''),
   };
@@ -69,7 +73,9 @@ function mapPersonal(p: {
     pincode: p.pincode || '',
     emgName: p.emergencyContact?.name || '',
     emgPhone: p.emergencyContact?.phone || '',
-    emgRel: (p.emergencyContact?.relation as PersonalInfoForm['emgRel']) || 'Parent',
+    emgRel: EMG_RELATIONS.has(String(p.emergencyContact?.relation))
+      ? (p.emergencyContact?.relation as PersonalInfoForm['emgRel'])
+      : '',
   };
 }
 

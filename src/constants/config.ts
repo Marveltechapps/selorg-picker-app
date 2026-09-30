@@ -7,7 +7,7 @@ import { NativeModules, Platform } from 'react-native';
  * Never pin a stale Wi‑Fi IP as the only target — that is what produced
  * "Network unavailable" when Send OTP never reached selorg-service.
  */
-const LAN_FALLBACK_HOST = '192.168.0.6';
+const LAN_FALLBACK_HOST = '192.168.0.12';
 
 const envHostRaw =
   typeof globalThis !== 'undefined' &&
@@ -153,10 +153,6 @@ export const config = {
     return `http://${getActiveApiHost()}:${DEV_API_PORT}/api/v1/picker`;
   },
   apiTimeoutMs: 15000,
-  USE_MOCKS: false,
-  USE_DUMMY_SHIFT: false,
-  /** __DEV__ only: treat submitted applications as Verified so Status can continue. */
-  DEV_AUTO_VERIFY: typeof __DEV__ !== 'undefined' && __DEV__,
   otpLength: 4,
   resendCooldownSec: 24,
   minWithdrawal: 100,

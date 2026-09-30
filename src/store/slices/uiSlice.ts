@@ -16,14 +16,6 @@ export function uiSlice(state: AppState, action: Action): AppState | null {
       return { ...state, ui: { ...ui, deviceSheet: false } };
     case 'ui/setDeviceReason':
       return { ...state, ui: { ...ui, deviceReason: action.value } };
-    case 'ui/openCollectSheet':
-      return {
-        ...state,
-        ui: { ...ui, collectSheet: true },
-        onboarding: { ...state.onboarding, mgrOtp: '', mgrSent: false, deviceAck: false },
-      };
-    case 'ui/closeCollectSheet':
-      return { ...state, ui: { ...ui, collectSheet: false } };
     case 'ui/setFaqOpen':
       return { ...state, ui: { ...ui, faqOpen: ui.faqOpen === action.index ? -1 : action.index } };
     case 'ui/openVideo':

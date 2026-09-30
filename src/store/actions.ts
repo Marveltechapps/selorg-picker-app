@@ -41,16 +41,18 @@ export type Action =
   | { type: 'ob/statusLoading' }
   | { type: 'ob/statusFetched'; dto: import('../types/api').OnboardingStateDto }
   | { type: 'ob/statusFailed'; error: string }
-  | { type: 'ob/setMgrOtp'; value: string }
-  | { type: 'ob/setMgrSent'; value: boolean }
-  | { type: 'ob/toggleDeviceAck' }
-  | { type: 'ob/setDeviceCollected'; value: boolean }
   | { type: 'ob/setBankSaved'; value: boolean }
   // ---- shift ----
   | { type: 'shift/setStep'; step: ShiftStep }
-  | { type: 'shift/startWork' }
+  | { type: 'shift/setTarget'; shiftId: string | null }
+  | { type: 'shift/startWork'; elapsed?: number }
   | { type: 'shift/checkout' }
+  /** Applies backend shift state (active + elapsed seconds) without requesting another refetch. */
+  | { type: 'shift/sync'; active: boolean; elapsed: number }
+  /** Asks every shift/attendance view to re-read the backend (reconnect, failed mutation). */
+  | { type: 'shift/resync' }
   | { type: 'shift/tick' }
+  | { type: 'shift/setPresence'; value: Partial<import('./state').ShiftPresence> }
   // ---- attendance ----
   | { type: 'attendance/setTab'; tab: AttendanceTab }
   // ---- settings ----
@@ -75,8 +77,6 @@ export type Action =
   | { type: 'ui/openDeviceSheet' }
   | { type: 'ui/closeDeviceSheet' }
   | { type: 'ui/setDeviceReason'; value: string }
-  | { type: 'ui/openCollectSheet' }
-  | { type: 'ui/closeCollectSheet' }
   | { type: 'ui/setFaqOpen'; index: number }
   | { type: 'ui/openVideo'; scope: 'ob' | 'profile'; index: number; title: string; videoId?: string }
   | { type: 'ui/toggleVideoPlay' }

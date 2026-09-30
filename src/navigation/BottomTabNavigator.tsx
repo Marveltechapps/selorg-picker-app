@@ -28,7 +28,7 @@ export const BottomTabNavigator: React.FC = () => {
   const insets = useSafeAreaInsets();
   // Hide tabs while shift verify (or other full sheets) own the bottom of the screen.
   const hideTabBar =
-    state.shift.step !== 'none' || state.ui.deviceSheet || state.ui.collectSheet || state.wallet.wdSheet;
+    state.shift.step !== 'none' || state.ui.deviceSheet || state.wallet.wdSheet;
 
   const bottomPad = Math.max(insets.bottom, 8);
   const barStyle = hideTabBar

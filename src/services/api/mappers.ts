@@ -9,7 +9,7 @@ import type {
   WorkLocation,
 } from '../../types/api';
 import type { ChatMessage, DocItem, StatusGate } from '../../types';
-import { DOC_LIST } from '../../mock/documents';
+import { DOC_LIST } from '../../constants/documents';
 import { parseDisplayDob } from '../../utils/validators';
 
 export function mapHubToWorkLocation(hub: HubDto): WorkLocation {
@@ -261,51 +261,41 @@ export function mapApplicationSnapshot(dto: OnboardingStateDto | null | undefine
     statusMessage: dto?.statusMessage?.trim() || dto?.rejectionReason?.trim() || null,
     verification: mapVerificationSteps(dto),
     nextAction: dto?.nextAction ?? null,
+    bankDetailsComplete: Boolean(dto?.bankDetailsComplete),
+    submitted: Boolean(dto?.submittedForReviewAt),
     canReapply: Boolean(dto?.canReapply),
     requiredItems: dto?.requiredItems ?? [],
     infoRequestMessage: dto?.infoRequestMessage ?? null,
   };
 }
 
-export function resolvePostLoginRoute(ob: OnboardingStateDto | null | undefined, nextScreen?: string): 'Main' | 'Onboarding' {
-  const dest = resolvePostAuthDestination({ dto: ob, nextScreen, isNewUser: false, intent: 'login' });
-  return dest === 'Main' ? 'Main' : 'Onboarding';
-}
-
-export type PostAuthDestination = 'Main' | 'Onboarding' | 'Status';
+export type PostAuthDestination = 'Main' | 'Onboarding' | 'Bank' | 'Status';
 
 /**
- * Route after OTP verify or session restore.
- * - Main only when ACTIVE / nextScreen=main, or fail-open when DTO is missing for a returning login.
- * - Incomplete onboarding and pending review never skip to Main.
- * - Approved accounts with bank_details / collect_device land on Status.
+ * Route after OTP verify or session restore, decided only by the backend
+ * onboarding state (`GET /onboarding/state`):
+ * - Main only for an approved account whose backend `nextAction` is `enter_app`.
+ * - Approved without usable bank details → Bank step; device pending → Status.
+ * - Submitted (complete) applications → Status (pending approval).
+ * - Incomplete onboarding → Onboarding at the backend's first missing step.
+ * - No state (fetch failed) → Status, which retries; never Main.
  */
 export function resolvePostAuthDestination(opts: {
   dto?: OnboardingStateDto | null;
-  nextScreen?: string;
-  isNewUser?: boolean;
-  intent?: 'login' | 'signup';
 }): PostAuthDestination {
-  const gate = mapApplicationStatus(opts.dto);
-  if (gate === 'rejected' || gate === 'blocked' || gate === 'suspended') return 'Status';
+  const dto = opts.dto;
+  if (!dto) return 'Status';
 
-  const state = String(opts.dto?.state || '').toUpperCase();
-  if (state === 'ACTIVE' || opts.nextScreen === 'main') return 'Main';
+  const gate = mapApplicationStatus(dto);
+  if (gate === 'rejected' || gate === 'blocked' || gate === 'suspended' || gate === 'docs_required') return 'Status';
 
   if (gate === 'approved') {
-    const next = opts.dto?.nextAction;
-    if (next === 'bank_details' || next === 'collect_device') return 'Status';
-    return 'Main';
+    if (dto.nextAction === 'enter_app') return 'Main';
+    if (dto.nextAction === 'bank_details') return 'Bank';
+    return 'Status';
   }
 
-  const submitted = Boolean(opts.dto?.submittedForReviewAt) || opts.nextScreen === 'pending_review';
-  if (submitted) return 'Status';
-
-  // Transient onboarding fetch failure: fail-open for returning sessions only.
-  if (opts.dto == null && opts.intent === 'login' && opts.isNewUser === false) {
-    return 'Main';
-  }
-
+  if (dto.submittedForReviewAt) return 'Status';
   return 'Onboarding';
 }
 
@@ -314,7 +304,7 @@ export function initialsFromName(name?: string | null): string {
     .trim()
     .split(/\s+/)
     .filter(Boolean);
-  if (!parts.length) return 'SP';
+  if (!parts.length) return '';
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return `${parts[0][0] || ''}${parts[1][0] || ''}`.toUpperCase();
 }

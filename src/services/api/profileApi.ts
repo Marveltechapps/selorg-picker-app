@@ -1,5 +1,4 @@
-import { config } from '../../constants/config';
-import { request, mockResponse } from './client';
+import { request } from './client';
 import { mapDeviceResponse, mapDocumentDtos, mapDocuments, toIsoDob } from './mappers';
 import { normalizePickerGender } from '../../utils/gender';
 import type {
@@ -8,35 +7,21 @@ import type {
   KycDocumentSide,
   KycDocumentType,
   Picker,
+  ProfileOverviewDto,
   WorkHistoryDto,
 } from '../../types/api';
 import type { DocItem } from '../../types';
-import { mockDocuments } from '../../mock/documents';
 
 export const profileApi = {
   getProfile() {
-    if (config.USE_MOCKS) {
-      return mockResponse<Picker>({
-        id: '0000',
-        name: '',
-        phone: '',
-        email: '',
-        status: 'PENDING',
-        memberSince: '',
-        hub: '',
-        role: 'Picker',
-      });
-    }
     return request<Picker>('/user/profile');
   },
 
   getOverview() {
-    if (config.USE_MOCKS) return mockResponse(null);
-    return request('/user/profile/overview');
+    return request<ProfileOverviewDto>('/user/profile/overview');
   },
 
   updateProfile(data: Record<string, unknown>) {
-    if (config.USE_MOCKS) return mockResponse({ ok: true, ...data });
     const body = { ...data };
     if (typeof body.dob === 'string') body.dob = toIsoDob(body.dob);
     if (typeof body.gender === 'string') {
@@ -48,15 +33,6 @@ export const profileApi = {
   },
 
   setUpi(upi: string) {
-    if (config.USE_MOCKS) {
-      return mockResponse({
-        upiId: upi,
-        upiName: null as string | null,
-        upiPayoutVerificationStatus: 'pending' as const,
-        upiPayoutRejectionReason: null as string | null,
-        upiPayoutSubmittedAt: new Date().toISOString() as string | null,
-      });
-    }
     return request<{
       upiId: string;
       upiName: string | null;
@@ -67,7 +43,6 @@ export const profileApi = {
   },
 
   save(section: 'edit' | 'personal' | 'bank', data: Record<string, unknown>) {
-    if (config.USE_MOCKS) return mockResponse({ ok: true, section, data });
     if (section === 'bank') {
       return request('/bank/accounts', {
         method: 'POST',
@@ -111,13 +86,11 @@ export const profileApi = {
   },
 
   async getDevice(): Promise<AssignedDeviceDto> {
-    if (config.USE_MOCKS) return mockResponse({ device: null, rows: [] });
     const raw = await request<unknown>('/devices/assigned');
     return mapDeviceResponse(raw);
   },
 
   acknowledgeDeviceCollection(deviceId?: string) {
-    if (config.USE_MOCKS) return mockResponse({ acknowledged: true });
     return request('/devices/collection-complete', {
       method: 'POST',
       body: deviceId ? { deviceId } : {},
@@ -125,25 +98,19 @@ export const profileApi = {
   },
 
   returnDevice() {
-    if (config.USE_MOCKS) return mockResponse({ returned: true });
     return request('/devices/return', { method: 'POST' });
   },
 
   getWorkHistory(query?: { month?: string }) {
-    if (config.USE_MOCKS) {
-      return mockResponse<WorkHistoryDto>({ month: '', summary: { present: '0', overtime: '0h', total: '0h' }, rows: [] });
-    }
     return request<WorkHistoryDto>('/attendance', { query: { ...query, view: 'history' } });
   },
 
   async getDocuments(): Promise<DocItem[]> {
-    if (config.USE_MOCKS) return mockResponse(mockDocuments);
     const raw = await request<unknown>('/documents');
     return mapDocuments(raw);
   },
 
   async listKycDocuments(): Promise<DocumentDto[]> {
-    if (config.USE_MOCKS) return mockResponse([]);
     const raw = await request<unknown>('/documents');
     return mapDocumentDtos(raw);
   },
@@ -157,9 +124,6 @@ export const profileApi = {
     photoUri: string,
     opts?: { side?: KycDocumentSide; fileName?: string; mimeType?: string; base64?: string },
   ): Promise<DocumentDto> {
-    if (config.USE_MOCKS) {
-      throw new Error('Mock document upload is disabled — use the real API');
-    }
 
     const ext = (opts?.fileName || photoUri).split('.').pop()?.toLowerCase();
     const mime =
@@ -271,9 +235,6 @@ export const profileApi = {
     photoUri: string,
     opts?: { fileName?: string; mimeType?: string },
   ): Promise<{ url: string; fileName?: string; mimeType?: string; sizeBytes?: number }> {
-    if (config.USE_MOCKS) {
-      return mockResponse({ url: photoUri, fileName: opts?.fileName || 'avatar.jpg' });
-    }
 
     const ext = (opts?.fileName || photoUri).split('.').pop()?.toLowerCase();
     const mime =
@@ -310,9 +271,6 @@ export const profileApi = {
     photoUri: string,
     opts?: { fileName?: string; mimeType?: string },
   ): Promise<{ url: string; fileName?: string; mimeType?: string; sizeBytes?: number }> {
-    if (config.USE_MOCKS) {
-      return mockResponse({ url: photoUri, fileName: opts?.fileName || 'face.jpg' });
-    }
 
     const ext = (opts?.fileName || photoUri).split('.').pop()?.toLowerCase();
     const mime =
@@ -345,17 +303,14 @@ export const profileApi = {
   },
 
   uploadDocument(payload: { type: string; [key: string]: unknown }) {
-    if (config.USE_MOCKS) return mockResponse({ ok: true });
     return request('/documents/upload', { method: 'POST', body: payload });
   },
 
   requestAccountDeletion(reason?: string) {
-    if (config.USE_MOCKS) return mockResponse({ requested: true });
     return request('/account/delete-request', { method: 'POST', body: { reason } });
   },
 
   reportDeviceIssue(payload: { reason: string }) {
-    if (config.USE_MOCKS) return mockResponse({ ok: true });
     return request('/issues', {
       method: 'POST',
       body: { type: 'device', reason: payload.reason, description: payload.reason },

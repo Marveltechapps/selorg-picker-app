@@ -233,6 +233,7 @@ export const PersonalInfoScreen: React.FC = () => {
                 value={p.emgRel}
                 onChange={v => form.setField('personal', 'emgRel', v)}
               />
+              {errs.emgRel ? <Text style={styles.fieldError}>{errs.emgRel}</Text> : null}
             </View>
 
             <PrimaryButton
@@ -266,6 +267,7 @@ const styles = StyleSheet.create({
   divider: { height: 1, backgroundColor: colors.border, marginVertical: 20 },
   section: { fontSize: 14, marginBottom: 14 },
   segment: { marginBottom: 20 },
+  fieldError: { fontSize: 11.5, color: colors.danger, marginTop: 6 },
   cancel: { marginTop: 12 },
   skel: { marginBottom: 14, borderRadius: 12 },
 });

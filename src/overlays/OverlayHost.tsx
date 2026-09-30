@@ -4,7 +4,6 @@ import { LogoutConfirmModal } from './LogoutConfirmModal';
 import { ShiftVerifySheet } from './ShiftVerifySheet';
 import { DeviceIssueSheet } from './DeviceIssueSheet';
 import { TrainingVideoModal } from './TrainingVideoModal';
-import { CollectDeviceSheet } from './CollectDeviceSheet';
 import { WithdrawSheet } from './WithdrawSheet';
 
 /**
@@ -15,7 +14,6 @@ export const OverlayHost: React.FC = () => (
   <>
     <ShiftVerifySheet />
     <DeviceIssueSheet />
-    <CollectDeviceSheet />
     <WithdrawSheet />
     <TrainingVideoModal />
     <LogoutConfirmModal />

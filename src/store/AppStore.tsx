@@ -6,6 +6,7 @@ import { rootReducer } from './reducer';
 import { storageService } from '../services/storage/storageService';
 import { trainingApi } from '../services/api/trainingApi';
 import { onboardingApi } from '../services/api/onboardingApi';
+import { setConnectivityListener } from '../services/api/client';
 
 interface Store {
   state: AppState;
@@ -43,6 +44,15 @@ export const AppStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     if (!hydrated.current) return;
     storageService.savePartial({ settings });
   }, [settings]);
+
+  // ---- connectivity: offline banner, and a backend re-read when the API is reachable again ----
+  useEffect(() => {
+    setConnectivityListener(online => {
+      dispatch({ type: 'ui/setDataState', value: online ? 'normal' : 'offline' });
+      if (online) dispatch({ type: 'shift/resync' });
+    });
+    return () => setConnectivityListener(null);
+  }, []);
 
   // ---- global 1s tick (shift timer + OTP resend countdown) ----
   useEffect(() => {

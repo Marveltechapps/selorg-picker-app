@@ -20,8 +20,6 @@ export function useUI() {
     openDeviceSheet: () => dispatch({ type: 'ui/openDeviceSheet' }),
     closeDeviceSheet: () => dispatch({ type: 'ui/closeDeviceSheet' }),
     setDeviceReason: (value: string) => dispatch({ type: 'ui/setDeviceReason', value }),
-    openCollectSheet: () => dispatch({ type: 'ui/openCollectSheet' }),
-    closeCollectSheet: () => dispatch({ type: 'ui/closeCollectSheet' }),
     setFaqOpen: (index: number) => dispatch({ type: 'ui/setFaqOpen', index }),
     openVideo: (scope: 'ob' | 'profile', index: number, title: string, videoId?: string) =>
       dispatch({ type: 'ui/openVideo', scope, index, title, videoId }),

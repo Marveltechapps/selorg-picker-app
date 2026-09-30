@@ -1,40 +1,26 @@
-import { config } from '../../constants/config';
-import { request, mockResponse } from './client';
-import type { ShiftReadinessDto } from '../../types/api';
+import { request } from './client';
+import type { ShiftBookingResultDto, ShiftReadinessDto, ShiftSlotDto } from '../../types/api';
 
 export const shiftApi = {
-  listAvailable(query?: { warehouseKey?: string }) {
-    if (config.USE_MOCKS) {
-      return mockResponse([
-        { id: 'dummy-fullday', title: 'Full day · 12:00 AM – 11:59 PM', sub: 'Dummy 24h shift' },
-      ]);
-    }
-    return request<unknown[]>('/shifts/available', { query });
+  /**
+   * Picker-role slots of the authenticated picker's own dark store. The backend
+   * resolves the store and role from the session — neither is sent from here.
+   */
+  listAvailable(query: { view?: 'upcoming'; date?: string } = { view: 'upcoming' }) {
+    return request<ShiftSlotDto[]>('/shifts/available', { query });
   },
   listMy() {
-    if (config.USE_MOCKS) {
-      return mockResponse([
-        { id: 'dummy-fullday', title: 'Full day · 12:00 AM – 11:59 PM', sub: 'Dummy 24h shift' },
-      ]);
-    }
     return request<unknown[]>('/shifts/my');
   },
-  readiness(query?: { lat?: number; lng?: number; accuracyM?: number }) {
-    if (config.USE_MOCKS) {
-      return mockResponse<ShiftReadinessDto>({ ready: true, accuracyM: 8, onSite: true });
-    }
+  readiness(query?: { lat?: number; lng?: number; accuracyM?: number; shiftId?: string }) {
     return request<ShiftReadinessDto>('/shifts/readiness', {
-      query: { lat: query?.lat, lng: query?.lng, accuracyM: query?.accuracyM },
+      query: { lat: query?.lat, lng: query?.lng, accuracyM: query?.accuracyM, shiftId: query?.shiftId },
     });
   },
   select(shiftId: string) {
-    if (config.USE_MOCKS) return mockResponse({ ok: true });
-    return request('/shifts/select', { method: 'POST', body: { shiftId } });
+    return request<ShiftBookingResultDto>('/shifts/select', { method: 'POST', body: { shiftId } });
   },
-  start(payload?: { shiftId?: string; latitude?: number; longitude?: number }) {
-    if (config.USE_MOCKS) {
-      return mockResponse({ ok: true, startedAt: Date.now() });
-    }
+  start(payload?: { shiftId?: string; latitude?: number; longitude?: number; accuracyM?: number }) {
     const path = payload?.shiftId ? `/shifts/${payload.shiftId}/start` : '/shifts/start';
     return request(path, {
       method: 'POST',
@@ -43,6 +29,7 @@ export const shiftApi = {
         longitude: payload?.longitude,
         lat: payload?.latitude,
         lng: payload?.longitude,
+        accuracyM: payload?.accuracyM,
         shiftId: payload?.shiftId,
         ...(payload?.latitude != null && payload?.longitude != null
           ? { location: { latitude: payload.latitude, longitude: payload.longitude } }
@@ -51,9 +38,6 @@ export const shiftApi = {
     });
   },
   end(payload?: { shiftId?: string; latitude?: number; longitude?: number }) {
-    if (config.USE_MOCKS) {
-      return mockResponse({ ok: true });
-    }
     const path = payload?.shiftId ? `/shifts/${payload.shiftId}/end` : '/shifts/end';
     return request(path, {
       method: 'POST',
@@ -70,19 +54,15 @@ export const shiftApi = {
     });
   },
   startBreak() {
-    if (config.USE_MOCKS) return mockResponse({ ok: true });
     return request('/shifts/break/start', { method: 'POST' });
   },
   endBreak() {
-    if (config.USE_MOCKS) return mockResponse({ ok: true });
     return request('/shifts/break/end', { method: 'POST' });
   },
   ping() {
-    if (config.USE_MOCKS) return mockResponse({ ok: true });
     return request('/presence/ping', { method: 'POST' });
   },
   heartbeat() {
-    if (config.USE_MOCKS) return mockResponse({ ok: true });
     return request('/heartbeat', { method: 'POST' });
   },
 };

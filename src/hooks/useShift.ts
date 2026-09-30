@@ -1,10 +1,43 @@
 import { useCallback, useRef, useState } from 'react';
+import { Alert } from 'react-native';
 import { useStore } from '../store/AppStore';
 import { formatElapsed } from '../utils/formatters';
 import { shiftApi } from '../services/api/shiftApi';
-import { ApiError } from '../services/api/client';
-import { getCurrentCoords } from '../services/location/locationService';
+import { ApiError, isApiError } from '../services/api/client';
+import {
+  acquireLocation,
+  getCurrentCoords,
+  openAppSettings,
+  openLocationSettings,
+  type AcquireOptions,
+} from '../services/location/locationService';
+import { isStaleShiftError, shiftErrorMessage } from '../utils/shiftErrors';
+import {
+  LOCATION_MESSAGES,
+  failureMessage,
+  failurePresence,
+  isFreshFix,
+  presenceFromStatus,
+  type DeviceFix,
+  type LocationFailure,
+  type PresenceKind,
+} from '../utils/locationFix';
+import type { ShiftReadinessDto } from '../types/api';
 import type { ShiftStep } from '../types';
+
+/** A fix older than this is re-acquired before the start request. */
+const START_FIX_MAX_AGE_MS = 45_000;
+const PASSIVE_ACQUIRE: AcquireOptions = { request: false, settleMs: 4000, deadlineMs: 12000 };
+function isNetworkError(e: unknown): boolean {
+  return isApiError(e) && (e.appCode === 'NETWORK_UNAVAILABLE' || e.appCode === 'TIMEOUT');
+}
+
+const PRESENCE_BY_CODE: Record<string, PresenceKind> = {
+  OUTSIDE_GEOFENCE: 'off_site',
+  GPS_ACCURACY_LOW: 'poor_accuracy',
+  LOCATION_REQUIRED: 'unavailable',
+  HUB_LOCATION_MISSING: 'hub_unconfigured',
+};
 
 export function useShift() {
   const { state, dispatch } = useStore();
@@ -24,61 +57,148 @@ export function useShift() {
     }
   }, []);
 
-  const startShift = useCallback(async () => {
+  const toast = useCallback((value: string | null) => dispatch({ type: 'ui/setToast', value }), [dispatch]);
+
+  const reportFailure = useCallback((reason: LocationFailure) => {
+    dispatch({ type: 'shift/setPresence', value: { kind: failurePresence(reason), checkedAt: Date.now() } });
+    if (reason === 'gps_off') {
+      toast(null);
+      Alert.alert('Location is off', LOCATION_MESSAGES.gpsOff, [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Turn on', onPress: () => { openLocationSettings().catch(() => undefined); } },
+      ]);
+      return;
+    }
+    if (reason === 'permission_blocked') {
+      toast(null);
+      Alert.alert('Location permission', LOCATION_MESSAGES.permissionBlocked, [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Open Settings', onPress: () => { openAppSettings().catch(() => undefined); } },
+      ]);
+      return;
+    }
+    toast(failureMessage(reason));
+  }, [dispatch, toast]);
+
+  const applyReadiness = useCallback((fix: DeviceFix, readiness: ShiftReadinessDto) => {
+    dispatch({
+      type: 'shift/setPresence',
+      value: {
+        kind: presenceFromStatus(readiness.locationStatus, readiness.onSite),
+        fix,
+        distanceM: readiness.distanceM ?? null,
+        radiusM: readiness.geofenceM ?? null,
+        hub: readiness.hub ?? null,
+        checkedAt: Date.now(),
+      },
+    });
+  }, [dispatch]);
+
+  /** Location + readiness check, then opens the location → identity → start sheet for `shiftId` (or today's booking). */
+  const beginStart = useCallback(async (shiftId: string | null) => {
     await runBusy(async () => {
+      dispatch({ type: 'shift/setTarget', shiftId });
+      dispatch({ type: 'shift/setPresence', value: { kind: 'locating' } });
+      toast(LOCATION_MESSAGES.locating);
       try {
-        const coords = await getCurrentCoords();
-        if (!coords) {
-          dispatch({
-            type: 'ui/setToast',
-            value: 'Location is required to start a shift. Enable GPS and try again.',
-          });
+        const located = await acquireLocation({ request: true });
+        if (!located.ok) {
+          reportFailure(located.reason);
           return;
         }
+        const { fix } = located;
         const readiness = await shiftApi.readiness({
-          lat: coords.latitude,
-          lng: coords.longitude,
-          accuracyM: coords.accuracyM,
+          lat: fix.latitude,
+          lng: fix.longitude,
+          accuracyM: Math.round(fix.accuracyM),
+          shiftId: shiftId ?? undefined,
         });
+        applyReadiness(fix, readiness);
         if (!readiness.ready) {
-          const reason = readiness.blockers?.[0] || 'Move on-site to start your shift';
-          dispatch({ type: 'ui/setToast', value: reason });
+          if (readiness.locationStatus === 'poor_accuracy' && !fix.precise) {
+            toast(null);
+            Alert.alert('Precise location needed', LOCATION_MESSAGES.approximateOnly, [
+              { text: 'Cancel', style: 'cancel' },
+              { text: 'Open Settings', onPress: () => { openAppSettings().catch(() => undefined); } },
+            ]);
+            return;
+          }
+          toast(readiness.blockers?.[0] || 'Unable to start this shift. Please refresh and try again.');
           return;
         }
+        toast(null);
         dispatch({ type: 'shift/setStep', step: 'location' });
       } catch (e) {
-        dispatch({
-          type: 'ui/setToast',
-          value: e instanceof ApiError ? e.message : 'Could not check shift readiness',
-        });
+        dispatch({ type: 'shift/setPresence', value: { kind: 'unknown' } });
+        toast(shiftErrorMessage(e, 'start'));
       }
     });
-  }, [dispatch, runBusy]);
+  }, [dispatch, runBusy, toast, reportFailure, applyReadiness]);
+
+  const startShift = useCallback(() => beginStart(null), [beginStart]);
+  const startShiftFor = useCallback((shiftId: string) => beginStart(shiftId), [beginStart]);
+
+  /**
+   * Passive on-site check for the Home card. Never prompts for permission; the
+   * explicit Start My Shift tap does that.
+   */
+  const refreshPresence = useCallback(async () => {
+    if (busyRef.current) return;
+    const located = await acquireLocation(PASSIVE_ACQUIRE);
+    if (busyRef.current) return;
+    if (!located.ok) {
+      dispatch({ type: 'shift/setPresence', value: { kind: failurePresence(located.reason), checkedAt: Date.now() } });
+      return;
+    }
+    try {
+      const readiness = await shiftApi.readiness({
+        lat: located.fix.latitude,
+        lng: located.fix.longitude,
+        accuracyM: Math.round(located.fix.accuracyM),
+      });
+      applyReadiness(located.fix, readiness);
+    } catch {
+      dispatch({ type: 'shift/setPresence', value: { fix: located.fix, checkedAt: Date.now() } });
+    }
+  }, [dispatch, applyReadiness]);
 
   const startWork = useCallback(async () => {
     await runBusy(async () => {
       try {
-        const coords = await getCurrentCoords();
-        if (!coords) {
-          dispatch({
-            type: 'ui/setToast',
-            value: 'Location is required to start a shift. Enable GPS and try again.',
-          });
-          return;
+        let fix = shift.presence.fix;
+        if (!fix || !isFreshFix(fix, Date.now(), START_FIX_MAX_AGE_MS)) {
+          toast(LOCATION_MESSAGES.locating);
+          const located = await acquireLocation({ request: true });
+          if (!located.ok) {
+            reportFailure(located.reason);
+            return;
+          }
+          fix = located.fix;
+          dispatch({ type: 'shift/setPresence', value: { fix } });
+          toast(null);
         }
         await shiftApi.start({
-          latitude: coords.latitude,
-          longitude: coords.longitude,
+          shiftId: shift.targetShiftId ?? undefined,
+          latitude: fix.latitude,
+          longitude: fix.longitude,
+          accuracyM: Math.round(fix.accuracyM),
         });
+        dispatch({ type: 'shift/setPresence', value: { kind: 'on_site', checkedAt: Date.now() } });
         dispatch({ type: 'shift/startWork' });
       } catch (e) {
-        dispatch({
-          type: 'ui/setToast',
-          value: e instanceof ApiError ? e.message : 'Could not start shift',
-        });
+        const geofenceKind = isApiError(e) ? PRESENCE_BY_CODE[e.appCode || ''] : undefined;
+        if (geofenceKind) {
+          // Force a fresh fix on the next attempt (the picker may have moved).
+          dispatch({ type: 'shift/setPresence', value: { fix: null, kind: geofenceKind } });
+        }
+        // Retrying cannot fix a too-early / expired / missing booking, so close the sheet for those.
+        if (isStaleShiftError(e)) dispatch({ type: 'shift/setStep', step: 'none' });
+        // The request may have reached the server before the connection dropped: re-read its state.
+        if (isNetworkError(e) || isStaleShiftError(e)) dispatch({ type: 'shift/resync' });
+        toast(shiftErrorMessage(e, 'start'));
       }
     });
-  }, [dispatch, runBusy]);
+  }, [dispatch, runBusy, toast, reportFailure, shift.presence.fix, shift.targetShiftId]);
 
   const checkout = useCallback(async () => {
     await runBusy(async () => {
@@ -91,13 +211,17 @@ export function useShift() {
         );
         dispatch({ type: 'shift/checkout' });
       } catch (e) {
-        dispatch({
-          type: 'ui/setToast',
-          value: e instanceof ApiError ? e.message : 'Could not end shift',
-        });
+        if (isApiError(e) && e.appCode === 'SHIFT_NOT_STARTED') {
+          // Already closed on the server (automatic checkout at shift end, or an earlier attempt).
+          dispatch({ type: 'shift/checkout' });
+          toast('Your shift has already ended');
+          return;
+        }
+        if (isNetworkError(e)) dispatch({ type: 'shift/resync' });
+        toast(e instanceof ApiError ? e.message : 'Could not end shift');
       }
     });
-  }, [dispatch, runBusy]);
+  }, [dispatch, runBusy, toast]);
 
   const setStep = useCallback((step: ShiftStep) => dispatch({ type: 'shift/setStep', step }), [dispatch]);
   const closeSheet = useCallback(() => dispatch({ type: 'shift/setStep', step: 'none' }), [dispatch]);
@@ -108,7 +232,9 @@ export function useShift() {
     busy,
     setStep,
     startShift,
+    startShiftFor,
     startWork,
+    refreshPresence,
     checkout,
     closeSheet,
   };

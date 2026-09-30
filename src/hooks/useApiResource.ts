@@ -6,6 +6,8 @@ interface Resource<T> {
   loading: boolean;
   error: string | null;
   refetch: () => void;
+  /** Re-fetch without showing a loading state when data is already on screen. */
+  reload: () => void;
 }
 
 interface UseApiResourceOptions {
@@ -71,5 +73,9 @@ export function useApiResource<T>(
     run(false);
   }, [run]);
 
-  return { data, loading, error, refetch };
+  const reload = useCallback(() => {
+    run(true);
+  }, [run]);
+
+  return { data, loading, error, refetch, reload };
 }

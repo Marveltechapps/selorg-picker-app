@@ -5,16 +5,15 @@ LogBox.ignoreLogs(['DrawerLayoutAndroid is deprecated']);
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { NavigationContainer } from '@react-navigation/native';
-import { navigationRef, resetTo, resetToNested } from './src/navigation/navigationRef';
+import { navigationRef, resetTo } from './src/navigation/navigationRef';
+import { routeFromOnboardingState } from './src/navigation/postAuthRoute';
 import { RootNavigator } from './src/navigation/RootNavigator';
 import { AppStoreProvider, useStore } from './src/store/AppStore';
 import { OverlayHost } from './src/overlays/OverlayHost';
-import { DataStateSwitcher } from './src/components/dev/DataStateSwitcher';
 import { ensureReachableApiHost } from './src/constants/config';
 import { ApiError, setUnauthorizedHandler } from './src/services/api/client';
 import { authApi } from './src/services/api/authApi';
 import { registerDevicePushToken } from './src/services/api/notificationApi';
-import { resolvePostAuthDestination } from './src/services/api/mappers';
 import { resolvePushToken } from './src/services/push/pushTokenProvider';
 import { storageService } from './src/services/storage/storageService';
 import { colors } from './src/theme';
@@ -36,18 +35,6 @@ const navTheme = {
     heavy: { fontFamily: 'System', fontWeight: '800' as const },
   },
 };
-
-function goToDestination(dest: 'Main' | 'Onboarding' | 'Status') {
-  if (dest === 'Main') {
-    resetTo('Main');
-    return;
-  }
-  if (dest === 'Status') {
-    resetToNested('Onboarding', 'Status');
-    return;
-  }
-  resetTo('Onboarding');
-}
 
 const SessionGate: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { dispatch } = useStore();
@@ -93,27 +80,13 @@ const SessionGate: React.FC<{ children: React.ReactNode }> = ({ children }) => {
             }
             return;
           }
-          // Transient network error — keep session; prefer Main
+          // Transient network error — keep the session; Status retries the backend check.
           obState = null;
         }
 
         if (cancelled) return;
 
-        if (obState?.state) {
-          dispatch({ type: 'ob/statusFetched', dto: obState });
-        }
-
-        const dest = resolvePostAuthDestination({
-          dto: obState,
-          isNewUser: false,
-          intent: 'login',
-        });
-
-        if (dest === 'Onboarding' && obState?.step && obState.step >= 1 && obState.step <= 8) {
-          dispatch({ type: 'ob/setStep', step: obState.step as 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 });
-        }
-
-        goToDestination(dest);
+        routeFromOnboardingState(obState, dispatch);
         if (!cancelled) dispatch({ type: 'auth/sessionReady' });
 
         (async () => {
@@ -147,7 +120,6 @@ const App: React.FC = () => (
             <View style={styles.root}>
               <RootNavigator />
               <OverlayHost />
-              <DataStateSwitcher />
             </View>
           </SessionGate>
         </NavigationContainer>

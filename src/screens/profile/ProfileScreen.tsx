@@ -15,17 +15,18 @@ import { useUI } from '../../hooks/useUI';
 import { useApiResource } from '../../hooks/useApiResource';
 import { profileApi } from '../../services/api/profileApi';
 import { initialsFromName } from '../../services/api/mappers';
-import { profileMenu } from '../../mock/profile';
+import { profileMenu } from '../../constants/profileMenu';
 import type { IconName } from '../../types';
 
 export const ProfileScreen: React.FC = () => {
   const navigation = useNavigation<MainTabScreenNavigation<'Profile'>>();
   const { setConfirmLogout } = useUI();
   const { data: profile, loading, error, refetch } = useApiResource(() => profileApi.getProfile());
+  const { data: overview } = useApiResource(() => profileApi.getOverview());
 
-  const name = profile?.name || 'Picker';
+  const name = profile?.name || '—';
   const phone = profile?.phone || '—';
-  const id = profile?.id || '—';
+  const employeeId = profile?.employeeId ?? profile?.id ?? null;
   const status = profile?.status || '—';
   const memberSince = profile?.memberSince || '—';
   const initials = initialsFromName(profile?.name);
@@ -55,7 +56,7 @@ export const ProfileScreen: React.FC = () => {
                   {name}
                 </Text>
                 <Text style={styles.sub} numberOfLines={1}>
-                  {phone} · ID {id}
+                  {phone} · {employeeId ? `ID ${employeeId}` : 'Employee ID not assigned'}
                 </Text>
               </View>
               <Pressable style={styles.editBtn} onPress={() => navigation.navigate('EditProfile')}>
@@ -88,7 +89,7 @@ export const ProfileScreen: React.FC = () => {
               <IconChip name={m.icon as IconName} color={m.color} bg={m.bg} />
               <View style={styles.flex1}>
                 <Text style={[styles.menuTitle, weight(700)]}>{m.title}</Text>
-                <Text style={styles.menuSub}>{m.sub}</Text>
+                <Text style={styles.menuSub}>{overview?.menu?.[m.key] || m.emptySub}</Text>
               </View>
               <Icon name="chevronRight" size={18} color={colors.inkDisabled} strokeWidth={2} />
             </Pressable>

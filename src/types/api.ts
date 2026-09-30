@@ -51,7 +51,7 @@ export interface VerifyOtpResult {
   };
 }
 
-export type ApplicationNextAction = 'bank_details' | 'collect_device' | 'enter_app';
+export type ApplicationNextAction = 'bank_details' | 'enter_app';
 
 export interface VerificationStepDto {
   key: string;
@@ -72,6 +72,9 @@ export interface OnboardingStateDto {
   verification?: VerificationStepDto[];
   nextAction?: ApplicationNextAction | null;
   bankDetailsComplete?: boolean;
+  onboardingComplete?: boolean;
+  missingSteps?: Array<{ step: string; wizardStep: number; reason: string }>;
+  canEnterApp?: boolean;
   deviceCollected?: boolean;
   canReapply?: boolean;
   documents?: Array<{ type?: string; status?: string; rejectionReason?: string | null }>;
@@ -128,12 +131,32 @@ export interface WalletBalanceDto {
 /** `none` means nothing submitted yet; everything else mirrors the admin review state. */
 export type PayoutMethodStatus = 'none' | 'pending' | 'verified' | 'rejected';
 
+export type AttendancePresentState = 'on_duty' | 'on_break' | 'completed' | 'booked' | 'none';
+
 export interface AttendanceSummaryDto {
   present: {
     window: string | null;
+    /** Backend-derived state of today's attendance / booking. */
+    state: AttendancePresentState;
+    statusLabel: string;
+    /** An attendance record is open, or one was punched in today (hub timezone). */
+    punchedIn: boolean;
+    /** Checked in and not yet checked out (manually or automatically at shift end). */
+    onDuty: boolean;
+    onBreak: boolean;
     punchedInOnTime: boolean;
     hoursToday: string;
+    /** Worked seconds (breaks excluded) as of the response. */
+    workedSeconds: number;
     pct: number;
+    /** Server check-in / checkout instants (ISO). */
+    checkInAt: string | null;
+    checkOutAt: string | null;
+    checkoutType: 'manual' | 'auto_shift_end' | null;
+    /** Scheduled window of today's shift (ISO), overnight / 24h aware. */
+    shiftStartAt: string | null;
+    shiftEndAt: string | null;
+    scheduledMinutes: number | null;
   };
   detailsRows: KeyValue[];
   ot: {
@@ -152,6 +175,15 @@ export interface AttendanceSummaryDto {
   stats: { presentDays: number; halfDays: number; otHours: number };
 }
 
+/** GET /user/profile/overview — menu values are null when the backend has no record. */
+export interface ProfileOverviewDto {
+  profile: { id: string; name: string | null; status: string; hub: string | null; role: string | null };
+  menu: Partial<Record<
+    'device' | 'personalInfo' | 'workHistory' | 'documents' | 'bank' | 'payouts' | 'training' | 'support',
+    string | null
+  >>;
+}
+
 export interface WorkHistoryDto {
   month: string;
   summary: { present: string; overtime: string; total: string };
@@ -161,13 +193,26 @@ export interface WorkHistoryDto {
 export interface PerformanceDto {
   cards: PerfCard[];
   todaysEarnings: string;
+  todaysEarningsAmount?: number;
   hub: string | null;
   weekBars: WeekBar[];
-  home?: { rank: string; accuracy: number; speedLabel: string; speedPct: number };
+  weekTotalMinutes?: number;
+  weekTotalLabel?: string | null;
+  home?: HomePerformanceDto;
+}
+
+/** `accuracy` / `rank` / `speedLabel` are null until the picker has HSD scans / timed picks. */
+export interface HomePerformanceDto {
+  rank: string | null;
+  accuracy: number | null;
+  speedLabel: string | null;
+  speedPct: number;
+  completedToday?: number;
 }
 
 export interface HomeSummaryDto {
-  picker: { id: string; name: string | null; initials: string; role: string };
+  /** `id` is the Employee ID from the workforce record; null until one is assigned. */
+  picker: { id: string | null; name: string | null; initials: string | null; role: string | null };
   hub: {
     name: string | null;
     address: string | null;
@@ -182,11 +227,60 @@ export interface HomeSummaryDto {
     onBreak: boolean;
   };
   balance: { available: string; pending: string; availableAmount: number };
-  orders: { count: number; pending: number; syncedLabel: string; progress: number };
-  metrics: { todaysEarnings: string; incentivesToday: string };
-  performance: { rank: string; accuracy: number; speedLabel: string; speedPct: number };
+  /** `count` / `completedToday`: this picker's HSD orders completed today. `pending`: hub pick queue. */
+  orders: {
+    count: number;
+    completedToday?: number;
+    pending: number;
+    hubOpen?: number;
+    syncedLabel: string | null;
+    progress: number;
+  };
+  metrics: { todaysEarnings: string | null; incentivesToday: string | null };
+  performance: HomePerformanceDto;
   device: { collected: boolean; id: string | null; copy: string | null };
   unreadNotifications: number;
+}
+
+/** Caller-centric slot state computed by selorg-service (`bookingState`). */
+export type ShiftBookingState = 'available' | 'full' | 'booked' | 'started' | 'completed' | 'expired' | 'closed';
+
+/** GET /shifts/available item. All times are pre-formatted in the hub timezone by the backend. */
+export interface ShiftSlotDto {
+  id: string;
+  label: string;
+  date: string;
+  dateDisplay: string;
+  startTime: string;
+  endTime: string;
+  timeDisplay: string;
+  endDisplay: string | null;
+  startAt: string | null;
+  endAt: string | null;
+  durationMinutes: number | null;
+  isOvernight: boolean;
+  breakMinutes: number;
+  capacity: number;
+  bookedCount: number;
+  remainingSlots: number;
+  hubId: string | null;
+  hubName: string | null;
+  workforceRole: 'picker' | 'rider' | null;
+  bookingState: ShiftBookingState;
+  myStatus: 'ASSIGNED' | 'STARTED' | 'COMPLETED' | null;
+  myStartedAt: string | null;
+  myStartedAtDisplay: string | null;
+  startOpensAt: string | null;
+  startOpensDisplay: string | null;
+  canBook: boolean;
+  canStart: boolean;
+  serverNow: string;
+  timezone: string;
+}
+
+export interface ShiftBookingResultDto {
+  assignmentId: string;
+  shift: ShiftSlotDto;
 }
 
 export interface ShiftReadinessDto {
@@ -195,6 +289,9 @@ export interface ShiftReadinessDto {
   onSite: boolean;
   distanceM?: number | null;
   geofenceM?: number;
+  maxAccuracyM?: number;
+  locationStatus?: import('../utils/locationFix').GeofenceStatus;
+  locationMessage?: string | null;
   hub?: string | null;
   blockers?: string[];
 }

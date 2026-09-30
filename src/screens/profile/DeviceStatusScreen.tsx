@@ -52,7 +52,7 @@ export const DeviceStatusScreen: React.FC = () => {
                 </View>
                 <View style={styles.activePill}>
                   <View style={styles.activeDot} />
-                  <Text style={[styles.activeText, weight(800)]}>{device.status || 'Active'}</Text>
+                  <Text style={[styles.activeText, weight(800)]}>{device.status || '—'}</Text>
                 </View>
               </View>
               {device.battery != null && (

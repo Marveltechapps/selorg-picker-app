@@ -233,6 +233,7 @@ export const EditProfileScreen: React.FC = () => {
                 value={form.edit.gender}
                 onChange={v => form.setField('edit', 'gender', v)}
               />
+              {errs.gender ? <Text style={styles.fieldError}>{errs.gender}</Text> : null}
             </View>
             <PrimaryButton
               label={form.saving ? 'Saving…' : 'Save changes'}
@@ -276,6 +277,7 @@ const styles = StyleSheet.create({
   changePhoto: { color: colors.primary, fontSize: 13, marginTop: 10 },
   label: { fontSize: 12, ...weight(600), color: colors.inkSecondary, marginBottom: 6 },
   segment: { marginBottom: 20 },
+  fieldError: { fontSize: 11.5, color: colors.danger, marginTop: 6 },
   cancel: { marginTop: 12 },
   skelAvatar: { width: 96, alignSelf: 'center', borderRadius: 48, marginBottom: 22 },
   skelRow: { marginBottom: 14, borderRadius: 12 },

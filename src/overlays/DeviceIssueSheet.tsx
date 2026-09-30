@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 import { BottomSheet } from '../components/bottomSheets/BottomSheet';
 import { RadioCard } from '../components/inputs/RadioCard';
@@ -7,12 +7,29 @@ import { colors, weight } from '../theme';
 import { useUI } from '../hooks/useUI';
 import { profileApi } from '../services/api/profileApi';
 import { ApiError } from '../services/api/client';
-import { deviceIssueReasons } from '../mock/device';
+import { deviceIssueReasons } from '../constants/device';
 
 export const DeviceIssueSheet: React.FC = () => {
   const ui = useUI();
   const busyRef = useRef(false);
   const [busy, setBusy] = useState(false);
+  const [deviceId, setDeviceId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!ui.deviceSheet) return;
+    let cancelled = false;
+    profileApi
+      .getDevice()
+      .then(res => {
+        if (!cancelled) setDeviceId(res.device?.id ?? null);
+      })
+      .catch(() => {
+        if (!cancelled) setDeviceId(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [ui.deviceSheet]);
 
   const submit = async () => {
     if (busyRef.current) return;
@@ -37,7 +54,9 @@ export const DeviceIssueSheet: React.FC = () => {
   return (
     <BottomSheet visible={ui.deviceSheet} onClose={busy ? () => undefined : ui.closeDeviceSheet}>
       <Text style={[styles.title, weight(800)]}>Report a device issue</Text>
-      <Text style={styles.sub}>Pick what's wrong with HHD-2231</Text>
+      <Text style={styles.sub}>
+        {deviceId ? `Pick what's wrong with ${deviceId}` : "Pick what's wrong with your device"}
+      </Text>
       {deviceIssueReasons.map(r => (
         <RadioCard
           key={r}

@@ -11,16 +11,24 @@ export const Step8Bank: React.FC = () => {
   const ob = useOnboarding();
   const errs = ob.errorsFor('obBank');
 
-  if (ob.bankSaved) {
+  if (ob.bankOnFile) {
     return (
       <View style={styles.card}>
         <SavedSuccessBanner message="Bank account saved · you can edit it anytime from Payouts" />
-        <Text style={[styles.title, weight(800)]}>You're all set</Text>
-        <Text style={styles.sub}>Tap Enter app to start picking. Bank details stay on your payouts screen.</Text>
-        <ReadonlyField label="Account holder" value={ob.bank.holder} />
-        <ReadonlyField label="Bank name" value={ob.bank.bank} />
-        <ReadonlyField label="Account number" value={ob.bank.acc} />
-        <ReadonlyField label="IFSC" value={ob.bank.ifsc} />
+        <Text style={[styles.title, weight(800)]}>Bank details complete</Text>
+        <Text style={styles.sub}>
+          {ob.approved
+            ? 'Tap Continue to finish setting up your account.'
+            : 'Tap Submit for review to send your application for admin approval.'}
+        </Text>
+        {ob.bank.acc ? (
+          <>
+            <ReadonlyField label="Account holder" value={ob.bank.holder} />
+            <ReadonlyField label="Bank name" value={ob.bank.bank} />
+            <ReadonlyField label="Account number" value={ob.bank.acc} />
+            <ReadonlyField label="IFSC" value={ob.bank.ifsc} />
+          </>
+        ) : null}
       </View>
     );
   }

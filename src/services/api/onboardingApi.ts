@@ -1,16 +1,10 @@
-import { config } from '../../constants/config';
-import { request, mockResponse } from './client';
+import { request } from './client';
 import { mapHubToWorkLocation, mapTrainingModule, locationTypeToApi } from './mappers';
 import { normalizePickerGender } from '../../utils/gender';
 import type { HubDto, OnboardingStateDto, ShiftOption, TrainingModuleDto, WorkLocation } from '../../types/api';
 
 export const onboardingApi = {
   async getLocations(query?: { type?: string; lat?: number; lng?: number }): Promise<WorkLocation[]> {
-    if (config.USE_MOCKS) {
-      return mockResponse([
-        { id: 'hub-1', title: 'Indiranagar Darkstore', sub: '2.1 km · 80 Ft Rd' },
-      ]);
-    }
     const hubs = await request<HubDto[]>('/work-locations', {
       auth: false,
       query: {
@@ -23,9 +17,6 @@ export const onboardingApi = {
   },
 
   async getShifts(query?: { warehouseKey?: string }): Promise<ShiftOption[]> {
-    if (config.USE_MOCKS) {
-      return mockResponse([{ id: 'shift-1', title: 'Full day · 12:00 AM – 11:59 PM', sub: '24h · always open' }]);
-    }
     const rows = await request<Array<ShiftOption & { id?: string; _id?: string }>>('/shifts/available', {
       query: { warehouseKey: query?.warehouseKey },
     });
@@ -37,25 +28,19 @@ export const onboardingApi = {
   },
 
   async getTraining(): Promise<TrainingModuleDto[]> {
-    if (config.USE_MOCKS) {
-      return mockResponse([{ name: 'Safety basics', dur: '8 min', videoId: 'safety' }]);
-    }
     const rows = await request<TrainingModuleDto[]>('/training/videos');
     return (Array.isArray(rows) ? rows : []).map(mapTrainingModule);
   },
 
   getState() {
-    if (config.USE_MOCKS) return mockResponse<OnboardingStateDto>({ state: 'ONBOARDING' });
     return request<OnboardingStateDto>('/onboarding/state');
   },
 
   resubmitForReview() {
-    if (config.USE_MOCKS) return mockResponse({ ok: true });
     return request('/onboarding/resubmit', { method: 'POST', body: {} });
   },
 
   submitProfile(data: Record<string, unknown>) {
-    if (config.USE_MOCKS) return mockResponse({ ok: true });
     const body = { ...data };
     if (typeof body.gender === 'string') {
       const gender = normalizePickerGender(body.gender);
@@ -66,7 +51,6 @@ export const onboardingApi = {
   },
 
   submitLocationType(locationType: string) {
-    if (config.USE_MOCKS) return mockResponse({ ok: true });
     return request('/user/location-type', {
       method: 'PUT',
       body: { locationType: locationTypeToApi(locationType) },
@@ -74,22 +58,18 @@ export const onboardingApi = {
   },
 
   setWorkLocation(hubId: string) {
-    if (config.USE_MOCKS) return mockResponse({ ok: true });
     return request('/locations/set', { method: 'POST', body: { hubId } });
   },
 
   setDarkstoreFromCurrent(body?: Record<string, unknown>) {
-    if (config.USE_MOCKS) return mockResponse({ ok: true });
     return request('/locations/set-darkstore-from-current', { method: 'POST', body: body ?? {} });
   },
 
   selectShift(shiftId: string) {
-    if (config.USE_MOCKS) return mockResponse({ ok: true });
     return request('/shifts/select', { method: 'POST', body: { shiftId } });
   },
 
   completeTrainingVideo(videoId: string) {
-    if (config.USE_MOCKS) return mockResponse({ ok: true });
     return request(`/training/complete/${encodeURIComponent(videoId)}`, { method: 'POST' });
   },
 
@@ -101,7 +81,6 @@ export const onboardingApi = {
     aadhaarFileName?: string;
     panFileName?: string;
   }) {
-    if (config.USE_MOCKS) return mockResponse({ ok: true });
     return request('/documents/upload', {
       method: 'POST',
       body: {
@@ -138,9 +117,6 @@ export const onboardingApi = {
     ocrText?: string;
     id?: string;
   }> {
-    if (config.USE_MOCKS) {
-      throw new Error('Mock KYC upload is disabled — use the real API');
-    }
 
     const ext = (payload.fileName || '').split('.').pop()?.toLowerCase();
     const mime =
@@ -172,7 +148,6 @@ export const onboardingApi = {
   },
 
   verifyFace(data: { imageUrl?: string; url?: string; source?: string } = {}) {
-    if (config.USE_MOCKS) return mockResponse({ ok: true, verified: true });
     return request('/verify/face', {
       method: 'POST',
       body: {
@@ -184,7 +159,6 @@ export const onboardingApi = {
   },
 
   addBankAccount(data: { holder?: string; bank?: string; acc?: string; ifsc?: string; accountNumber?: string; ifscCode?: string; holderName?: string; bankName?: string }) {
-    if (config.USE_MOCKS) return mockResponse({ ok: true });
     return request('/bank/accounts', {
       method: 'POST',
       body: {
@@ -197,18 +171,15 @@ export const onboardingApi = {
   },
 
   requestManagerOtp() {
-    if (config.USE_MOCKS) return mockResponse({ sent: true });
     return request('/manager/request-otp', { method: 'POST' });
   },
 
   verifyManagerOtp(payload: { otp: string }) {
-    if (config.USE_MOCKS) return mockResponse({ verified: true });
     return request('/manager/verify-otp', { method: 'POST', body: payload });
   },
 
   /** Verify manager OTP then assign the HHD. */
   async confirmDeviceCollection(payload: { otp: string; deviceId?: string }) {
-    if (config.USE_MOCKS) return mockResponse({ acknowledged: true, deviceId: 'HHD-DEMO' });
     await request('/manager/verify-otp', { method: 'POST', body: { otp: payload.otp } });
     return request<{ acknowledged: boolean; deviceId: string }>('/devices/collection-complete', {
       method: 'POST',
@@ -217,7 +188,6 @@ export const onboardingApi = {
   },
 
   registerAtDarkStore(payload: { storeId?: string; hubId?: string }) {
-    if (config.USE_MOCKS) return mockResponse({ registered: true });
     return request('/dark-store-login', {
       method: 'POST',
       body: { hubId: payload.hubId || payload.storeId },
@@ -226,13 +196,6 @@ export const onboardingApi = {
 
   /** Formal application submit — POST /onboarding/submit (not /verify/face). */
   submitForReview(data?: { acceptedTermsVersion?: string; acceptedPrivacyVersion?: string }) {
-    if (config.USE_MOCKS) {
-      return mockResponse<OnboardingStateDto>({
-        state: 'ONBOARDING',
-        submittedForReviewAt: new Date().toISOString(),
-        nextAction: 'bank_details',
-      });
-    }
     return request<OnboardingStateDto>('/onboarding/submit', {
       method: 'POST',
       body: data ?? {},
@@ -240,7 +203,6 @@ export const onboardingApi = {
   },
 
   complete(data?: Record<string, unknown>) {
-    if (config.USE_MOCKS) return mockResponse({ ok: true });
     return request('/bank/accounts', { method: 'POST', body: data ?? {} });
   },
 };

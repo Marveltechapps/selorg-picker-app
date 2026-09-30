@@ -34,7 +34,7 @@ export function useWallet(options?: { pollBalance?: boolean }) {
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const availableAmount = balance.data?.availableAmount ?? 0;
-  const availableLabel = balance.data?.available ?? '₹0';
+  const availableLabel = balance.data?.available ?? '—';
   const bankLabel = balance.data?.bankLabel ?? wallet.wdBank;
   const bankVerified = balance.data?.bankVerified ?? false;
   const upiVerified = balance.data?.upiVerified ?? false;

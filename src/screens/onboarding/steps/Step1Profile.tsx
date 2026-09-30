@@ -10,7 +10,7 @@ import { useStore } from '../../../store/AppStore';
 import { profileApi } from '../../../services/api/profileApi';
 import { formatInPhone, resolveAuthContact } from '../../../utils/authContact';
 import { digitsOnly } from '../../../utils/validators';
-import { GENDER_OPTIONS } from '../../../utils/gender';
+import { GENDER_OPTIONS, normalizePickerGender } from '../../../utils/gender';
 
 export const Step1Profile: React.FC = () => {
   const ob = useOnboarding();
@@ -34,6 +34,10 @@ export const Step1Profile: React.FC = () => {
         setLoginMethod(method);
         if (p.name && !state.onboarding.profile.name) {
           dispatch({ type: 'ob/setField', section: 'obProfile', key: 'name', value: p.name });
+        }
+        const savedGender = normalizePickerGender(p.gender);
+        if (savedGender && !state.onboarding.profile.gender) {
+          dispatch({ type: 'ob/setField', section: 'obProfile', key: 'gender', value: savedGender });
         }
       } catch {
         // Auth-session contact still available below.
@@ -165,6 +169,7 @@ export const Step1Profile: React.FC = () => {
         value={ob.profile.gender}
         onChange={v => ob.setField('obProfile', 'gender', v)}
       />
+      {errs.gender ? <Text style={styles.fieldError}>{errs.gender}</Text> : null}
     </View>
   );
 };
@@ -186,4 +191,5 @@ const styles = StyleSheet.create({
   },
   photoLabel: { fontSize: 12.5, color: colors.primary },
   label: { fontSize: 12, ...weight(700), color: colors.ink, marginBottom: 8 },
+  fieldError: { fontSize: 11.5, color: colors.danger, marginTop: 6 },
 });

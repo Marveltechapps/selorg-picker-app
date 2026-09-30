@@ -4,7 +4,7 @@ import { authApi } from '../services/api/authApi';
 import { registerDevicePushToken } from '../services/api/notificationApi';
 import { type ApiError, isApiError } from '../services/api/client';
 import { ensureReachableApiHost } from '../constants/config';
-import { resolvePostAuthDestination } from '../services/api/mappers';
+import { routeFromOnboardingState } from '../navigation/postAuthRoute';
 import { resolvePushToken } from '../services/push/pushTokenProvider';
 import { storageService } from '../services/storage/storageService';
 import { isEmail, isPhone10, isOtp4 } from '../utils/validators';
@@ -30,18 +30,6 @@ async function tryRegisterPush(): Promise<void> {
   } catch {
     // Non-blocking: login must succeed even if push registration fails.
   }
-}
-
-function goToDestination(dest: 'Main' | 'Onboarding' | 'Status') {
-  if (dest === 'Main') {
-    resetTo('Main');
-    return;
-  }
-  if (dest === 'Status') {
-    resetToNested('Onboarding', 'Status');
-    return;
-  }
-  resetTo('Onboarding');
 }
 
 export function useAuth() {
@@ -155,22 +143,7 @@ export function useAuth() {
         obState = null;
       }
 
-      if (obState?.state) {
-        dispatch({ type: 'ob/statusFetched', dto: obState });
-      }
-
-      const dest = resolvePostAuthDestination({
-        dto: obState,
-        nextScreen: res.nextScreen,
-        isNewUser: res.isNewUser,
-        intent: auth.intent,
-      });
-
-      if (dest === 'Onboarding' && obState?.step && obState.step >= 1 && obState.step <= 8) {
-        dispatch({ type: 'ob/setStep', step: obState.step as 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 });
-      }
-
-      goToDestination(dest);
+      routeFromOnboardingState(obState, dispatch);
     } catch (e) {
       const err = isApiError(e) ? e : null;
       if (err && isAccountNotFound(err)) {

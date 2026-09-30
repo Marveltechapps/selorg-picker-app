@@ -13,10 +13,12 @@ import { profileApi } from '../services/api/profileApi';
 import { ApiError } from '../services/api/client';
 import { pickProfilePhoto } from '../services/media/pickDocumentImage';
 import { useStore } from '../store/AppStore';
+import { formatAccuracy, formatDistance } from '../utils/locationFix';
 
 export const ShiftVerifySheet: React.FC = () => {
   const shift = useShift();
   const { dispatch } = useStore();
+  const { presence } = shift;
   const visible = shift.step !== 'none';
   const { setStep } = shift;
   const [busy, setBusy] = useState(false);
@@ -66,11 +68,15 @@ export const ShiftVerifySheet: React.FC = () => {
           </View>
           <Text style={[styles.h1, weight(800)]}>Verify your location</Text>
           <Text style={styles.copy}>
-            Checking you're within <Text style={weight(700)}>{config.geofenceMeters} m</Text> of your hub.
+            Checking you're within{' '}
+            <Text style={weight(700)}>{formatDistance(presence.radiusM ?? config.geofenceMeters)}</Text> of{' '}
+            {presence.hub || 'your hub'}.
           </Text>
           <View style={styles.locPill}>
             <View style={styles.locDot} />
-            <Text style={[styles.locText, weight(700)]}>You're on site · ±8 m accuracy</Text>
+            <Text style={[styles.locText, weight(700)]}>
+              You're on site · {formatAccuracy(presence.fix?.accuracyM)} accuracy
+            </Text>
           </View>
           <PrimaryButton label="Location verified · Continue" onPress={() => shift.setStep('identity')} height={52} fontSize={15} />
           <Pressable style={styles.cancel} onPress={shift.closeSheet}>

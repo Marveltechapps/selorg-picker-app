@@ -3,11 +3,26 @@ import type {
   Language, LocationType, ObStep, OnboardingKycForm, OnboardingProfileForm,
   PersonalInfoForm, SettingsState, ShiftStep, StatusGate,
 } from '../types';
+import type { DeviceFix, PresenceKind } from '../utils/locationFix';
 
 export interface AttemptFlags {
   edit: boolean; personal: boolean; bank: boolean;
   obProfile: boolean; obKyc: boolean; obBank: boolean;
 }
+
+export interface ShiftPresence {
+  kind: PresenceKind;
+  fix: DeviceFix | null;
+  distanceM: number | null;
+  radiusM: number | null;
+  hub: string | null;
+  /** Device time (ms) of the last check. */
+  checkedAt: number | null;
+}
+
+export const initialPresence: ShiftPresence = {
+  kind: 'unknown', fix: null, distanceM: null, radiusM: null, hub: null, checkedAt: null,
+};
 
 export interface AppState {
   auth: AuthState;
@@ -37,16 +52,14 @@ export interface AppState {
       rejectionReason: string | null;
       statusMessage: string | null;
       verification: { key: string; label: string; status: string; done: boolean }[];
-      nextAction: 'bank_details' | 'collect_device' | 'enter_app' | null;
+      nextAction: 'bank_details' | 'enter_app' | null;
+      bankDetailsComplete: boolean;
+      submitted: boolean;
       canReapply: boolean;
       requiredItems: string[];
       infoRequestMessage: string | null;
     } | null;
-    mgrOtp: string;
-    mgrSent: boolean;
-    deviceAck: boolean;
-    deviceCollected: boolean;
-    /** Step 8 bank API succeeded — show SUCCESS before entering Main. */
+    /** Step 8 bank API succeeded in this session. */
     bankSaved: boolean;
   };
 
@@ -55,6 +68,12 @@ export interface AppState {
     active: boolean;
     elapsed: number;
     resendIn: number; // shared 1s tick w/ auth resend
+    /** Booked slot the verification sheet will start; null lets the backend pick today's booking. */
+    targetShiftId: string | null;
+    /** Bumped when a shift starts or ends so shift lists refetch from the backend. */
+    syncNonce: number;
+    /** Latest device fix and the backend's dark-store proximity verdict for it. */
+    presence: ShiftPresence;
   };
 
   attendance: { tab: AttendanceTab };
@@ -83,7 +102,6 @@ export interface AppState {
     confirmLogout: boolean;
     deviceSheet: boolean;
     deviceReason: string;
-    collectSheet: boolean;
     faqOpen: number;
     videoOpen: boolean;
     videoScope: 'ob' | 'profile' | '';
@@ -112,17 +130,17 @@ export const initialState: AppState = {
     accountExists: false,
   },
   profile: {
-    edit: { name: '', dob: '', gender: 'male', email: '', phone: '' },
+    edit: { name: '', dob: '', gender: '', email: '', phone: '' },
     personal: {
       altPhone: '', address: '', city: '', pincode: '',
-      emgName: '', emgPhone: '', emgRel: 'Parent',
+      emgName: '', emgPhone: '', emgRel: '',
     },
     bank: { holder: '', bank: '', acc: '', ifsc: '' },
     attempts: { edit: false, personal: false, bank: false, obProfile: false, obKyc: false, obBank: false },
   },
   onboarding: {
     step: 1,
-    profile: { name: '', dob: '', gender: 'male', phone: '', email: '' },
+    profile: { name: '', dob: '', gender: '', phone: '', email: '' },
     kyc: { aadhaar: '', pan: '', aadhaarUrl: '', panUrl: '' },
     bank: { holder: '', bank: '', acc: '', ifsc: '' },
     locType: '',
@@ -135,13 +153,11 @@ export const initialState: AppState = {
     statusLoading: false,
     statusError: null,
     application: null,
-    mgrOtp: '',
-    mgrSent: false,
-    deviceAck: false,
-    deviceCollected: false,
     bankSaved: false,
   },
-  shift: { step: 'none', active: false, elapsed: 0, resendIn: 0 },
+  shift: {
+    step: 'none', active: false, elapsed: 0, resendIn: 0, targetShiftId: null, syncNonce: 0, presence: initialPresence,
+  },
   attendance: { tab: 'details' },
   settings: { push: true, shiftRem: true, payout: true, incentive: false, sound: true, lang: 'en' },
   wallet: { wdSheet: false, wdAmount: '', wdBank: '', wdKey: null, txNonce: 0 },
@@ -157,7 +173,6 @@ export const initialState: AppState = {
     confirmLogout: false,
     deviceSheet: false,
     deviceReason: '',
-    collectSheet: false,
     faqOpen: -1,
     videoOpen: false,
     videoScope: '',

@@ -3,14 +3,14 @@ import { StyleSheet, Text, View } from 'react-native';
 import { colors, weight } from '../../theme';
 import { useUI } from '../../hooks/useUI';
 
-/** Amber "Offline — 3 actions queued…" strip (dataState === 'offline'). */
+/** Amber offline strip (dataState === 'offline'). */
 export const OfflineBanner: React.FC = () => {
   const { dataState } = useUI();
   if (dataState !== 'offline') return null;
   return (
     <View style={styles.wrap}>
       <View style={styles.dot} />
-      <Text style={[styles.text, weight(700)]}>Offline — 3 actions queued, will sync when back online</Text>
+      <Text style={[styles.text, weight(700)]}>You are offline — showing the last synced data</Text>
     </View>
   );
 };

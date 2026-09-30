@@ -92,6 +92,21 @@ export function setUnauthorizedHandler(handler: UnauthorizedHandler | null): voi
   onUnauthorized = handler;
 }
 
+type ConnectivityListener = (online: boolean) => void;
+let onConnectivity: ConnectivityListener | null = null;
+let lastOnline = true;
+
+/** Notified when requests start failing at the network layer and when the API is reachable again. */
+export function setConnectivityListener(listener: ConnectivityListener | null): void {
+  onConnectivity = listener;
+}
+
+function reportConnectivity(online: boolean): void {
+  if (online === lastOnline) return;
+  lastOnline = online;
+  onConnectivity?.(online);
+}
+
 let refreshInFlight: Promise<boolean> | null = null;
 
 /** POST /auth/refresh — rotates JWT; returns true when a new token was stored. */
@@ -171,6 +186,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
             : JSON.stringify(body),
       signal: controller.signal,
     });
+    reportConnectivity(true);
 
     const text = await res.text();
     let parsed: unknown = null;
@@ -229,6 +245,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     if (name === 'AbortError' || controller.signal.aborted || /aborted|timed out/i.test(message)) {
       throw new ApiError(0, 'Request timed out. Please try again.', undefined, 'TIMEOUT');
     }
+    reportConnectivity(false);
     throw new ApiError(0, 'Network unavailable.', undefined, 'NETWORK_UNAVAILABLE');
   } finally {
     clearTimeout(timeout);
@@ -260,6 +277,7 @@ export async function requestPaginated<T>(
       body: body !== undefined ? JSON.stringify(body) : undefined,
       signal: controller.signal,
     });
+    reportConnectivity(true);
     const text = await res.text();
     const parsed = text ? JSON.parse(text) : null;
     if (!res.ok) {
@@ -285,13 +303,9 @@ export async function requestPaginated<T>(
     if (name === 'AbortError' || controller.signal.aborted || /aborted|timed out/i.test(message)) {
       throw new ApiError(0, 'Request timed out. Please try again.', undefined, 'TIMEOUT');
     }
+    reportConnectivity(false);
     throw new ApiError(0, 'Network unavailable.', undefined, 'NETWORK_UNAVAILABLE');
   } finally {
     clearTimeout(timeout);
   }
-}
-
-/** Resolve a mock payload after a small delay so loading states are exercised. */
-export function mockResponse<T>(data: T, delayMs = 350): Promise<T> {
-  return new Promise(resolve => setTimeout(() => resolve(data), delayMs));
 }

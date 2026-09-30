@@ -10,11 +10,11 @@ import { KeyValueRow } from '../../components/lists/KeyValueRow';
 import { Icon } from '../../components/icons/Icon';
 import { colors, weight, mono, shadows } from '../../theme';
 import { useAttendance } from '../../hooks/useAttendance';
-import { useApiResource } from '../../hooks/useApiResource';
-import { attendanceApi } from '../../services/api/attendanceApi';
+import { ShiftSection } from './ShiftSection';
 import type { AttendanceTab, IconName } from '../../types';
 
 const TABS: { key: AttendanceTab; label: string; icon: IconName }[] = [
+  { key: 'shift', label: 'Shift', icon: 'clock' },
   { key: 'details', label: 'Details', icon: 'file' },
   { key: 'ot', label: 'OT', icon: 'zap' },
   { key: 'history', label: 'History', icon: 'cal' },
@@ -30,8 +30,11 @@ const MonthPager: React.FC<{ month: string }> = ({ month }) => (
 
 export const AttendanceScreen: React.FC = () => {
   const att = useAttendance();
-  const { data: a, loading, error, refetch } = useApiResource(() => attendanceApi.getSummary());
-  const hours = att.liveHours ?? a?.present.hoursToday ?? '—';
+  const { data: a, loading, error, refetch } = att;
+  const hours = att.liveHours ?? '—';
+  const presentState = a?.present.state ?? 'none';
+  const present = presentState !== 'none' && presentState !== 'booked';
+  const headline = present ? (presentState === 'on_break' ? 'Present · on break' : 'Present') : presentState === 'booked' ? 'Shift booked' : 'Not punched in today';
   const detailsRows = a?.detailsRows ?? [];
   const otWeeks = a?.ot.weeks ?? [];
   const dow = a?.history.dow ?? [];
@@ -57,22 +60,24 @@ export const AttendanceScreen: React.FC = () => {
       </View>
 
       <View style={styles.body}>
-        {loading && !a && (
+        {att.tab === 'shift' && <ShiftSection />}
+
+        {att.tab !== 'shift' && loading && !a && (
           <>
             <Skeleton height={140} style={styles.mb16} />
             <Skeleton height={180} />
           </>
         )}
 
-        {error && !a && <ErrorState title="Couldn't load attendance" onRetry={refetch} />}
+        {att.tab !== 'shift' && error && !a && <ErrorState title="Couldn't load attendance" onRetry={refetch} />}
 
-        {a && (
+        {att.tab !== 'shift' && a && (
           <>
             <View style={styles.presentCard}>
               <View style={styles.flex1}>
                 <View style={styles.presentRow}>
-                  <View style={styles.presentDot} />
-                  <Text style={[styles.presentLabel, weight(800)]}>Present</Text>
+                  <View style={[styles.presentDot, !present && styles.dotIdle]} />
+                  <Text style={[styles.presentLabel, weight(800), !present && styles.labelIdle]}>{headline}</Text>
                 </View>
                 <Text style={styles.presentWindow}>{a.present.window || '—'}</Text>
                 {a.present.punchedInOnTime && (
@@ -99,8 +104,10 @@ export const AttendanceScreen: React.FC = () => {
                   last
                   value={
                     <View style={styles.statusPill}>
-                      <View style={styles.presentDot} />
-                      <Text style={[styles.statusText, weight(700)]}>Active</Text>
+                      <View style={[styles.presentDot, !a.present.onDuty && styles.dotIdle]} />
+                      <Text style={[styles.statusText, weight(700), !a.present.onDuty && styles.labelIdle]}>
+                        {a.present.statusLabel}
+                      </Text>
                     </View>
                   }
                 />
@@ -216,6 +223,8 @@ const styles = StyleSheet.create({
   presentRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 },
   presentDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.primary },
   presentLabel: { fontSize: 16, color: colors.primary },
+  dotIdle: { backgroundColor: colors.inkMuted },
+  labelIdle: { color: colors.inkMuted },
   presentWindow: { fontSize: 12.5, color: colors.inkSecondary, marginBottom: 8 },
   punchRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 14 },
   punchTick: { width: 16, height: 16, borderRadius: 8, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },

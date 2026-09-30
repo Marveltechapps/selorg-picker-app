@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, BackHandler, StyleSheet, Text, View } from 'react-native';
+import { BackHandler, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { Screen } from '../../components/common/Screen';
 import { PrimaryButton } from '../../components/buttons/PrimaryButton';
@@ -9,8 +9,7 @@ import { Skeleton } from '../../components/feedback/Skeleton';
 import { ErrorState } from '../../components/feedback/ErrorState';
 import { colors, weight, shadows } from '../../theme';
 import { useOnboarding } from '../../hooks/useOnboarding';
-import { navigate } from '../../navigation/navigationRef';
-import { config } from '../../constants/config';
+import { navigate, resetTo, resetToNested } from '../../navigation/navigationRef';
 import { onboardingApi } from '../../services/api/onboardingApi';
 import type { IconName, StatusGate } from '../../types';
 
@@ -81,11 +80,6 @@ const VerificationCard: React.FC<{
 
 function approvedCopy(nextAction: string | null | undefined) {
   switch (nextAction) {
-    case 'collect_device':
-      return {
-        body: 'Your picker account has been approved. Collect your handheld device from the hub to start picking.',
-        cta: 'Collect device',
-      };
     case 'enter_app':
       return {
         body: 'Your picker account has been approved and setup is complete. Continue to the Picker App.',
@@ -99,29 +93,13 @@ function approvedCopy(nextAction: string | null | undefined) {
   }
 }
 
-function withPhaseVerification(
-  items: { key: string; label: string; status: string; done: boolean }[],
-  phase: ReviewPhase,
-) {
-  if (phase === 'under_review') return items;
-  return items.map(row => {
-    if (phase === 'successful' || row.key === 'documents') {
-      return { ...row, status: 'Done', done: true };
-    }
-    if (row.key === 'approval') {
-      return { ...row, status: 'Verifying', done: false };
-    }
-    return { ...row, status: 'Done', done: true };
-  });
-}
-
 const GateBody: React.FC<{
   gate: StatusGate;
   phase: ReviewPhase;
   rejectionReason: string | null;
   statusMessage: string | null;
   verification: { key: string; label: string; status: string; done: boolean }[];
-  nextAction: 'bank_details' | 'collect_device' | 'enter_app' | null;
+  nextAction: 'bank_details' | 'enter_app' | null;
   canReapply: boolean;
   requiredItems: string[];
   infoRequestMessage: string | null;
@@ -155,20 +133,14 @@ const GateBody: React.FC<{
           tone={colors.amber}
           title={pending ? 'Application pending' : 'Application under review'}>
           <Text style={styles.copy}>
-            {pending ? (
-              'Documents are in final checks. This will complete automatically in a moment.'
-            ) : (
-              <>
-                Your documents, KYC and face verification are being checked. This usually takes{' '}
-                <Text style={weight(700)}>a few seconds</Text>.
-              </>
-            )}
+            Your profile, KYC, face verification and bank details were submitted.{' '}
+            <Text style={weight(700)}>A Selorg admin must approve your account</Text> before you can start picking.
           </Text>
         </StatusHero>
         {verification.length > 0 ? (
-          <VerificationCard items={withPhaseVerification(verification, reviewPhase)} />
+          <VerificationCard items={verification} />
         ) : null}
-        <Text style={styles.hint}>Status updates automatically — no need to wait and refresh.</Text>
+        <Text style={styles.hint}>Status updates automatically once your application is reviewed.</Text>
       </View>
     );
   }
@@ -292,7 +264,6 @@ export const StatusGateScreen: React.FC = () => {
     application,
     approvedContinue,
     reapply,
-    markLocalApproved,
   } = ob;
 
   useFocusEffect(
@@ -330,15 +301,20 @@ export const StatusGateScreen: React.FC = () => {
     return () => clearInterval(poll);
   }, [gate, statusHydrated, refreshStatus]);
 
-  // Development only: treat the current picker as Verified so Status can continue.
+  // Not submitted (a required step is missing): the wizard, not "under review", is the right place.
   useEffect(() => {
-    if (!config.DEV_AUTO_VERIFY || !statusHydrated) return;
-    if (gate !== 'under_review') return;
-    markLocalApproved();
-  }, [gate, statusHydrated, markLocalApproved]);
+    if (!statusHydrated || gate !== 'under_review' || !application || application.submitted) return;
+    resetToNested('Onboarding', 'Wizard');
+  }, [gate, statusHydrated, application]);
+
+  // Approved with setup complete (backend nextAction = enter_app): straight to Home.
+  const enterApp = statusHydrated && gate === 'approved' && application?.nextAction === 'enter_app';
+  useEffect(() => {
+    if (enterApp) resetTo('Main');
+  }, [enterApp]);
 
   const phase: ReviewPhase = gate === 'approved' ? 'successful' : 'under_review';
-  const showLoading = !statusHydrated;
+  const showLoading = !statusHydrated || enterApp;
   const showError = Boolean(statusError) && !statusHydrated;
 
   return (
@@ -355,7 +331,7 @@ export const StatusGateScreen: React.FC = () => {
           onRetry={() => { void refreshStatus(); }}
         />
       ) : null}
-      {statusHydrated ? (
+      {statusHydrated && !enterApp ? (
         <GateBody
           gate={gate}
           phase={phase}

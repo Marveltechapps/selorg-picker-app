@@ -32,7 +32,9 @@ export type PickerStatus = 'PENDING' | 'ACTIVE' | 'REJECTED' | 'BLOCKED' | 'SUSP
 export type StatusGate = 'under_review' | 'approved' | 'rejected' | 'blocked' | 'suspended' | 'docs_required';
 
 export interface Picker {
-  id: string;
+  /** Employee ID from the workforce record; null until one is assigned. */
+  id: string | null;
+  employeeId?: string | null;
   name: string;
   phone: string;
   email: string;
@@ -63,7 +65,8 @@ export interface Picker {
 export interface EditProfileForm {
   name: string;
   dob: string;
-  gender: 'male' | 'female' | 'other';
+  /** Empty until the picker (or their backend record) supplies one. */
+  gender: 'male' | 'female' | 'other' | '';
   email: string;
   phone: string;
 }
@@ -75,7 +78,7 @@ export interface PersonalInfoForm {
   pincode: string;
   emgName: string;
   emgPhone: string;
-  emgRel: 'Spouse' | 'Parent' | 'Sibling' | 'Friend';
+  emgRel: 'Spouse' | 'Parent' | 'Sibling' | 'Friend' | '';
 }
 
 export interface BankForm {
@@ -92,7 +95,8 @@ export type LocationType = 'Darkstore' | 'Warehouse' | '';
 export interface OnboardingProfileForm {
   name: string;
   dob: string;
-  gender: 'male' | 'female' | 'other';
+  /** Empty until the picker (or their backend record) supplies one. */
+  gender: 'male' | 'female' | 'other' | '';
   phone: string;
   email: string;
 }
@@ -122,7 +126,7 @@ export interface TrainingModule {
 
 // ---- shift / attendance ----
 export type ShiftStep = 'none' | 'location' | 'identity' | 'face' | 'fingerprint' | 'success';
-export type AttendanceTab = 'details' | 'ot' | 'history';
+export type AttendanceTab = 'shift' | 'details' | 'ot' | 'history';
 
 export interface KeyValue {
   k: string;
@@ -154,9 +158,16 @@ export interface PerfCard {
   bg: string;
   value: string;
   label: string;
+  /** Backend explanation of the value, or why there is none yet. */
+  caption?: string | null;
 }
 export interface WeekBar {
   d: string;
+  /** Hub-local `YYYY-MM-DD`. */
+  date?: string;
+  minutes?: number;
+  /** Worked time for the day (`"2h 9m"`); null when nothing was worked. */
+  label?: string | null;
   pct: number;
   highlight: boolean;
 }

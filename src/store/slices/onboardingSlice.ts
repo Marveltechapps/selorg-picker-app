@@ -51,9 +51,7 @@ export function onboardingSlice(state: AppState, action: Action): AppState | nul
     case 'ob/statusLoading':
       return { ...state, onboarding: { ...ob, statusLoading: true, statusError: ob.statusHydrated ? ob.statusError : null } };
     case 'ob/statusFetched': {
-      const incoming = mapApplicationStatus(action.dto);
-      // Keep a local auto-success while the backend catch-up poll is still PENDING.
-      const gate = ob.gate === 'approved' && incoming === 'under_review' ? 'approved' : incoming;
+      const gate = mapApplicationStatus(action.dto);
       const step = action.dto.step;
       return {
         ...state,
@@ -64,7 +62,6 @@ export function onboardingSlice(state: AppState, action: Action): AppState | nul
           statusLoading: false,
           statusError: null,
           application: mapApplicationSnapshot(action.dto),
-          deviceCollected: Boolean(action.dto.deviceCollected) || ob.deviceCollected,
           ...(step && step >= 1 && step <= 8
             ? { step: (step === 4 || step === 5 ? 6 : step) as ObStep }
             : {}),
@@ -80,14 +77,6 @@ export function onboardingSlice(state: AppState, action: Action): AppState | nul
           statusError: action.error,
         },
       };
-    case 'ob/setMgrOtp':
-      return { ...state, onboarding: { ...ob, mgrOtp: digitsOnly(action.value, 4) } };
-    case 'ob/setMgrSent':
-      return { ...state, onboarding: { ...ob, mgrSent: action.value } };
-    case 'ob/toggleDeviceAck':
-      return { ...state, onboarding: { ...ob, deviceAck: !ob.deviceAck } };
-    case 'ob/setDeviceCollected':
-      return { ...state, onboarding: { ...ob, deviceCollected: action.value } };
     case 'ob/setBankSaved':
       return { ...state, onboarding: { ...ob, bankSaved: action.value } };
     default:

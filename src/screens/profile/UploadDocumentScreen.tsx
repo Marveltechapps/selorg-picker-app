@@ -21,12 +21,12 @@ import { ErrorState } from '../../components/feedback/ErrorState';
 import { BottomSheet } from '../../components/bottomSheets/BottomSheet';
 import { colors, radius, weight, shadows } from '../../theme';
 import { useUI } from '../../hooks/useUI';
-import { DOC_LIST, TWO_SIDED_DOC_CODES } from '../../mock/documents';
+import { DOC_LIST, TWO_SIDED_DOC_CODES } from '../../constants/documents';
 import { profileApi } from '../../services/api/profileApi';
 import { pickDocumentImage } from '../../services/media/pickDocumentImage';
 import { ApiError } from '../../services/api/client';
 import { normalizeKycDocType } from '../../services/api/mappers';
-import type { DocumentDto, KycDocumentSide, KycDocumentType } from '../../types/api';
+import type { DocumentDto, KycDocumentSide } from '../../types/api';
 
 type SlotSide = KycDocumentSide | 'file';
 type DocUiStatus = 'missing' | 'partial' | 'pending' | 'approved' | 'rejected';

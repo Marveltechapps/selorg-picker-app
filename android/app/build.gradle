@@ -120,20 +120,18 @@ dependencies {
 
 def reverseApiPort() {
     try {
-        def adb = android.adbExecutable
-        def devicesOut = new ByteArrayOutputStream()
-        exec {
-            commandLine adb, "devices"
-            standardOutput = devicesOut
-            ignoreExitValue true
-        }
-        devicesOut.toString().split("\\r?\\n").each { line ->
+        def adb = android.adbExecutable.absolutePath
+        def devices = new ProcessBuilder(adb, "devices").redirectErrorStream(true).start()
+        def devicesOut = devices.inputStream.text
+        devices.waitFor()
+        devicesOut.split("\\r?\\n").each { line ->
             def parts = line.trim().split("\\s+")
             if (parts.length >= 2 && parts[1] == "device") {
-                exec {
-                    commandLine adb, "-s", parts[0], "reverse", "tcp:3333", "tcp:3333"
-                    ignoreExitValue true
-                }
+                def reverse = new ProcessBuilder(adb, "-s", parts[0], "reverse", "tcp:3333", "tcp:3333")
+                        .redirectErrorStream(true).start()
+                reverse.inputStream.text
+                reverse.waitFor()
+                logger.lifecycle("adb reverse tcp:3333 -> ${parts[0]}")
             }
         }
     } catch (Exception ignored) {

@@ -15,7 +15,7 @@ import { colors, weight, shadows } from '../../theme';
 import { useSettings } from '../../hooks/useSettings';
 import { useUI } from '../../hooks/useUI';
 import { config } from '../../constants/config';
-import { helpActions, settingsRows, languageOptions } from '../../mock/support';
+import { helpActions, settingsRows, languageOptions } from '../../constants/support';
 import { profileApi } from '../../services/api/profileApi';
 import { ApiError } from '../../services/api/client';
 

@@ -54,8 +54,8 @@ export function authSlice(state: AppState, action: Action): AppState | null {
     case 'auth/logout':
       return {
         ...initialState,
-        // keep the demo profile / settings data seeded, only wipe session + progress
-        profile: state.profile,
+        // Device-level preferences survive logout; every user-owned slice resets so
+        // the next account never sees the previous picker's profile, bank or progress.
         settings: state.settings,
         auth: { ...initialState.auth, sessionReady: true },
       };
