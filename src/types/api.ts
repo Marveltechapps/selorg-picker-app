@@ -159,14 +159,20 @@ export interface AttendanceSummaryDto {
     scheduledMinutes: number | null;
   };
   detailsRows: KeyValue[];
+  /** Empty `weeks` means no overtime in the month. */
   ot: {
     totalHrs: string;
+    totalMinutes?: number;
     rate: string;
     totalEarnings: string;
-    weeks: { week: string; range: string; hrs: string; amt: string }[];
+    /** Extra minutes past the shift only count once they exceed this. */
+    graceMinutes?: number;
+    weeks: { week: string; range: string; hrs: string; amt: string; minutes?: number }[];
   };
   history: {
     month: string;
+    /** `YYYY-MM` of the month returned. */
+    monthKey?: string;
     dow: string[];
     cells: { n: string; tone: 'present' | 'half' | 'none' | 'empty'; selected: boolean }[];
     presentDays: number;
@@ -186,6 +192,7 @@ export interface ProfileOverviewDto {
 
 export interface WorkHistoryDto {
   month: string;
+  monthKey?: string;
   summary: { present: string; overtime: string; total: string };
   rows: WorkDay[];
 }
@@ -221,10 +228,20 @@ export interface HomeSummaryDto {
   };
   shift: {
     window: string | null;
+    /** Checked in (booking STARTED). */
     active: boolean;
+    /** Today's booking status from server time; older backends omit it. */
+    status?: PickerShiftStatus | 'NONE';
+    shiftId?: string | null;
+    startAt?: string | null;
     startedAt: string | null;
     elapsedSeconds: number;
     onBreak: boolean;
+    /** When Start My Shift unlocks for today's booking (shift start, server clock). */
+    startOpensAt?: string | null;
+    startOpensDisplay?: string | null;
+    endAt?: string | null;
+    serverNow?: string;
   };
   balance: { available: string; pending: string; availableAmount: number };
   /** `count` / `completedToday`: this picker's HSD orders completed today. `pending`: hub pick queue. */
@@ -244,6 +261,13 @@ export interface HomeSummaryDto {
 
 /** Caller-centric slot state computed by selorg-service (`bookingState`). */
 export type ShiftBookingState = 'available' | 'full' | 'booked' | 'started' | 'completed' | 'expired' | 'closed';
+
+/**
+ * The picker's own booking, computed by selorg-service from server time:
+ * BOOKED (start not reached) → ACTIVE (start reached, Start My Shift unlocked)
+ * → STARTED (checked in) → COMPLETED. EXPIRED = ended without a check-in.
+ */
+export type PickerShiftStatus = 'BOOKED' | 'ACTIVE' | 'STARTED' | 'COMPLETED' | 'EXPIRED';
 
 /** GET /shifts/available item. All times are pre-formatted in the hub timezone by the backend. */
 export interface ShiftSlotDto {
@@ -267,6 +291,8 @@ export interface ShiftSlotDto {
   hubName: string | null;
   workforceRole: 'picker' | 'rider' | null;
   bookingState: ShiftBookingState;
+  /** Null when the slot is not booked by the caller; older backends omit it. */
+  shiftStatus?: PickerShiftStatus | null;
   myStatus: 'ASSIGNED' | 'STARTED' | 'COMPLETED' | null;
   myStartedAt: string | null;
   myStartedAtDisplay: string | null;
@@ -294,6 +320,11 @@ export interface ShiftReadinessDto {
   locationMessage?: string | null;
   hub?: string | null;
   blockers?: string[];
+  shiftId?: string | null;
+  startOpensAt?: string | null;
+  startOpensDisplay?: string | null;
+  shiftStatus?: PickerShiftStatus | null;
+  serverNow?: string;
 }
 
 export interface BankAccountDto {

@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Screen } from '../../components/common/Screen';
 import { AppHeader } from '../../components/common/AppHeader';
+import { MonthPager } from '../../components/common/MonthPager';
 import { StatusBadge } from '../../components/badges/StatusBadge';
 import { Skeleton } from '../../components/feedback/Skeleton';
 import { ErrorState } from '../../components/feedback/ErrorState';
@@ -9,9 +10,14 @@ import { EmptyState } from '../../components/feedback/EmptyState';
 import { colors, weight, shadows } from '../../theme';
 import { useApiResource } from '../../hooks/useApiResource';
 import { profileApi } from '../../services/api/profileApi';
+import { monthKey } from '../../utils/formatters';
 
 export const WorkHistoryScreen: React.FC = () => {
-  const { data: wh, loading, error, refetch } = useApiResource(() => profileApi.getWorkHistory());
+  const [monthOffset, setMonthOffset] = useState(0);
+  const { data: wh, loading, error, refetch } = useApiResource(
+    () => profileApi.getWorkHistory(monthOffset === 0 ? undefined : { month: monthKey(monthOffset) }),
+    [monthOffset],
+  );
   const rows = wh?.rows ?? [];
 
   return (
@@ -30,11 +36,12 @@ export const WorkHistoryScreen: React.FC = () => {
 
         {wh && (
           <>
-            <View style={styles.pager}>
-              <Text style={styles.arrow}>‹</Text>
-              <Text style={[styles.month, weight(800)]}>{wh.month || '—'}</Text>
-              <Text style={styles.arrow}>›</Text>
-            </View>
+            <MonthPager
+              month={wh.month || '—'}
+              onPrev={() => setMonthOffset(o => o - 1)}
+              onNext={() => setMonthOffset(o => Math.min(0, o + 1))}
+              canNext={monthOffset < 0}
+            />
 
             <View style={styles.tiles}>
               <View style={[styles.tile, { backgroundColor: colors.primarySoftBg }]}>
@@ -76,9 +83,6 @@ export const WorkHistoryScreen: React.FC = () => {
 const styles = StyleSheet.create({
   body: { padding: 16, paddingBottom: 28 },
   mb18: { marginBottom: 18 },
-  pager: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 12, paddingHorizontal: 16, paddingVertical: 14, marginBottom: 18, ...shadows.card },
-  arrow: { fontSize: 22, color: colors.inkMuted2 },
-  month: { fontSize: 15 },
   tiles: { flexDirection: 'row', gap: 10, marginBottom: 18 },
   tile: { flex: 1, borderRadius: 14, padding: 14 },
   tileNum: { fontSize: 24, fontWeight: '800' },

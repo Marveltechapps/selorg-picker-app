@@ -29,15 +29,14 @@ function windowLine(slot: ShiftSlotDto): string {
 
 const ShiftCard: React.FC<{
   slot: ShiftSlotDto;
-  serverNowMs: number;
   booking: boolean;
   bookDisabled: boolean;
   starting: boolean;
   startDisabled: boolean;
   onBook: () => void;
   onStart: () => void;
-}> = ({ slot, serverNowMs, booking, bookDisabled, starting, startDisabled, onBook, onStart }) => {
-  const ui = deriveShiftCardState(slot, serverNowMs);
+}> = ({ slot, booking, bookDisabled, starting, startDisabled, onBook, onStart }) => {
+  const ui = deriveShiftCardState(slot);
   return (
     <View style={[styles.card, ui.kind === 'started' && styles.cardLive]} testID={`shift-card-${slot.id}`}>
       <View style={styles.cardHead}>
@@ -96,8 +95,11 @@ const ShiftCard: React.FC<{
           />
           {ui.kind === 'booked_waiting' && (
             <Text style={styles.hint}>
-              Your shift has not started yet. Start My Shift unlocks at {slot.startOpensDisplay || slot.timeDisplay}.
+              Scheduled · your shift has not started yet. Start My Shift unlocks at {slot.startOpensDisplay || slot.timeDisplay}.
             </Text>
+          )}
+          {ui.kind === 'booked_ready' && (
+            <Text style={styles.hint}>Your shift is active. Start it on site to go on duty and receive orders.</Text>
           )}
         </>
       )}
@@ -151,7 +153,7 @@ export const ShiftSection: React.FC = () => {
   }
 
   const slots = s.slots ?? [];
-  const withState = slots.map(slot => ({ slot, kind: deriveShiftCardState(slot, s.serverNowMs).kind }));
+  const withState = slots.map(slot => ({ slot, kind: deriveShiftCardState(slot).kind }));
   const mine = withState.filter(x => MY_KINDS.has(x.kind));
   const open = withState.filter(x => !MY_KINDS.has(x.kind));
   const hasActive = mine.some(x => x.kind === 'started');
@@ -160,7 +162,6 @@ export const ShiftSection: React.FC = () => {
     <ShiftCard
       key={slot.id}
       slot={slot}
-      serverNowMs={s.serverNowMs}
       booking={s.bookingId === slot.id}
       bookDisabled={Boolean(s.bookingId)}
       starting={s.startingShiftId === slot.id}

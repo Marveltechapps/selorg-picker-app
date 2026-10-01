@@ -2,7 +2,7 @@ jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
 
-import { deriveShiftCardState, serverClockOffset, breakLabel } from '../src/utils/shiftState';
+import { deriveShiftCardState, nextShiftBoundaryMs, serverClockOffset, breakLabel } from '../src/utils/shiftState';
 import { shiftErrorMessage, isStaleShiftError } from '../src/utils/shiftErrors';
 import { ApiError } from '../src/services/api/client';
 import type { ShiftSlotDto } from '../src/types/api';
@@ -19,51 +19,73 @@ function slot(over: Partial<ShiftSlotDto> = {}): ShiftSlotDto {
     startAt: iso(ist(2026, 9, 29, 8)), endAt: iso(ist(2026, 9, 29, 18)), durationMinutes: 600,
     isOvernight: false, breakMinutes: 60, capacity: 5, bookedCount: 2, remainingSlots: 3,
     hubId: 'adyar', hubName: 'Adyar Dark Store', workforceRole: 'picker',
-    bookingState: 'booked', myStatus: 'ASSIGNED', myStartedAt: null, myStartedAtDisplay: null,
+    bookingState: 'booked', shiftStatus: 'BOOKED', myStatus: 'ASSIGNED', myStartedAt: null, myStartedAtDisplay: null,
     startOpensAt: iso(ist(2026, 9, 29, 8)), startOpensDisplay: '8:00 AM',
     canBook: false, canStart: false, serverNow: iso(ist(2026, 9, 29, 7, 30)), timezone: 'Asia/Kolkata',
     ...over,
   };
 }
 
-describe('deriveShiftCardState', () => {
-  it('keeps Start My Shift disabled before the scheduled start', () => {
-    const ui = deriveShiftCardState(slot(), ist(2026, 9, 29, 7, 30));
+describe('deriveShiftCardState (server status only)', () => {
+  it('shows a BOOKED shift as Booked with Start My Shift disabled', () => {
+    const ui = deriveShiftCardState(slot());
     expect(ui.kind).toBe('booked_waiting');
+    expect(ui.badge).toBe('Booked');
     expect(ui.canStart).toBe(false);
   });
 
-  it('enables Start My Shift exactly at the start time', () => {
-    expect(deriveShiftCardState(slot(), ist(2026, 9, 29, 8)).canStart).toBe(true);
+  it('never turns BOOKED into Active on its own, whatever canStart says', () => {
+    expect(deriveShiftCardState(slot({ canStart: true })).canStart).toBe(false);
   });
 
-  it('handles an overnight 6 PM → 4 AM shift across midnight', () => {
-    const night = slot({
-      startAt: iso(ist(2026, 9, 29, 18)), startOpensAt: iso(ist(2026, 9, 29, 18)),
-      endAt: iso(ist(2026, 9, 30, 4)), isOvernight: true,
-    });
-    expect(deriveShiftCardState(night, ist(2026, 9, 29, 17)).canStart).toBe(false);
-    expect(deriveShiftCardState(night, ist(2026, 9, 30, 2)).canStart).toBe(true);
-    expect(deriveShiftCardState(night, ist(2026, 9, 30, 4)).kind).toBe('expired');
+  it('shows an ACTIVE shift as Active with Start My Shift enabled', () => {
+    const ui = deriveShiftCardState(slot({ shiftStatus: 'ACTIVE', canStart: true }));
+    expect(ui.kind).toBe('booked_ready');
+    expect(ui.badge).toBe('Active');
+    expect(ui.canStart).toBe(true);
   });
 
   it('never allows starting an expired, completed or started shift', () => {
-    const after = ist(2026, 9, 29, 19);
-    expect(deriveShiftCardState(slot(), after).kind).toBe('expired');
-    expect(deriveShiftCardState(slot({ bookingState: 'expired' }), ist(2026, 9, 29, 9)).canStart).toBe(false);
-    expect(deriveShiftCardState(slot({ bookingState: 'completed' }), ist(2026, 9, 29, 9)).canStart).toBe(false);
-    const started = deriveShiftCardState(slot({ bookingState: 'started', myStatus: 'STARTED' }), ist(2026, 9, 29, 9));
+    expect(deriveShiftCardState(slot({ shiftStatus: 'EXPIRED', bookingState: 'expired' })).canStart).toBe(false);
+    expect(deriveShiftCardState(slot({ shiftStatus: 'COMPLETED', bookingState: 'completed' })).canStart).toBe(false);
+    const started = deriveShiftCardState(slot({ shiftStatus: 'STARTED', bookingState: 'started', myStatus: 'STARTED' }));
     expect(started.badge).toBe('ON SHIFT');
     expect(started.canStart).toBe(false);
   });
 
-  it('offers booking only for available slots and shows full slots as Full', () => {
-    const before = ist(2026, 9, 29, 7);
-    expect(deriveShiftCardState(slot({ bookingState: 'available', myStatus: null }), before).canBook).toBe(true);
-    const full = deriveShiftCardState(slot({ bookingState: 'full', myStatus: null, bookedCount: 5, remainingSlots: 0 }), before);
+  it('offers booking only for available slots and shows full / closed slots correctly', () => {
+    const open = { shiftStatus: null, myStatus: null } as const;
+    expect(deriveShiftCardState(slot({ ...open, bookingState: 'available' })).canBook).toBe(true);
+    const full = deriveShiftCardState(slot({ ...open, bookingState: 'full', bookedCount: 5, remainingSlots: 0 }));
     expect(full.badge).toBe('Full');
     expect(full.canBook).toBe(false);
-    expect(deriveShiftCardState(slot({ bookingState: 'available', myStatus: null }), ist(2026, 9, 29, 8, 1)).canBook).toBe(false);
+    expect(deriveShiftCardState(slot({ ...open, bookingState: 'closed' })).canBook).toBe(false);
+  });
+
+  it('falls back to bookingState + canStart for backends without shiftStatus', () => {
+    expect(deriveShiftCardState(slot({ shiftStatus: undefined, canStart: false })).kind).toBe('booked_waiting');
+    expect(deriveShiftCardState(slot({ shiftStatus: undefined, canStart: true })).kind).toBe('booked_ready');
+  });
+});
+
+describe('nextShiftBoundaryMs', () => {
+  it('wakes at the start of a BOOKED shift (5 PM booked at 4:55 PM)', () => {
+    const five = slot({
+      startAt: iso(ist(2026, 9, 29, 17)), startOpensAt: iso(ist(2026, 9, 29, 17)), endAt: iso(ist(2026, 9, 29, 22)),
+    });
+    expect(nextShiftBoundaryMs([five], ist(2026, 9, 29, 16, 55))).toBe(ist(2026, 9, 29, 17));
+  });
+
+  it('wakes at the end of an ACTIVE / STARTED shift and ignores past instants', () => {
+    const active = slot({ shiftStatus: 'ACTIVE' });
+    expect(nextShiftBoundaryMs([active], ist(2026, 9, 29, 9))).toBe(ist(2026, 9, 29, 18));
+    expect(nextShiftBoundaryMs([active], ist(2026, 9, 29, 19))).toBeNull();
+  });
+
+  it('picks the earliest boundary across several shifts and days', () => {
+    const later = slot({ id: 's2', startAt: iso(ist(2026, 9, 30, 8)), startOpensAt: iso(ist(2026, 9, 30, 8)), endAt: iso(ist(2026, 9, 30, 18)) });
+    const open = slot({ id: 's3', shiftStatus: null, bookingState: 'available', startAt: iso(ist(2026, 9, 29, 7, 45)) });
+    expect(nextShiftBoundaryMs([later, slot(), open], ist(2026, 9, 29, 7, 30))).toBe(ist(2026, 9, 29, 7, 45));
   });
 });
 

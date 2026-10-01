@@ -3,12 +3,17 @@ import { useStore } from '../store/AppStore';
 import { useApiResource } from './useApiResource';
 import { useLiveRefresh } from './useLiveRefresh';
 import { attendanceApi } from '../services/api/attendanceApi';
-import { formatElapsed } from '../utils/formatters';
+import { formatElapsed, monthKey } from '../utils/formatters';
 import type { AttendanceTab } from '../types';
 
 export function useAttendance() {
   const { state, dispatch } = useStore();
-  const resource = useApiResource(() => attendanceApi.getSummary());
+  // OT and History page by month; the "present" card is always today's.
+  const [monthOffset, setMonthOffset] = useState(0);
+  const resource = useApiResource(
+    () => attendanceApi.getSummary(monthOffset === 0 ? undefined : { month: monthKey(monthOffset) }),
+    [monthOffset],
+  );
   useLiveRefresh(resource.reload);
 
   // Hours worked counts on from the server's figure while on duty; every
@@ -38,6 +43,9 @@ export function useAttendance() {
     tab: state.attendance.tab,
     setTab: (tab: AttendanceTab) => dispatch({ type: 'attendance/setTab', tab }),
     liveHours,
+    prevMonth: () => setMonthOffset(o => o - 1),
+    nextMonth: () => setMonthOffset(o => Math.min(0, o + 1)),
+    canNextMonth: monthOffset < 0,
     dataState: state.ui.dataState,
   };
 }

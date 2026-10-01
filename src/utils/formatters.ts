@@ -21,6 +21,14 @@ export function nowClock(): string {
 
 export const pct = (done: number, total: number) => `${Math.round((done / total) * 100)}%`;
 
+/** `YYYY-MM` for the month `offset` months from now (0 = current, -1 = previous). */
+export function monthKey(offset = 0): string {
+  const d = new Date();
+  d.setDate(1);
+  d.setMonth(d.getMonth() + offset);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
 /** "5 Sep 2026" — used for payout method submission dates. */
 export function formatSubmittedDate(iso?: string | null): string | null {
   if (!iso) return null;

@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Screen } from '../../components/common/Screen';
 import { OfflineBanner } from '../../components/common/OfflineBanner';
 import { ProgressRing } from '../../components/common/ProgressRing';
+import { MonthPager } from '../../components/common/MonthPager';
 import { EmptyState } from '../../components/feedback/EmptyState';
 import { ErrorState } from '../../components/feedback/ErrorState';
 import { Skeleton } from '../../components/feedback/Skeleton';
@@ -20,14 +21,6 @@ const TABS: { key: AttendanceTab; label: string; icon: IconName }[] = [
   { key: 'history', label: 'History', icon: 'cal' },
 ];
 
-const MonthPager: React.FC<{ month: string }> = ({ month }) => (
-  <View style={styles.pager}>
-    <Text style={styles.pagerArrow}>‹</Text>
-    <Text style={[styles.pagerMonth, weight(800)]}>{month}</Text>
-    <Text style={styles.pagerArrow}>›</Text>
-  </View>
-);
-
 export const AttendanceScreen: React.FC = () => {
   const att = useAttendance();
   const { data: a, loading, error, refetch } = att;
@@ -39,6 +32,9 @@ export const AttendanceScreen: React.FC = () => {
   const otWeeks = a?.ot.weeks ?? [];
   const dow = a?.history.dow ?? [];
   const cells = a?.history.cells ?? [];
+  const pager = (
+    <MonthPager month={a?.history.month || '—'} onPrev={att.prevMonth} onNext={att.nextMonth} canNext={att.canNextMonth} />
+  );
 
   return (
     <Screen scroll contentStyle={styles.content}>
@@ -116,7 +112,7 @@ export const AttendanceScreen: React.FC = () => {
 
             {att.tab === 'ot' && (
               <View>
-                <MonthPager month={a.history.month || '—'} />
+                {pager}
                 {!otWeeks.length ? (
                   <EmptyState icon="zap" title="No overtime hours recorded" subtitle="for this period" compact />
                 ) : (
@@ -162,7 +158,7 @@ export const AttendanceScreen: React.FC = () => {
 
             {att.tab === 'history' && (
               <View>
-                <MonthPager month={a.history.month || '—'} />
+                {pager}
                 <View style={styles.calCard}>
                   <View style={styles.dowRow}>
                     {dow.map((d, i) => (
@@ -234,9 +230,6 @@ const styles = StyleSheet.create({
   card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 16, paddingHorizontal: 18, paddingVertical: 6, ...shadows.card },
   statusPill: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   statusText: { fontSize: 13.5, color: colors.primary },
-  pager: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 12, paddingHorizontal: 16, paddingVertical: 14, marginBottom: 16, ...shadows.card },
-  pagerArrow: { fontSize: 22, color: colors.inkMuted2 },
-  pagerMonth: { fontSize: 15 },
   otSummary: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: colors.primarySoftBg, borderRadius: 16, padding: 18, marginBottom: 18 },
   otSmall: { fontSize: 13, color: colors.primaryDark, marginBottom: 6 },
   otRate: { fontSize: 12.5, color: colors.primaryDark, marginTop: 8 },

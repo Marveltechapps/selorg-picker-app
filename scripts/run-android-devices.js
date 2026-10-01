@@ -44,7 +44,7 @@ if (!devices.length) {
 }
 
 const assemble = spawnSync(
-  gradlew,
+  `"${gradlew}"`,
   ['assembleDebug', '-PreactNativeArchitectures=arm64-v8a,x86_64'],
   {
     cwd: path.join(root, 'android'),
@@ -61,7 +61,7 @@ if (!fs.existsSync(apk)) {
 let failed = 0;
 for (const id of devices) {
   console.log(`\nInstalling Selorg Picker on ${id}`);
-  const ins = spawnSync('adb', ['-s', id, 'install', '-r', '-t', apk], {
+  const ins = spawnSync('adb', ['-s', id, 'install', '-r', '-t', `"${apk}"`], {
     stdio: 'inherit',
     shell: true,
   });

@@ -1,4 +1,5 @@
 import { NativeModules, Platform } from 'react-native';
+import { DEV_LAN_HOSTS } from './devHosts.generated';
 
 /**
  * Dev API host:
@@ -85,8 +86,10 @@ export function getApiHostCandidates(): string[] {
       if (metroHost && !isLoopbackHost(metroHost) && !isEmulatorOnlyHost(metroHost)) {
         pushUnique(hosts, metroHost);
       }
-      pushUnique(hosts, LAN_FALLBACK_HOST);
+      // Dev PC's current Wi‑Fi IPs, recorded when Metro started.
+      DEV_LAN_HOSTS.forEach(h => pushUnique(hosts, h));
       pushUnique(hosts, '127.0.0.1');
+      pushUnique(hosts, LAN_FALLBACK_HOST);
     }
   } else {
     pushUnique(hosts, 'localhost');

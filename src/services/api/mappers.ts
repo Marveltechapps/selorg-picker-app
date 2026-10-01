@@ -292,6 +292,8 @@ export function resolvePostAuthDestination(opts: {
   if (gate === 'approved') {
     if (dto.nextAction === 'enter_app') return 'Main';
     if (dto.nextAction === 'bank_details') return 'Bank';
+    // Unknown action with payout details on file: nothing left to collect here.
+    if (dto.bankDetailsComplete) return 'Main';
     return 'Status';
   }
 

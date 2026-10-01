@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect } from 'react';
+import React, { useCallback, useEffect, useMemo } from 'react';
 import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { MainTabScreenNavigation } from '../../navigation/navigationTypes';
@@ -18,6 +18,7 @@ import { useLiveRefresh } from '../../hooks/useLiveRefresh';
 import { homeApi } from '../../services/api/homeApi';
 import { initialsFromName } from '../../services/api/mappers';
 import { formatAccuracy, formatDistance, presenceLabel } from '../../utils/locationFix';
+import { serverClockOffset } from '../../utils/shiftState';
 
 export const HomeScreen: React.FC = () => {
   const navigation = useNavigation<MainTabScreenNavigation<'Home'>>();
@@ -46,6 +47,22 @@ export const HomeScreen: React.FC = () => {
     if (!home) return;
     dispatch({ type: 'shift/sync', active: Boolean(home.shift?.active), elapsed: home.shift?.elapsedSeconds ?? 0 });
   }, [home, dispatch]);
+
+  // Booked vs Active comes from the backend. Just after the start instant (server
+  // clock) the summary is re-read; the response, not this timer, unlocks the button.
+  const shiftStatus = home?.shift?.status;
+  const offsetMs = useMemo(() => serverClockOffset(home?.shift?.serverNow, Date.now()), [home]);
+  const startAtMs = Date.parse(home?.shift?.startOpensAt || home?.shift?.startAt || '');
+  useEffect(() => {
+    if (shiftStatus !== 'BOOKED' || !Number.isFinite(startAtMs)) return undefined;
+    const delay = startAtMs - (Date.now() + offsetMs) + 1000;
+    if (delay <= 0 || delay > 2 ** 31 - 1) return undefined;
+    const id = setTimeout(() => {
+      if (AppState.currentState === 'active') reload();
+    }, delay);
+    return () => clearTimeout(id);
+  }, [shiftStatus, startAtMs, offsetMs, reload]);
+  const startLocked = shiftStatus === 'BOOKED';
 
   const picker = home?.picker;
   const firstName = (picker?.name || '').trim().split(/\s+/)[0];
@@ -151,6 +168,11 @@ export const HomeScreen: React.FC = () => {
                         <Icon name="clock" size={18} color={colors.primary} strokeWidth={2} />
                       </View>
                       <Text style={[styles.todayShift, weight(700)]}>Today's Shift</Text>
+                      {shiftStatus === 'BOOKED' || shiftStatus === 'ACTIVE' ? (
+                        <Text style={[styles.statusChip, shiftStatus === 'ACTIVE' && styles.statusChipLive, weight(800)]}>
+                          {shiftStatus === 'ACTIVE' ? 'ACTIVE' : 'BOOKED'}
+                        </Text>
+                      ) : null}
                     </View>
                     <Text style={[styles.shiftWindow, weight(800)]}>{home.shift?.window || 'No shift scheduled today'}</Text>
                   </View>
@@ -158,13 +180,19 @@ export const HomeScreen: React.FC = () => {
                     label="START MY SHIFT"
                     onPress={shift.startShift}
                     loading={shift.busy}
-                    disabled={shift.busy}
+                    disabled={shift.busy || startLocked}
                     height={52}
                     fontSize={15}
                     testID="start-shift"
                   />
                   <View style={styles.hubFooter}>
-                    <Text style={styles.hubFooterText}>Face or fingerprint required · on-site only</Text>
+                    <Text style={styles.hubFooterText}>
+                      {startLocked
+                        ? `Shift booked · not started yet · unlocks at ${home.shift?.startOpensDisplay || home.shift?.window || 'shift start'}`
+                        : shiftStatus === 'ACTIVE'
+                          ? 'Your shift is active · face or fingerprint required · on-site only'
+                          : 'Face or fingerprint required · on-site only'}
+                    </Text>
                   </View>
                 </>
               )}
@@ -256,6 +284,8 @@ const styles = StyleSheet.create({
   inactiveRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
   clockChip: { width: 34, height: 34, borderRadius: 10, backgroundColor: colors.neutralGreenBg, alignItems: 'center', justifyContent: 'center' },
   todayShift: { fontSize: 14 },
+  statusChip: { fontSize: 10.5, color: colors.inkSecondary, backgroundColor: colors.neutralGreenBg, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6, overflow: 'hidden' },
+  statusChipLive: { color: colors.primary, backgroundColor: colors.primarySoftBg },
   shiftWindow: { fontSize: 14, color: colors.primary },
   hubFooter: { marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.borderSoft },
   hubFooterText: { fontSize: 12, color: colors.inkMuted, textAlign: 'center', ...weight(600) },

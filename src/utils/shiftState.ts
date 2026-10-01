@@ -1,5 +1,5 @@
 import type { BadgeTone } from '../types';
-import type { ShiftSlotDto } from '../types/api';
+import type { PickerShiftStatus, ShiftSlotDto } from '../types/api';
 
 export type ShiftCardKind =
   | 'available'
@@ -22,8 +22,8 @@ export interface ShiftCardState {
 const BADGES: Record<ShiftCardKind, { badge: string; tone: BadgeTone }> = {
   available: { badge: 'Available', tone: 'info' },
   full: { badge: 'Full', tone: 'danger' },
-  booked_waiting: { badge: 'Booked', tone: 'success' },
-  booked_ready: { badge: 'Booked', tone: 'success' },
+  booked_waiting: { badge: 'Booked', tone: 'info' },
+  booked_ready: { badge: 'Active', tone: 'success' },
   started: { badge: 'ON SHIFT', tone: 'success' },
   completed: { badge: 'Completed', tone: 'neutral' },
   expired: { badge: 'Expired', tone: 'warning' },
@@ -36,44 +36,52 @@ export function serverClockOffset(serverNowIso: string | null | undefined, recei
   return Number.isFinite(server) ? server - receivedAtMs : 0;
 }
 
+const KIND_BY_SHIFT_STATUS: Record<PickerShiftStatus, ShiftCardKind> = {
+  BOOKED: 'booked_waiting',
+  ACTIVE: 'booked_ready',
+  STARTED: 'started',
+  COMPLETED: 'completed',
+  EXPIRED: 'expired',
+};
+
 /**
- * UI state for a slot. The backend's `bookingState` is authoritative; the
- * server-corrected clock only advances a booked slot across its absolute
- * start / end instants between refreshes (overnight windows included, since
- * `startOpensAt` / `endAt` are full timestamps). The backend re-validates on start.
+ * UI state for a slot, taken only from the last backend response
+ * (`shiftStatus`, else `bookingState` / `canStart` from older backends). The
+ * device clock never moves a card from Booked to Active; the app re-reads the
+ * backend at each boundary instead (`nextShiftBoundaryMs`).
  */
-export function deriveShiftCardState(slot: ShiftSlotDto, serverNowMs: number): ShiftCardState {
+export function deriveShiftCardState(slot: ShiftSlotDto): ShiftCardState {
   let kind: ShiftCardKind;
-  switch (slot.bookingState) {
-    case 'booked': {
-      const endAt = slot.endAt ? Date.parse(slot.endAt) : NaN;
-      const opensAt = slot.startOpensAt ? Date.parse(slot.startOpensAt) : NaN;
-      if (Number.isFinite(endAt) && serverNowMs >= endAt) kind = 'expired';
-      else if (!Number.isFinite(opensAt)) kind = slot.canStart ? 'booked_ready' : 'booked_waiting';
-      else kind = serverNowMs >= opensAt ? 'booked_ready' : 'booked_waiting';
-      break;
-    }
-    case 'available': {
-      const startAt = slot.startAt ? Date.parse(slot.startAt) : NaN;
-      kind = Number.isFinite(startAt) && serverNowMs >= startAt ? 'closed' : 'available';
-      break;
-    }
-    case 'full':
-    case 'started':
-    case 'completed':
-    case 'expired':
-    case 'closed':
-      kind = slot.bookingState;
-      break;
-    default:
-      kind = 'closed';
-  }
+  const fromStatus = slot.shiftStatus ? KIND_BY_SHIFT_STATUS[slot.shiftStatus] : undefined;
+  const state = slot.bookingState;
+  if (fromStatus) kind = fromStatus;
+  else if (state === 'booked') kind = slot.canStart ? 'booked_ready' : 'booked_waiting';
+  else if (state === 'available' || state === 'full' || state === 'started' || state === 'completed' || state === 'expired' || state === 'closed') kind = state;
+  else kind = 'closed';
   return {
     kind,
     ...BADGES[kind],
     canBook: kind === 'available',
     canStart: kind === 'booked_ready',
   };
+}
+
+/**
+ * Next instant (server clock, ms) at which the backend will report a different
+ * status for one of these slots: a booking's start / end, or an open slot
+ * closing at its start. Used only to schedule a re-read.
+ */
+export function nextShiftBoundaryMs(slots: ShiftSlotDto[], serverNowMs: number): number | null {
+  const instants: (string | null)[] = [];
+  for (const s of slots) {
+    if (s.shiftStatus === 'BOOKED' || (!s.shiftStatus && s.bookingState === 'booked')) instants.push(s.startAt, s.startOpensAt, s.endAt);
+    else if (s.shiftStatus === 'ACTIVE' || s.shiftStatus === 'STARTED') instants.push(s.endAt);
+    else if (s.bookingState === 'available' || s.bookingState === 'full') instants.push(s.startAt);
+  }
+  const future = instants
+    .map(iso => (iso ? Date.parse(iso) : NaN))
+    .filter(t => Number.isFinite(t) && t > serverNowMs);
+  return future.length ? Math.min(...future) : null;
 }
 
 /** `"10h"`, `"24h"`, `"8h 30m"`. */

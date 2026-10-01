@@ -6,13 +6,13 @@ import { useShift } from './useShift';
 import { shiftApi } from '../services/api/shiftApi';
 import { profileApi } from '../services/api/profileApi';
 import { shiftErrorMessage } from '../utils/shiftErrors';
-import { serverClockOffset } from '../utils/shiftState';
+import { nextShiftBoundaryMs, serverClockOffset } from '../utils/shiftState';
 import { LIVE_REFRESH_MS } from './useLiveRefresh';
 import type { Picker } from '../types';
 import type { ShiftSlotDto } from '../types/api';
 
-/** Re-evaluates Start My Shift eligibility against the corrected clock. */
-const CLOCK_TICK_MS = 5000;
+/** Re-read this long after a boundary so the server clock is surely past it. */
+const BOUNDARY_MARGIN_MS = 1000;
 
 /**
  * Attendance → Shift data: the authenticated picker's identity, the Picker-role
@@ -31,7 +31,6 @@ export function useShiftBooking() {
   const [notPicker, setNotPicker] = useState(false);
   const [bookingId, setBookingId] = useState<string | null>(null);
   const [offsetMs, setOffsetMs] = useState(0);
-  const [deviceNow, setDeviceNow] = useState(() => Date.now());
   const requestSeq = useRef(0);
   const hasData = useRef(false);
 
@@ -56,7 +55,6 @@ export function useShiftBooking() {
       const items = Array.isArray(list) ? list.filter(s => s.workforceRole !== 'rider') : [];
       if (items[0]?.serverNow) setOffsetMs(serverClockOffset(items[0].serverNow, receivedAt));
       setSlots(items);
-      setDeviceNow(receivedAt);
       setError(null);
       hasData.current = true;
     } catch (e) {
@@ -90,31 +88,27 @@ export function useShiftBooking() {
   }, [state.shift.syncNonce, load]);
 
   useEffect(() => {
-    const tick = setInterval(() => setDeviceNow(Date.now()), CLOCK_TICK_MS);
     const refresh = setInterval(() => {
       if (AppState.currentState === 'active') load('silent');
     }, LIVE_REFRESH_MS);
-    return () => {
-      clearInterval(tick);
-      clearInterval(refresh);
-    };
+    return () => clearInterval(refresh);
   }, [load]);
 
-  // Wake exactly when the next booked slot opens for start or ends.
+  // Re-read the backend right after the next start / end instant so Booked → Active
+  // shows on time. The response decides the state; if it still says Booked, the new
+  // slots re-arm this for the corrected boundary.
   useEffect(() => {
     if (!slots?.length) return undefined;
     const serverNow = Date.now() + offsetMs;
-    const boundaries = slots
-      .filter(s => s.bookingState === 'booked')
-      .flatMap(s => [s.startOpensAt, s.endAt])
-      .map(iso => (iso ? Date.parse(iso) : NaN))
-      .filter(t => Number.isFinite(t) && t > serverNow);
-    if (!boundaries.length) return undefined;
-    const delay = Math.min(...boundaries) - serverNow + 50;
+    const boundary = nextShiftBoundaryMs(slots, serverNow);
+    if (boundary == null) return undefined;
+    const delay = boundary - serverNow + BOUNDARY_MARGIN_MS;
     if (delay > 2 ** 31 - 1) return undefined;
-    const id = setTimeout(() => setDeviceNow(Date.now()), delay);
+    const id = setTimeout(() => {
+      if (AppState.currentState === 'active') load('silent');
+    }, delay);
     return () => clearTimeout(id);
-  }, [slots, offsetMs, deviceNow]);
+  }, [slots, offsetMs, load]);
 
   // Keep the shared shift flag (Home timer, hours worked) in line with the backend,
   // in both directions: a slot the server auto-completed at its end stops the timer.
@@ -155,7 +149,6 @@ export function useShiftBooking() {
     bookingId,
     startBusy: shift.busy,
     startingShiftId: shift.busy ? shift.targetShiftId : null,
-    serverNowMs: deviceNow + offsetMs,
     refresh: () => load('pull'),
     retry: () => load('initial'),
     book,
