@@ -24,6 +24,18 @@ export const initialPresence: ShiftPresence = {
   kind: 'unknown', fix: null, distanceM: null, radiusM: null, hub: null, checkedAt: null,
 };
 
+/**
+ * Break allowance for the running shift, in seconds. `used` is all break time so far
+ * (including the running break) and may exceed `allowance`; the excess is overrun.
+ */
+export interface ShiftBreak {
+  onBreak: boolean;
+  allowance: number;
+  used: number;
+}
+
+export const initialBreak: ShiftBreak = { onBreak: false, allowance: 0, used: 0 };
+
 export interface AppState {
   auth: AuthState;
 
@@ -74,6 +86,8 @@ export interface AppState {
     syncNonce: number;
     /** Latest device fix and the backend's dark-store proximity verdict for it. */
     presence: ShiftPresence;
+    /** `elapsed` keeps running through breaks; `brk.used` also ticks while on break. */
+    brk: ShiftBreak;
   };
 
   attendance: { tab: AttendanceTab };
@@ -157,6 +171,7 @@ export const initialState: AppState = {
   },
   shift: {
     step: 'none', active: false, elapsed: 0, resendIn: 0, targetShiftId: null, syncNonce: 0, presence: initialPresence,
+    brk: initialBreak,
   },
   attendance: { tab: 'details' },
   settings: { push: true, shiftRem: true, payout: true, incentive: false, sound: true, lang: 'en' },

@@ -10,8 +10,9 @@ import { Avatar } from '../../components/common/Avatar';
 import { Icon } from '../../components/icons/Icon';
 import { ProgressBar } from '../../components/common/ProgressBar';
 import { PrimaryButton } from '../../components/buttons/PrimaryButton';
+import { Toggle } from '../../components/inputs/Toggle';
 import { colors, weight, mono, shadows } from '../../theme';
-import { useShift } from '../../hooks/useShift';
+import { breakFromDto, useShift } from '../../hooks/useShift';
 import { useStore } from '../../store/AppStore';
 import { useApiResource } from '../../hooks/useApiResource';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
@@ -45,7 +46,12 @@ export const HomeScreen: React.FC = () => {
   // bumps syncNonce, which re-fetches and supersedes any in-flight stale summary.
   useEffect(() => {
     if (!home) return;
-    dispatch({ type: 'shift/sync', active: Boolean(home.shift?.active), elapsed: home.shift?.elapsedSeconds ?? 0 });
+    dispatch({
+      type: 'shift/sync',
+      active: Boolean(home.shift?.active),
+      elapsed: home.shift?.elapsedSeconds ?? 0,
+      brk: home.shift?.break ? breakFromDto(home.shift.break) : undefined,
+    });
   }, [home, dispatch]);
 
   // Booked vs Active comes from the backend. Just after the start instant (server
@@ -63,6 +69,7 @@ export const HomeScreen: React.FC = () => {
     return () => clearTimeout(id);
   }, [shiftStatus, startAtMs, offsetMs, reload]);
   const startLocked = shiftStatus === 'BOOKED';
+  const overrunning = shift.onBreak && shift.breakOverrun > 0;
 
   const picker = home?.picker;
   const firstName = (picker?.name || '').trim().split(/\s+/)[0];
@@ -140,24 +147,57 @@ export const HomeScreen: React.FC = () => {
 
               {shift.active ? (
                 <>
-                  <View style={styles.activeRow}>
+                  <View style={[styles.activeRow, shift.onBreak && styles.breakRow, overrunning && styles.overrunRow]}>
                     <View style={styles.activeLeft}>
-                      <View style={styles.activeDot} />
-                      <Text style={[styles.activeLabel, weight(800)]}>Shift Active</Text>
+                      <View style={[styles.activeDot, shift.onBreak && styles.breakDot, overrunning && styles.overrunDot]} />
+                      <Text style={[styles.activeLabel, shift.onBreak && styles.breakLabel, overrunning && styles.overrunText, weight(800)]}>
+                        {overrunning ? 'Break Over Limit' : shift.onBreak ? 'On Break' : 'Shift Active'}
+                      </Text>
                     </View>
                     <Text style={[styles.timerPill, mono(15, 700)]}>{shift.timer}</Text>
                   </View>
-                  <PrimaryButton
-                    label="CHECK OUT"
-                    onPress={shift.checkout}
-                    loading={shift.busy}
-                    disabled={shift.busy}
-                    danger
-                    height={52}
-                    fontSize={15}
-                  />
+                  {shift.brk.allowance > 0 ? (
+                    <View style={styles.breakInfo}>
+                      <Icon
+                        name="clock"
+                        size={14}
+                        color={overrunning ? colors.danger : shift.onBreak ? colors.amberText : colors.inkMuted}
+                        strokeWidth={2}
+                      />
+                      <Text style={[styles.breakInfoText, shift.onBreak && styles.breakInfoLive, overrunning && styles.overrunText]}>
+                        {overrunning
+                          ? `Over by ${shift.breakOverrunTimer} · not counted as shift time · turn off break now`
+                          : shift.onBreak
+                            ? `Break left ${shift.breakTimer} · turn off break to resume`
+                            : shift.breakOverrun > 0
+                              ? `Break overrun ${Math.ceil(shift.breakOverrun / 60)} min this shift`
+                              : shift.breakRemaining > 0
+                                ? `Break available · ${Math.ceil(shift.breakRemaining / 60)} of ${Math.round(shift.brk.allowance / 60)} min left`
+                                : 'Break time used for this shift'}
+                      </Text>
+                    </View>
+                  ) : null}
+                  <View style={styles.actionRow}>
+                    <PrimaryButton
+                      label="CHECK OUT"
+                      onPress={shift.checkout}
+                      loading={shift.busy}
+                      disabled={shift.busy}
+                      danger
+                      height={52}
+                      fontSize={15}
+                      style={styles.flex1}
+                    />
+                    <BreakToggle
+                      on={shift.onBreak}
+                      disabled={shift.busy || !shift.canBreak}
+                      onToggle={shift.toggleBreak}
+                    />
+                  </View>
                   <View style={styles.hubFooter}>
-                    <Text style={styles.hubFooterText}>Stay on site · checkout when your shift ends</Text>
+                    <Text style={styles.hubFooterText}>
+                      {shift.onBreak ? 'Turn the break off to resume your shift' : 'Stay on site · checkout when your shift ends'}
+                    </Text>
                   </View>
                 </>
               ) : (
@@ -176,22 +216,26 @@ export const HomeScreen: React.FC = () => {
                     </View>
                     <Text style={[styles.shiftWindow, weight(800)]}>{home.shift?.window || 'No shift scheduled today'}</Text>
                   </View>
-                  <PrimaryButton
-                    label="START MY SHIFT"
-                    onPress={shift.startShift}
-                    loading={shift.busy}
-                    disabled={shift.busy || startLocked}
-                    height={52}
-                    fontSize={15}
-                    testID="start-shift"
-                  />
+                  <View style={styles.actionRow}>
+                    <PrimaryButton
+                      label="START MY SHIFT"
+                      onPress={shift.startShift}
+                      loading={shift.busy}
+                      disabled={shift.busy || startLocked}
+                      height={52}
+                      fontSize={15}
+                      testID="start-shift"
+                      style={styles.flex1}
+                    />
+                    <BreakToggle on={false} disabled onToggle={shift.toggleBreak} />
+                  </View>
                   <View style={styles.hubFooter}>
                     <Text style={styles.hubFooterText}>
                       {startLocked
                         ? `Shift booked · not started yet · unlocks at ${home.shift?.startOpensDisplay || home.shift?.window || 'shift start'}`
                         : shiftStatus === 'ACTIVE'
-                          ? 'Your shift is active · face or fingerprint required · on-site only'
-                          : 'Face or fingerprint required · on-site only'}
+                          ? 'Your shift is active · on-site only'
+                          : 'On-site only'}
                     </Text>
                   </View>
                 </>
@@ -250,8 +294,35 @@ export const HomeScreen: React.FC = () => {
   );
 };
 
+const BreakToggle: React.FC<{ on: boolean; disabled: boolean; onToggle: () => void }> = ({ on, disabled, onToggle }) => (
+  <Pressable
+    style={[styles.breakTile, on && styles.breakTileOn, disabled && styles.breakTileDisabled]}
+    onPress={onToggle}
+    disabled={disabled}
+    testID="break-toggle"
+  >
+    <Text style={[styles.breakTileLabel, on && styles.breakTileLabelOn, weight(800)]}>BREAK</Text>
+    <Toggle value={on} onToggle={onToggle} disabled={disabled} />
+  </Pressable>
+);
+
 const styles = StyleSheet.create({
   content: { paddingBottom: 24 },
+  actionRow: { flexDirection: 'row', alignItems: 'stretch', gap: 10 },
+  breakTile: { height: 52, borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  breakTileOn: { borderColor: colors.amberBorder, backgroundColor: colors.amberBg },
+  breakTileDisabled: { opacity: 0.6 },
+  breakTileLabel: { fontSize: 10, color: colors.inkSecondary, letterSpacing: 0.6 },
+  breakTileLabelOn: { color: colors.amberText },
+  breakRow: { backgroundColor: colors.amberBg },
+  breakDot: { backgroundColor: colors.amber },
+  breakLabel: { color: colors.amberText },
+  overrunRow: { backgroundColor: colors.dangerBg },
+  overrunDot: { backgroundColor: colors.danger },
+  overrunText: { color: colors.danger },
+  breakInfo: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 10, paddingHorizontal: 2 },
+  breakInfoText: { fontSize: 12, color: colors.inkMuted, ...weight(600) },
+  breakInfoLive: { color: colors.amberText },
   pad: { padding: 16 },
   mb14: { marginBottom: 14 },
   mt16: { marginTop: 16 },

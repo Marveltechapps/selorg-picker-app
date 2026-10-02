@@ -1,12 +1,19 @@
 import { request } from './client';
-import type { PerformanceDto } from '../../types/api';
+import type { PerformanceDto, PerformancePeriodKey } from '../../types/api';
+
+export interface PerformanceQuery {
+  period?: PerformancePeriodKey;
+  /** `YYYY-MM-DD`, only with `period: 'custom'`. */
+  from?: string;
+  to?: string;
+}
 
 export const performanceApi = {
-  get() {
-    return request<PerformanceDto>('/performance/summary');
+  get(query?: PerformanceQuery) {
+    return request<PerformanceDto>('/performance/summary', { query: query ? { ...query } : undefined });
   },
-  getSummary() {
-    return request<PerformanceDto>('/performance/summary');
+  getSummary(query?: PerformanceQuery) {
+    return request<PerformanceDto>('/performance/summary', { query: query ? { ...query } : undefined });
   },
   getHistory() {
     return request('/performance/history');

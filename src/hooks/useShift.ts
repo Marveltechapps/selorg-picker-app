@@ -22,8 +22,13 @@ import {
   type LocationFailure,
   type PresenceKind,
 } from '../utils/locationFix';
-import type { ShiftReadinessDto } from '../types/api';
+import type { BreakStatusDto, ShiftReadinessDto } from '../types/api';
 import type { ShiftStep } from '../types';
+import type { ShiftBreak } from '../store/state';
+
+export function breakFromDto(dto: BreakStatusDto): ShiftBreak {
+  return { onBreak: dto.onBreak, allowance: dto.allowanceSeconds, used: dto.totalSeconds ?? dto.usedSeconds };
+}
 
 /** A fix older than this is re-acquired before the start request. */
 const START_FIX_MAX_AGE_MS = 45_000;
@@ -94,7 +99,7 @@ export function useShift() {
     });
   }, [dispatch]);
 
-  /** Location + readiness check, then opens the location → identity → start sheet for `shiftId` (or today's booking). */
+  /** Location + readiness check, then opens the on-site confirmation sheet whose "Start work" starts `shiftId` (or today's booking). */
   const beginStart = useCallback(async (shiftId: string | null) => {
     await runBusy(async () => {
       dispatch({ type: 'shift/setTarget', shiftId });
@@ -223,12 +228,39 @@ export function useShift() {
     });
   }, [dispatch, runBusy, toast]);
 
+  const toggleBreak = useCallback(async () => {
+    await runBusy(async () => {
+      const ending = shift.brk.onBreak;
+      try {
+        const status = ending ? await shiftApi.endBreak() : await shiftApi.startBreak();
+        dispatch({ type: 'shift/setBreak', brk: breakFromDto(status) });
+        toast(ending ? 'Break ended · shift resumed' : 'Break started · shift timer paused');
+      } catch (e) {
+        if (isApiError(e) && e.appCode === 'BREAK_LIMIT_REACHED') {
+          dispatch({ type: 'shift/setBreak', brk: { ...shift.brk, onBreak: false, used: shift.brk.allowance } });
+        }
+        dispatch({ type: 'shift/resync' });
+        toast(e instanceof ApiError ? e.message : ending ? 'Could not end break' : 'Could not start break');
+      }
+    });
+  }, [dispatch, runBusy, toast, shift.brk]);
+
   const setStep = useCallback((step: ShiftStep) => dispatch({ type: 'shift/setStep', step }), [dispatch]);
   const closeSheet = useCallback(() => dispatch({ type: 'shift/setStep', step: 'none' }), [dispatch]);
+
+  const breakRemaining = Math.max(0, shift.brk.allowance - shift.brk.used);
+  const breakOverrun = Math.max(0, shift.brk.used - shift.brk.allowance);
 
   return {
     ...shift,
     timer: formatElapsed(shift.elapsed),
+    onBreak: shift.active && shift.brk.onBreak,
+    breakRemaining,
+    breakTimer: formatElapsed(breakRemaining),
+    breakOverrun,
+    breakOverrunTimer: formatElapsed(breakOverrun),
+    canBreak: shift.active && (shift.brk.onBreak || breakRemaining > 0),
+    toggleBreak,
     busy,
     setStep,
     startShift,
