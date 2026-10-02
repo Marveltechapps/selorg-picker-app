@@ -13,6 +13,7 @@ import { colors, weight, mono, shadows } from '../../theme';
 import { useAttendance } from '../../hooks/useAttendance';
 import { ShiftSection } from './ShiftSection';
 import type { AttendanceTab, IconName } from '../../types';
+import type { AttendanceClass } from '../../types/api';
 
 const TABS: { key: AttendanceTab; label: string; icon: IconName }[] = [
   { key: 'shift', label: 'Shift', icon: 'clock' },
@@ -20,6 +21,18 @@ const TABS: { key: AttendanceTab; label: string; icon: IconName }[] = [
   { key: 'ot', label: 'OT', icon: 'zap' },
   { key: 'history', label: 'History', icon: 'cal' },
 ];
+
+const CLASS_TONE: Record<AttendanceClass, { fg: string; bg: string }> = {
+  FULL_DAY: { fg: colors.primaryDeep, bg: colors.primarySoftBg },
+  HALF_DAY: { fg: colors.amberText2, bg: colors.amberBg },
+  ABSENT: { fg: colors.danger, bg: colors.dangerBg },
+};
+
+const CELL_DOT: Record<string, string> = {
+  present: colors.primary,
+  half: colors.amber,
+  absent: colors.danger,
+};
 
 export const AttendanceScreen: React.FC = () => {
   const att = useAttendance();
@@ -32,6 +45,8 @@ export const AttendanceScreen: React.FC = () => {
   const otWeeks = a?.ot.weeks ?? [];
   const dow = a?.history.dow ?? [];
   const cells = a?.history.cells ?? [];
+  const classTone = a?.present.attendanceStatus ? CLASS_TONE[a.present.attendanceStatus] : null;
+  const todayShifts = a?.present.shifts ?? [];
   const pager = (
     <MonthPager month={a?.history.month || '—'} onPrev={att.prevMonth} onNext={att.nextMonth} canNext={att.canNextMonth} />
   );
@@ -76,6 +91,22 @@ export const AttendanceScreen: React.FC = () => {
                   <Text style={[styles.presentLabel, weight(800), !present && styles.labelIdle]}>{headline}</Text>
                 </View>
                 <Text style={styles.presentWindow}>{a.present.window || '—'}</Text>
+                {(classTone || a.present.autoCheckedOut) && (
+                  <View style={styles.chipRow}>
+                    {classTone && (
+                      <View style={[styles.chip, { backgroundColor: classTone.bg }]}>
+                        <Text style={[styles.chipText, weight(800), { color: classTone.fg }]}>
+                          {a.present.attendanceStatusLabel?.toUpperCase()}
+                        </Text>
+                      </View>
+                    )}
+                    {a.present.autoCheckedOut && (
+                      <View style={[styles.chip, styles.chipNeutral]}>
+                        <Text style={[styles.chipText, weight(700), styles.chipNeutralText]}>Auto Checked Out</Text>
+                      </View>
+                    )}
+                  </View>
+                )}
                 {a.present.punchedInOnTime && (
                   <View style={styles.punchRow}>
                     <View style={styles.punchTick}>
@@ -89,6 +120,44 @@ export const AttendanceScreen: React.FC = () => {
               </View>
               <ProgressRing size={88} stroke={8} pct={a.present.pct} label={`${a.present.pct}%`} labelColor={colors.primary} />
             </View>
+
+            {att.tab === 'details' && todayShifts.length > 0 && (
+              <View style={[styles.card, styles.mb16]}>
+                <Text style={[styles.shiftsTitle, weight(800)]}>Today's Shifts</Text>
+                {todayShifts.map(s => (
+                  <View key={s.id} style={styles.shiftRow}>
+                    <View style={styles.flex1}>
+                      <Text style={[styles.shiftName, weight(700)]}>
+                        {s.label}{s.window ? ` · ${s.window}` : ''}
+                      </Text>
+                      <Text style={styles.shiftTimes}>
+                        {s.punchIn || '—'} → {s.open ? 'On duty' : s.punchOut || '—'}
+                        {s.autoCheckedOut ? ' · Auto Checked Out' : ''}
+                      </Text>
+                    </View>
+                    <View style={styles.shiftSplit}>
+                      {s.regularMinutes > 0 && <Text style={[styles.shiftReg, weight(700)]}>Regular {s.regularLabel}</Text>}
+                      {s.overtimeMinutes > 0 && <Text style={[styles.shiftOt, weight(700)]}>OT {s.overtimeLabel}</Text>}
+                      {s.regularMinutes <= 0 && s.overtimeMinutes <= 0 && <Text style={styles.shiftTimes}>{s.regularLabel}</Text>}
+                    </View>
+                  </View>
+                ))}
+                <View style={styles.dayTotals}>
+                  <View>
+                    <Text style={styles.shiftTimes}>Regular</Text>
+                    <Text style={[mono(15), styles.shiftRegValue]}>{a.present.regularLabel}</Text>
+                  </View>
+                  <View>
+                    <Text style={styles.shiftTimes}>OT</Text>
+                    <Text style={[mono(15), styles.shiftOtValue]}>{a.present.overtimeLabel}</Text>
+                  </View>
+                  <View>
+                    <Text style={styles.shiftTimes}>Total Worked</Text>
+                    <Text style={mono(15)}>{a.present.totalWorkedLabel}</Text>
+                  </View>
+                </View>
+              </View>
+            )}
 
             {att.tab === 'details' && (
               <View style={styles.card}>
@@ -174,10 +243,7 @@ export const AttendanceScreen: React.FC = () => {
                         <View
                           style={[
                             styles.calDot,
-                            {
-                              backgroundColor:
-                                c.tone === 'present' ? colors.primary : c.tone === 'half' ? colors.amber : 'transparent',
-                            },
+                            { backgroundColor: CELL_DOT[c.tone] ?? 'transparent' },
                           ]}
                         />
                       </View>
@@ -222,6 +288,11 @@ const styles = StyleSheet.create({
   dotIdle: { backgroundColor: colors.inkMuted },
   labelIdle: { color: colors.inkMuted },
   presentWindow: { fontSize: 12.5, color: colors.inkSecondary, marginBottom: 8 },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 10 },
+  chip: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  chipText: { fontSize: 11 },
+  chipNeutral: { backgroundColor: colors.borderSoft },
+  chipNeutralText: { color: colors.inkSecondary },
   punchRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 14 },
   punchTick: { width: 16, height: 16, borderRadius: 8, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   punchTickText: { fontSize: 9, color: colors.white, fontWeight: '800' },
@@ -229,6 +300,16 @@ const styles = StyleSheet.create({
   hoursLabel: { fontSize: 11.5, color: colors.inkMuted, marginBottom: 3 },
   card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 16, paddingHorizontal: 18, paddingVertical: 6, ...shadows.card },
   statusPill: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  shiftsTitle: { fontSize: 14, paddingTop: 12, paddingBottom: 4 },
+  shiftRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.borderSoft },
+  shiftName: { fontSize: 13.5 },
+  shiftTimes: { fontSize: 12, color: colors.inkMuted, marginTop: 2 },
+  shiftSplit: { alignItems: 'flex-end', gap: 2 },
+  shiftReg: { fontSize: 12.5, color: colors.primaryDeep },
+  shiftOt: { fontSize: 12.5, color: colors.amberText2 },
+  shiftRegValue: { color: colors.primaryDeep },
+  shiftOtValue: { color: colors.amberText2 },
+  dayTotals: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 12 },
   statusText: { fontSize: 13.5, color: colors.primary },
   otSummary: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: colors.primarySoftBg, borderRadius: 16, padding: 18, marginBottom: 18 },
   otSmall: { fontSize: 13, color: colors.primaryDark, marginBottom: 6 },

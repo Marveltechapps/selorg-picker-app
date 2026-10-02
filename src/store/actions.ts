@@ -47,8 +47,12 @@ export type Action =
   | { type: 'shift/setTarget'; shiftId: string | null }
   | { type: 'shift/startWork'; elapsed?: number }
   | { type: 'shift/checkout' }
-  /** Applies backend shift state (active + elapsed seconds) without requesting another refetch. */
-  | { type: 'shift/sync'; active: boolean; elapsed: number }
+  /**
+   * Applies backend shift state without requesting another refetch. Omit `elapsed`
+   * when the source cannot net out break time; Home's summary then supplies it.
+   */
+  | { type: 'shift/sync'; active: boolean; elapsed?: number; brk?: import('./state').ShiftBreak }
+  | { type: 'shift/setBreak'; brk: import('./state').ShiftBreak }
   /** Asks every shift/attendance view to re-read the backend (reconnect, failed mutation). */
   | { type: 'shift/resync' }
   | { type: 'shift/tick' }

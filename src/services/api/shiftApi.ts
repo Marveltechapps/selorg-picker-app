@@ -1,5 +1,5 @@
 import { request } from './client';
-import type { ShiftBookingResultDto, ShiftReadinessDto, ShiftSlotDto } from '../../types/api';
+import type { BreakStatusDto, ShiftBookingResultDto, ShiftReadinessDto, ShiftSlotDto } from '../../types/api';
 
 export const shiftApi = {
   /**
@@ -54,10 +54,10 @@ export const shiftApi = {
     });
   },
   startBreak() {
-    return request('/shifts/break/start', { method: 'POST' });
+    return request<BreakStatusDto>('/shifts/break/start', { method: 'POST' });
   },
   endBreak() {
-    return request('/shifts/break/end', { method: 'POST' });
+    return request<BreakStatusDto>('/shifts/break/end', { method: 'POST' });
   },
   ping() {
     return request('/presence/ping', { method: 'POST' });

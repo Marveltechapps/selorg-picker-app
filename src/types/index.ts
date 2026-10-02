@@ -125,7 +125,7 @@ export interface TrainingModule {
 }
 
 // ---- shift / attendance ----
-export type ShiftStep = 'none' | 'location' | 'identity' | 'face' | 'fingerprint' | 'success';
+export type ShiftStep = 'none' | 'location';
 export type AttendanceTab = 'shift' | 'details' | 'ot' | 'history';
 
 export interface KeyValue {

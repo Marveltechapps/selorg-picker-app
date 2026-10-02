@@ -115,10 +115,8 @@ export function useShiftBooking() {
   const startedSlot = useMemo(() => slots?.find(s => s.bookingState === 'started') ?? null, [slots]);
   useEffect(() => {
     if (slots === null || notPicker) return;
-    const startedAt = startedSlot?.myStartedAt ? Date.parse(startedSlot.myStartedAt) : NaN;
-    const elapsed = Number.isFinite(startedAt) ? (Date.now() + offsetMs - startedAt) / 1000 : 0;
-    dispatch({ type: 'shift/sync', active: Boolean(startedSlot), elapsed });
-  }, [slots, startedSlot, notPicker, offsetMs, dispatch]);
+    dispatch({ type: 'shift/sync', active: Boolean(startedSlot) });
+  }, [slots, startedSlot, notPicker, dispatch]);
 
   const book = useCallback(async (slot: ShiftSlotDto) => {
     if (bookingId) return;

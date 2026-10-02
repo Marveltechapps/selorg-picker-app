@@ -14,6 +14,7 @@ import { colors, weight, shadows } from '../../theme';
 import { useUI } from '../../hooks/useUI';
 import { useApiResource } from '../../hooks/useApiResource';
 import { profileApi } from '../../services/api/profileApi';
+import { deviceTonePalette } from '../../constants/deviceTone';
 
 export const DeviceStatusScreen: React.FC = () => {
   const { openDeviceSheet, toast } = useUI();
@@ -21,6 +22,8 @@ export const DeviceStatusScreen: React.FC = () => {
   const device = data?.device ?? null;
   const rows = data?.rows ?? [];
   const battery = device?.battery ?? 0;
+  const tone = deviceTonePalette[device?.tone ?? 'online'];
+  const canManage = device?.assigned !== false;
 
   return (
     <Screen scroll edges={['top']}>
@@ -36,7 +39,7 @@ export const DeviceStatusScreen: React.FC = () => {
         {error && !data && <ErrorState title="Couldn't load device" onRetry={refetch} />}
 
         {data && !device && (
-          <EmptyState icon="phoneDevice" title="No device assigned" subtitle="Collect your HHD from the hub to see status here" />
+          <EmptyState icon="phoneDevice" title="No device connected" subtitle="Sign in to your HSD or collect your HHD from the hub to see status here" />
         )}
 
         {device && (
@@ -50,9 +53,9 @@ export const DeviceStatusScreen: React.FC = () => {
                   <Text style={[styles.deviceId, weight(800)]}>{device.id}</Text>
                   <Text style={styles.deviceModel}>{device.model}</Text>
                 </View>
-                <View style={styles.activePill}>
-                  <View style={styles.activeDot} />
-                  <Text style={[styles.activeText, weight(800)]}>{device.status || '—'}</Text>
+                <View style={[styles.activePill, { backgroundColor: tone.bg }]}>
+                  <View style={[styles.activeDot, { backgroundColor: tone.fg }]} />
+                  <Text style={[styles.activeText, weight(800), { color: tone.fg }]}>{device.status || '—'}</Text>
                 </View>
               </View>
               {device.battery != null && (
@@ -76,31 +79,35 @@ export const DeviceStatusScreen: React.FC = () => {
             </View>
 
             <PrimaryButton label="Report an issue" onPress={openDeviceSheet} height={54} fontSize={15} style={styles.reportBtn} />
-            <OutlineButton
-              label="Request replacement"
-              onPress={async () => {
-                try {
-                  await profileApi.reportDeviceIssue({ reason: 'Request replacement' });
-                  toast('Replacement requested');
-                  refetch();
-                } catch (e) {
-                  toast(e instanceof Error ? e.message : 'Could not request replacement');
-                }
-              }}
-            />
-            <OutlineButton
-              label="Return device"
-              onPress={async () => {
-                try {
-                  await profileApi.returnDevice();
-                  toast('Device returned');
-                  refetch();
-                } catch (e) {
-                  toast(e instanceof Error ? e.message : 'Could not return device');
-                }
-              }}
-              style={styles.returnBtn}
-            />
+            {canManage && (
+              <>
+                <OutlineButton
+                  label="Request replacement"
+                  onPress={async () => {
+                    try {
+                      await profileApi.reportDeviceIssue({ reason: 'Request replacement' });
+                      toast('Replacement requested');
+                      refetch();
+                    } catch (e) {
+                      toast(e instanceof Error ? e.message : 'Could not request replacement');
+                    }
+                  }}
+                />
+                <OutlineButton
+                  label="Return device"
+                  onPress={async () => {
+                    try {
+                      await profileApi.returnDevice();
+                      toast('Device returned');
+                      refetch();
+                    } catch (e) {
+                      toast(e instanceof Error ? e.message : 'Could not return device');
+                    }
+                  }}
+                  style={styles.returnBtn}
+                />
+              </>
+            )}
           </>
         )}
       </View>

@@ -1,5 +1,5 @@
-import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Screen } from '../../components/common/Screen';
 import { OfflineBanner } from '../../components/common/OfflineBanner';
 import { Skeleton } from '../../components/feedback/Skeleton';
@@ -10,13 +10,27 @@ import { colors, weight, mono, shadows } from '../../theme';
 import { useApiResource } from '../../hooks/useApiResource';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
 import { performanceApi } from '../../services/api/performanceApi';
+import type { PerformancePeriodKey } from '../../types/api';
+
+const PERIODS: { key: PerformancePeriodKey; label: string }[] = [
+  { key: 'today', label: 'Today' },
+  { key: 'week', label: 'This Week' },
+  { key: 'month', label: 'This Month' },
+];
 
 export const PerformanceScreen: React.FC = () => {
-  const { data: p, loading, error, refetch, reload } = useApiResource(() => performanceApi.getSummary());
+  const [period, setPeriod] = useState<PerformancePeriodKey>('today');
+  const { data, loading, error, refetch, reload } = useApiResource(
+    () => performanceApi.getSummary({ period }),
+    [period],
+  );
   // Orders are completed on the HSD, so re-read on focus, resume and while open.
   useLiveRefresh(reload);
+  // Never show the previous period's figures under a new selection.
+  const p = data && (!data.period || data.period.key === period) ? data : null;
   const cards = p?.cards ?? [];
   const weekBars = p?.weekBars ?? [];
+  const orderList = p?.completedOrderList ?? [];
   const weekHasHours = weekBars.some(b => (b.minutes ?? 0) > 0 || b.pct > 0);
 
   return (
@@ -25,6 +39,23 @@ export const PerformanceScreen: React.FC = () => {
       <View style={styles.pad}>
         <Text style={[styles.title, weight(800)]}>My Performance</Text>
         <Text style={styles.subtitle}>Orders, time, and accuracy metrics</Text>
+
+        <View style={styles.periodRow}>
+          {PERIODS.map(opt => {
+            const active = opt.key === period;
+            return (
+              <Pressable
+                key={opt.key}
+                onPress={() => setPeriod(opt.key)}
+                style={[styles.periodChip, active && styles.periodChipActive]}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+              >
+                <Text style={[styles.periodText, active && styles.periodTextActive, weight(700)]}>{opt.label}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
 
         {loading && !p && (
           <>
@@ -37,7 +68,7 @@ export const PerformanceScreen: React.FC = () => {
           </>
         )}
 
-        {error && !p && <ErrorState title="Couldn't load performance" onRetry={refetch} />}
+        {error && !loading && !p && <ErrorState title="Couldn't load performance" onRetry={refetch} />}
 
         {p && !cards.length && !weekBars.length ? (
           <EmptyState icon="trophy" title="No performance data yet" subtitle="Complete shifts to see your metrics" compact />
@@ -64,6 +95,34 @@ export const PerformanceScreen: React.FC = () => {
               <Text style={styles.earnHub}>Hub: {p.hub || 'No dark store assigned'}</Text>
               <Text style={styles.earnHub}>Shift pay is credited to your wallet at checkout</Text>
             </View>
+
+            {p.summary?.hhdLinked ? (
+              <View style={[styles.chartCard, styles.mb14]}>
+                <View style={styles.chartHead}>
+                  <Text style={[styles.chartTitle, weight(800)]}>Completed Orders</Text>
+                  {p.period ? <Text style={[styles.chartTotal, weight(800)]}>{p.period.label}</Text> : null}
+                </View>
+                <Text style={styles.chartSub}>Orders counted in the cards above, with pick time</Text>
+                {orderList.length === 0 ? (
+                  <Text style={styles.chartEmpty}>No completed orders in this period</Text>
+                ) : (
+                  orderList.map((o, i) => (
+                    <View key={o.orderId} style={[styles.orderRow, i > 0 && styles.orderRowBorder]}>
+                      <View style={styles.orderMain}>
+                        <Text style={[styles.orderId, weight(700)]} numberOfLines={1}>{o.orderId}</Text>
+                        <Text style={styles.orderMeta}>
+                          {o.completedLabel || ''}{o.units > 0 ? ` · ${o.units} item${o.units === 1 ? '' : 's'}` : ''}
+                        </Text>
+                      </View>
+                      <Text style={[styles.orderDuration, mono(14)]}>{o.durationLabel}</Text>
+                    </View>
+                  ))
+                )}
+                {p.completedOrderListTruncated ? (
+                  <Text style={styles.chartEmpty}>Showing the latest {orderList.length} orders</Text>
+                ) : null}
+              </View>
+            ) : null}
 
             {weekBars.length > 0 && (
               <View style={styles.chartCard}>
@@ -104,6 +163,26 @@ const styles = StyleSheet.create({
   content: { paddingBottom: 24 },
   pad: { padding: 16 },
   mt14: { marginTop: 14 },
+  mb14: { marginBottom: 14 },
+  periodRow: { flexDirection: 'row', gap: 8, marginBottom: 16 },
+  periodChip: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: 9,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  periodChipActive: { backgroundColor: colors.primarySoftBg, borderColor: colors.primary },
+  periodText: { fontSize: 12.5, color: colors.inkSecondary },
+  periodTextActive: { color: colors.primary },
+  orderRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, gap: 12 },
+  orderRowBorder: { borderTopWidth: 1, borderTopColor: colors.border },
+  orderMain: { flex: 1 },
+  orderId: { fontSize: 13.5 },
+  orderMeta: { fontSize: 11.5, color: colors.inkMuted, marginTop: 2 },
+  orderDuration: { color: colors.inkSecondary },
   title: { fontSize: 22, marginBottom: 2 },
   subtitle: { fontSize: 13, color: colors.inkSecondary, marginBottom: 18 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginBottom: 14 },

@@ -16,6 +16,7 @@ import { useApiResource } from '../../hooks/useApiResource';
 import { profileApi } from '../../services/api/profileApi';
 import { initialsFromName } from '../../services/api/mappers';
 import { profileMenu } from '../../constants/profileMenu';
+import { deviceTonePalette } from '../../constants/deviceTone';
 import type { IconName } from '../../types';
 
 export const ProfileScreen: React.FC = () => {
@@ -23,6 +24,9 @@ export const ProfileScreen: React.FC = () => {
   const { setConfirmLogout } = useUI();
   const { data: profile, loading, error, refetch } = useApiResource(() => profileApi.getProfile());
   const { data: overview } = useApiResource(() => profileApi.getOverview());
+  const { data: deviceData } = useApiResource(() => profileApi.getDevice(), [], { pollMs: 30000 });
+  const device = deviceData?.device ?? null;
+  const deviceTone = deviceTonePalette[device?.tone ?? 'offline'];
 
   const name = profile?.name || '—';
   const phone = profile?.phone || '—';
@@ -77,6 +81,33 @@ export const ProfileScreen: React.FC = () => {
           </View>
         )}
 
+        {deviceData && (
+          <Pressable style={styles.deviceCard} onPress={() => navigation.navigate('DeviceStatus')}>
+            <View style={styles.deviceIcon}>
+              <Icon name="phoneDevice" size={22} color={colors.white} strokeWidth={1.8} />
+            </View>
+            <View style={styles.flex1}>
+              <Text style={styles.statLabel}>HSD device</Text>
+              <Text style={[styles.deviceName, weight(800)]} numberOfLines={1}>
+                {device ? device.id : 'Not signed in'}
+              </Text>
+              <Text style={styles.deviceMeta} numberOfLines={1}>
+                {device
+                  ? [device.battery != null ? `Battery ${device.battery}%` : null, device.lastSynced ? `Seen ${device.lastSynced}` : null]
+                      .filter(Boolean)
+                      .join(' · ') || device.model
+                  : 'Sign in on the handheld to link it'}
+              </Text>
+            </View>
+            <View style={[styles.devicePill, { backgroundColor: deviceTone.bg }]}>
+              <View style={[styles.deviceDot, { backgroundColor: deviceTone.fg }]} />
+              <Text style={[styles.devicePillText, weight(800), { color: deviceTone.fg }]}>
+                {device ? device.status : 'Offline'}
+              </Text>
+            </View>
+          </Pressable>
+        )}
+
         <View style={styles.menu}>
           {profileMenu.map((m, i) => (
             <Pressable
@@ -127,6 +158,13 @@ const styles = StyleSheet.create({
   statChip: { flex: 1, backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10 },
   statLabel: { fontSize: 10.5, color: 'rgba(255,255,255,0.7)' },
   statValue: { fontSize: 13, color: colors.white },
+  deviceCard: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.inkGreen, borderRadius: 18, padding: 14, marginBottom: 16 },
+  deviceIcon: { width: 44, height: 44, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' },
+  deviceName: { fontSize: 15, color: colors.white },
+  deviceMeta: { fontSize: 11.5, color: 'rgba(255,255,255,0.7)' },
+  devicePill: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 },
+  deviceDot: { width: 6, height: 6, borderRadius: 3 },
+  devicePillText: { fontSize: 11 },
   menu: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 18, overflow: 'hidden', ...shadows.card },
   menuRow: { flexDirection: 'row', alignItems: 'center', gap: 13, padding: 14 },
   menuDivider: { borderBottomWidth: 1, borderBottomColor: colors.borderHair },

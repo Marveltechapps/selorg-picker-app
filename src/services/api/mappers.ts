@@ -132,6 +132,7 @@ export function mapDeviceResponse(raw: unknown): AssignedDeviceDto {
         id: obj.id,
         model: typeof obj.model === 'string' ? obj.model : 'Handheld',
         status: 'Active',
+        tone: 'online',
         battery: null,
         lastSynced: null,
       },

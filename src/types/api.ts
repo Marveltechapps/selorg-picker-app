@@ -96,13 +96,25 @@ export interface HubDto {
   isActive?: boolean;
 }
 
+export type DeviceTone = 'online' | 'idle' | 'offline';
+
+export interface HsdSessionDto {
+  linked: boolean;
+  loggedIn: boolean;
+  online: boolean;
+  lastActiveAt: string | null;
+}
+
 export interface AssignedDeviceDto {
   device: {
     id: string;
     model: string;
     status: string;
+    tone?: DeviceTone;
+    assigned?: boolean;
     battery: number | null;
     lastSynced: string | null;
+    hsd?: HsdSessionDto;
   } | null;
   rows: KeyValue[];
 }
@@ -133,6 +145,9 @@ export type PayoutMethodStatus = 'none' | 'pending' | 'verified' | 'rejected';
 
 export type AttendancePresentState = 'on_duty' | 'on_break' | 'completed' | 'booked' | 'none';
 
+/** Worked ÷ scheduled: < 50% ABSENT, 50% to < 80% HALF_DAY, ≥ 80% FULL_DAY. */
+export type AttendanceClass = 'ABSENT' | 'HALF_DAY' | 'FULL_DAY';
+
 export interface AttendanceSummaryDto {
   present: {
     window: string | null;
@@ -157,6 +172,22 @@ export interface AttendanceSummaryDto {
     shiftStartAt: string | null;
     shiftEndAt: string | null;
     scheduledMinutes: number | null;
+    /** Punch-in + scheduled duration (ISO); the backend auto-checks-out at this instant. */
+    expectedCheckOutAt?: string | null;
+    workedMinutes?: number;
+    workedPercentage?: number | null;
+    /** Persisted by the backend at checkout; null while on duty. */
+    attendanceStatus?: AttendanceClass | null;
+    attendanceStatusLabel?: string | null;
+    autoCheckedOut?: boolean;
+    /** Today's business-day totals across all shifts, split by the backend. */
+    regularMinutes?: number;
+    overtimeMinutes?: number;
+    totalWorkedMinutes?: number;
+    regularLabel?: string;
+    overtimeLabel?: string;
+    totalWorkedLabel?: string;
+    shifts?: AttendanceShiftRowDto[];
   };
   detailsRows: KeyValue[];
   /** Empty `weeks` means no overtime in the month. */
@@ -174,11 +205,37 @@ export interface AttendanceSummaryDto {
     /** `YYYY-MM` of the month returned. */
     monthKey?: string;
     dow: string[];
-    cells: { n: string; tone: 'present' | 'half' | 'none' | 'empty'; selected: boolean }[];
+    cells: { n: string; tone: 'present' | 'half' | 'absent' | 'none' | 'empty'; selected: boolean }[];
     presentDays: number;
     halfDays: number;
+    absentDays?: number;
   };
-  stats: { presentDays: number; halfDays: number; otHours: number };
+  stats: {
+    presentDays: number;
+    halfDays: number;
+    absentDays?: number;
+    otHours: number;
+    regularMinutes?: number;
+    overtimeMinutes?: number;
+    totalWorkedMinutes?: number;
+  };
+}
+
+/** One attendance record (booked shift) today. `overtime` = worked entirely past the day's regular hours. */
+export interface AttendanceShiftRowDto {
+  id: string;
+  label: string;
+  window: string | null;
+  punchIn: string | null;
+  punchOut: string | null;
+  open: boolean;
+  autoCheckedOut: boolean;
+  workedMinutes: number;
+  regularMinutes: number;
+  overtimeMinutes: number;
+  regularLabel: string;
+  overtimeLabel: string;
+  kind: 'regular' | 'overtime' | 'mixed';
 }
 
 /** GET /user/profile/overview — menu values are null when the backend has no record. */
@@ -197,7 +254,43 @@ export interface WorkHistoryDto {
   rows: WorkDay[];
 }
 
+export type PerformancePeriodKey = 'today' | 'week' | 'month' | 'custom';
+
+/** Backend-computed totals for the selected period. Null averages mean nothing to divide by. */
+export interface PerformanceSummaryDto {
+  hhdLinked: boolean;
+  completedOrders: number;
+  timedOrders: number;
+  unitsPicked: number;
+  totalPickSeconds: number;
+  totalPickMinutes: number;
+  averageCompletionSeconds: number | null;
+  averageCompletionMinutes: number | null;
+  /** Business-day attendance totals for the period: regular + overtime = total worked. */
+  totalWorkedMinutes: number;
+  regularMinutes: number;
+  overtimeMinutes: number;
+  ordersPerHour: number | null;
+  itemsPerHour: number | null;
+}
+
+/** One completed order credited to this picker; `durationSeconds` null when the HSD recorded no pick time. */
+export interface PerformanceOrderDto {
+  orderId: string;
+  assignedAt: string | null;
+  startedAt: string | null;
+  completedAt: string;
+  completedLabel: string | null;
+  durationSeconds: number | null;
+  durationLabel: string;
+  units: number;
+}
+
 export interface PerformanceDto {
+  period?: { key: PerformancePeriodKey; label: string; from: string; to: string };
+  summary?: PerformanceSummaryDto;
+  completedOrderList?: PerformanceOrderDto[];
+  completedOrderListTruncated?: boolean;
   cards: PerfCard[];
   todaysEarnings: string;
   todaysEarningsAmount?: number;
@@ -235,8 +328,11 @@ export interface HomeSummaryDto {
     shiftId?: string | null;
     startAt?: string | null;
     startedAt: string | null;
+    /** Worked seconds since check-in, excluding breaks. */
     elapsedSeconds: number;
     onBreak: boolean;
+    /** Older backends omit it. */
+    break?: BreakStatusDto;
     /** When Start My Shift unlocks for today's booking (shift start, server clock). */
     startOpensAt?: string | null;
     startOpensDisplay?: string | null;
@@ -307,6 +403,21 @@ export interface ShiftSlotDto {
 export interface ShiftBookingResultDto {
   assignmentId: string;
   shift: ShiftSlotDto;
+}
+
+/** Break allowance of the running shift; all durations in seconds. */
+export interface BreakStatusDto {
+  onBreak: boolean;
+  allowanceSeconds: number;
+  /** All break time, including overrun. */
+  totalSeconds: number;
+  /** Break time within the allowance (counts as shift time). */
+  usedSeconds: number;
+  remainingSeconds: number;
+  /** Break time past the allowance (not counted as shift time). */
+  overrunSeconds: number;
+  currentBreakStartedAt: string | null;
+  breaksTaken: number;
 }
 
 export interface ShiftReadinessDto {
