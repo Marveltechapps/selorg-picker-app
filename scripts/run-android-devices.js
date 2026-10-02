@@ -12,8 +12,10 @@ require('./adb-reverse-api');
 const root = path.resolve(__dirname, '..');
 const apk = path.join(root, 'android', 'app', 'build', 'outputs', 'apk', 'debug', 'app-debug.apk');
 const gradlew = path.join(root, 'android', process.platform === 'win32' ? 'gradlew.bat' : 'gradlew');
-const pkg = 'com.selorgpickerapp';
-const activity = `${pkg}/.MainActivity`;
+// applicationId (what gets installed) differs from the Kotlin namespace, so the
+// activity has to be named with its fully-qualified class, not the `/.` shorthand.
+const pkg = 'com.selorg.picker';
+const activity = `${pkg}/com.selorgpickerapp.MainActivity`;
 
 function deviceIds() {
   try {

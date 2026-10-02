@@ -1,5 +1,6 @@
 import { NativeModules, Platform } from 'react-native';
 import { DEV_LAN_HOSTS } from './devHosts.generated';
+import { APP_MODE, IS_PRODUCTION, PROD_API_BASE_URL, PROD_API_ORIGIN } from './env';
 
 /**
  * Dev API host:
@@ -112,6 +113,7 @@ export function pinApiHost(host: string): void {
 }
 
 export function apiOriginFor(host: string): string {
+  if (IS_PRODUCTION) return PROD_API_ORIGIN;
   return `http://${host}:${DEV_API_PORT}`;
 }
 
@@ -130,6 +132,9 @@ async function probeHost(host: string): Promise<boolean> {
 
 /** Probe candidates and pin the first host that answers. Safe to call on every Send OTP. */
 export async function ensureReachableApiHost(): Promise<string> {
+  // Production has a single fixed HTTPS origin — nothing to probe.
+  if (IS_PRODUCTION) return PROD_API_ORIGIN;
+
   const current = getActiveApiHost();
   const ordered = [current, ...getApiHostCandidates().filter(h => h !== current)];
   for (const host of ordered) {
@@ -153,6 +158,7 @@ export async function ensureReachableApiHost(): Promise<string> {
 export const config = {
   appVersion: 'Selorg Picker v2.4.1 (build 241)',
   get apiBaseUrl() {
+    if (IS_PRODUCTION) return PROD_API_BASE_URL;
     return `http://${getActiveApiHost()}:${DEV_API_PORT}/api/v1/picker`;
   },
   apiTimeoutMs: 15000,
@@ -168,5 +174,5 @@ export const config = {
 
 if (__DEV__) {
   // eslint-disable-next-line no-console
-  console.log('[SelorgPicker] API base URL:', config.apiBaseUrl);
+  console.log('[SelorgPicker] APP_MODE:', APP_MODE, 'API base URL:', config.apiBaseUrl);
 }
