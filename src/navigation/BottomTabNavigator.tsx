@@ -23,6 +23,12 @@ const ICONS: Record<keyof MainTabParamList, IconName> = {
 
 const TAB_CONTENT_HEIGHT = 54;
 
+function renderTabIcon(name: keyof MainTabParamList) {
+  return ({ color, focused }: { color: string; focused: boolean }) => (
+    <Icon name={ICONS[name]} size={22} color={color} strokeWidth={focused ? 2.4 : 2} />
+  );
+}
+
 export const BottomTabNavigator: React.FC = () => {
   const { state } = useStore();
   const insets = useSafeAreaInsets();
@@ -47,9 +53,7 @@ export const BottomTabNavigator: React.FC = () => {
         tabBarInactiveTintColor: colors.inkMuted2,
         tabBarStyle: barStyle,
         tabBarLabelStyle: styles.label,
-        tabBarIcon: ({ color, focused }) => (
-          <Icon name={ICONS[route.name]} size={22} color={color} strokeWidth={focused ? 2.4 : 2} />
-        ),
+        tabBarIcon: renderTabIcon(route.name),
       })}>
       <Tab.Screen name="Home" component={HomeScreen} />
       <Tab.Screen name="Attendance" component={AttendanceScreen} />

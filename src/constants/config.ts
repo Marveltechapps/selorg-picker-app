@@ -50,7 +50,7 @@ function isEmulatorOnlyHost(host: string): boolean {
 function isAndroidEmulator(): boolean {
   if (Platform.OS !== 'android') return false;
   const fromNative = (NativeModules.PlatformConstants || {}) as Record<string, string>;
-  const fromPlatform = ((Platform as { constants?: Record<string, string> }).constants || {});
+  const fromPlatform = ((Platform as unknown as { constants?: Record<string, string> }).constants || {});
   const constants = { ...fromNative, ...fromPlatform };
   const blob = `${constants.Fingerprint || ''} ${constants.Model || ''} ${constants.Brand || ''} ${constants.Manufacturer || ''}`.toLowerCase();
   return (
@@ -141,14 +141,12 @@ export async function ensureReachableApiHost(): Promise<string> {
     if (await probeHost(host)) {
       pinApiHost(host);
       if (__DEV__) {
-        // eslint-disable-next-line no-console
         console.log('[SelorgPicker] API host:', host, 'base:', `http://${host}:${DEV_API_PORT}/api/v1/picker`);
       }
       return host;
     }
   }
   if (__DEV__) {
-    // eslint-disable-next-line no-console
     console.warn('[SelorgPicker] No API host reachable. Tried:', ordered.join(', '));
   }
   return current;
@@ -173,6 +171,5 @@ export const config = {
 };
 
 if (__DEV__) {
-  // eslint-disable-next-line no-console
   console.log('[SelorgPicker] APP_MODE:', APP_MODE, 'API base URL:', config.apiBaseUrl);
 }

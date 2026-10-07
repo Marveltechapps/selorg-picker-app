@@ -39,12 +39,9 @@ export const ChatSupportScreen: React.FC = () => {
           <Text style={[styles.name, weight(800)]} numberOfLines={1}>
             Selorg Support
           </Text>
-          <View style={styles.statusRow}>
-            <View style={styles.onlineDot} />
-            <Text style={styles.status} numberOfLines={1}>
-              Online · replies in ~5 min
-            </Text>
-          </View>
+          <Text style={styles.status} numberOfLines={1}>
+            Replies appear here automatically
+          </Text>
         </View>
       </View>
 
@@ -57,7 +54,8 @@ export const ChatSupportScreen: React.FC = () => {
           style={styles.scroll}
           contentContainerStyle={[
             styles.scrollContent,
-            layout.isTablet && { maxWidth: layout.contentMaxWidth, alignSelf: 'center', width: '100%' },
+            layout.isTablet && styles.scrollContentTablet,
+            layout.isTablet && { maxWidth: layout.contentMaxWidth },
           ]}
           keyboardShouldPersistTaps="handled"
           onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: true })}>
@@ -65,7 +63,7 @@ export const ChatSupportScreen: React.FC = () => {
           {support.chatMsgs.map((m, i) => {
             const me = m.who === 'me';
             return (
-              <View key={i} style={[styles.msgRow, { justifyContent: me ? 'flex-end' : 'flex-start' }]}>
+              <View key={i} style={[styles.msgRow, me ? styles.msgRowMe : styles.msgRowAgent]}>
                 <View style={{ maxWidth: bubbleMax }}>
                   <View style={[styles.bubble, me ? styles.bubbleMe : styles.bubbleAgent]}>
                     <Text style={[styles.bubbleText, { color: me ? colors.white : colors.ink }]}>{m.text}</Text>
@@ -73,7 +71,7 @@ export const ChatSupportScreen: React.FC = () => {
                   <Text
                     style={[
                       styles.time,
-                      { color: colors.inkMuted2, textAlign: me ? 'right' : 'left' },
+                      me ? styles.timeMe : styles.timeAgent,
                     ]}>
                     {m.time}
                   </Text>
@@ -150,13 +148,16 @@ const styles = StyleSheet.create({
   back: { padding: 4 },
   logo: { width: 40, height: 40, borderRadius: 16, backgroundColor: colors.white },
   name: { fontSize: 15, color: colors.white },
-  statusRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  onlineDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.mint },
   status: { fontSize: 11.5, color: colors.mint, flexShrink: 1 },
   scroll: { flex: 1 },
   scrollContent: { padding: 16, flexGrow: 1 },
   today: { textAlign: 'center', fontSize: 11, color: colors.inkMuted2, marginBottom: 16 },
+  scrollContentTablet: { alignSelf: 'center', width: '100%' },
   msgRow: { flexDirection: 'row', marginBottom: 12 },
+  msgRowMe: { justifyContent: 'flex-end' },
+  msgRowAgent: { justifyContent: 'flex-start' },
+  timeMe: { color: colors.inkMuted2, textAlign: 'right' },
+  timeAgent: { color: colors.inkMuted2, textAlign: 'left' },
   bubble: { paddingHorizontal: 14, paddingVertical: 11, borderRadius: 16 },
   bubbleMe: { backgroundColor: colors.primary, borderBottomRightRadius: 5 },
   bubbleAgent: {

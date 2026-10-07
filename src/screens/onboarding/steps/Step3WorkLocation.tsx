@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { colors, weight } from '../../../theme';
 import { OutlineButton } from '../../../components/buttons/OutlineButton';
@@ -8,18 +8,52 @@ import { ErrorState } from '../../../components/feedback/ErrorState';
 import { EmptyState } from '../../../components/feedback/EmptyState';
 import { useOnboarding } from '../../../hooks/useOnboarding';
 import { useApiResource } from '../../../hooks/useApiResource';
+import { useStore } from '../../../store/AppStore';
 import { onboardingApi } from '../../../services/api/onboardingApi';
+import { getCurrentCoords, type DeviceCoords } from '../../../services/location/locationService';
 
 export const Step3WorkLocation: React.FC = () => {
   const ob = useOnboarding();
-  const { data, loading, error, refetch } = useApiResource(() => onboardingApi.getLocations());
+  const { dispatch } = useStore();
+  const [coords, setCoords] = useState<DeviceCoords | null>(null);
+  const [locating, setLocating] = useState(false);
+  const { data, loading, error, refetch } = useApiResource(
+    () => onboardingApi.getLocations(coords ? { lat: coords.latitude, lng: coords.longitude } : undefined),
+    [coords?.latitude, coords?.longitude],
+  );
   const locations = data ?? [];
+
+  const locateMe = async () => {
+    if (locating) return;
+    setLocating(true);
+    try {
+      const fix = await getCurrentCoords();
+      if (!fix) {
+        dispatch({
+          type: 'ui/setToast',
+          value: 'Could not get your location. Turn on GPS and allow location access.',
+        });
+        return;
+      }
+      setCoords(fix);
+      dispatch({ type: 'ui/setToast', value: 'Showing facilities near you' });
+    } finally {
+      setLocating(false);
+    }
+  };
 
   return (
     <View>
       <Text style={[styles.title, weight(800)]}>Select your work location</Text>
       <Text style={styles.sub}>Nearest facilities to you.</Text>
-      <OutlineButton label="Use my current location" icon="pin" onPress={ob.upload} height={46} style={styles.gpsBtn} />
+      <OutlineButton
+        label={locating ? 'Locating…' : 'Use my current location'}
+        icon="pin"
+        onPress={() => { void locateMe(); }}
+        disabled={locating}
+        height={46}
+        style={styles.gpsBtn}
+      />
 
       {loading && !data && (
         <>

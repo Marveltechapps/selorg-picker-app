@@ -257,7 +257,8 @@ export async function requestPaginated<T>(
   path: string,
   options: RequestOptions = {},
 ): Promise<PaginatedResult<T>> {
-  const { body, query, auth = true, headers, skipAuthRecovery, timeoutMs, skipHostFailover: _skipHostFailover, ...rest } = options;
+  const { body, query, auth = true, headers, skipAuthRecovery, timeoutMs, ...rest } = options;
+  delete (rest as { skipHostFailover?: boolean }).skipHostFailover;
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs ?? config.apiTimeoutMs);
   const finalHeaders: Record<string, string> = {

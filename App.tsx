@@ -17,6 +17,7 @@ import { registerDevicePushToken } from './src/services/api/notificationApi';
 import { resolvePushToken } from './src/services/push/pushTokenProvider';
 import { storageService } from './src/services/storage/storageService';
 import { colors } from './src/theme';
+import { useShiftChangeWatcher } from './src/hooks/useShiftChangeWatcher';
 
 const navTheme = {
   dark: false,
@@ -38,6 +39,8 @@ const navTheme = {
 
 const SessionGate: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { dispatch } = useStore();
+  // Admin shift create / edit / cancel → toast + immediate refresh of shift views.
+  useShiftChangeWatcher();
 
   useEffect(() => {
     setUnauthorizedHandler(() => {

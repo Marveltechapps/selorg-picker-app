@@ -10,8 +10,6 @@ export function miscSlice(state: AppState, action: Action): AppState | null {
 
     case 'settings/toggle':
       return { ...state, settings: { ...state.settings, [action.key]: !state.settings[action.key] } };
-    case 'settings/setLang':
-      return { ...state, settings: { ...state.settings, lang: action.value } };
     case 'settings/hydrate':
       return { ...state, settings: { ...state.settings, ...action.value } };
 

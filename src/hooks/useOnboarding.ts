@@ -251,6 +251,5 @@ export function useOnboarding() {
     reapply,
     bankOnFile,
     approved,
-    upload: () => dispatch({ type: 'ui/setToast', value: 'Use the KYC form fields to submit document numbers' }),
   };
 }

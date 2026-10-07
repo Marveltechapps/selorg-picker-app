@@ -2,23 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useStore } from '../store/AppStore';
 import { supportApi } from '../services/api/supportApi';
 import { ApiError } from '../services/api/client';
-import type { Language, SettingsState } from '../types';
-
-const LANG_CODES = new Set<Language>(['en', 'hi', 'kn', 'ta', 'te']);
-
-function coerceLang(value: unknown): Language {
-  const raw = String(value || '').trim().toLowerCase();
-  if (LANG_CODES.has(raw as Language)) return raw as Language;
-  return 'en';
-}
+import type { SettingsState } from '../types';
 
 type ToggleKey = keyof Omit<SettingsState, 'lang'>;
 
 export function useSettings() {
   const { state, dispatch } = useStore();
-  const langBusy = useRef(false);
   const toggleBusyRef = useRef<Partial<Record<ToggleKey, boolean>>>({});
-  const [langSaving, setLangSaving] = useState(false);
   const [toggleBusy, setToggleBusy] = useState<Partial<Record<ToggleKey, boolean>>>({});
   const [hydrating, setHydrating] = useState(true);
   const [hydrateError, setHydrateError] = useState<string | null>(null);
@@ -36,7 +26,7 @@ export function useSettings() {
           payout: prefs.payout ?? prefs.payoutAlerts ?? true,
           incentive: prefs.incentive ?? prefs.incentiveUpdates ?? false,
           sound: prefs.sound ?? prefs.orderSoundAlerts,
-          lang: coerceLang(prefs.language),
+          lang: 'en',
         },
       });
     } catch (e) {
@@ -73,39 +63,12 @@ export function useSettings() {
     [dispatch, state.settings],
   );
 
-  const setLang = useCallback(
-    async (value: Language) => {
-      if (langBusy.current || value === state.settings.lang) return;
-      const previous = state.settings.lang;
-      langBusy.current = true;
-      setLangSaving(true);
-      dispatch({ type: 'settings/setLang', value });
-      try {
-        await supportApi.updatePreferences({ language: value } as Partial<SettingsState> & {
-          language: Language;
-        });
-      } catch (e) {
-        dispatch({ type: 'settings/setLang', value: previous });
-        dispatch({
-          type: 'ui/setToast',
-          value: e instanceof ApiError ? e.message : 'Could not save language',
-        });
-      } finally {
-        langBusy.current = false;
-        setLangSaving(false);
-      }
-    },
-    [dispatch, state.settings.lang],
-  );
-
   return {
     ...state.settings,
     hydrating,
     hydrateError,
     reload: loadPreferences,
     toggle,
-    setLang,
-    langSaving,
     toggleBusy,
   };
 }

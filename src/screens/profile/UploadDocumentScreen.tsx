@@ -33,6 +33,9 @@ type DocUiStatus = 'missing' | 'partial' | 'pending' | 'approved' | 'rejected';
 
 const TWO_SIDED = new Set<string>(TWO_SIDED_DOC_CODES);
 
+/** Matches pickDocumentImage: photos only (mediaType 'photo'), 10 MB cap. */
+const UPLOAD_LIMITS_COPY = 'JPG, PNG, WEBP or HEIC photo up to 10 MB';
+
 const ui = {
   dropBg: '#FEFBF0',
   dropBorder: '#E8D9B8',
@@ -331,7 +334,7 @@ export const UploadDocumentScreen: React.FC = () => {
       <View style={styles.body}>
         <Text style={[styles.docLabel, weight(700)]}>{label}</Text>
         <Text style={styles.docHint}>
-          {twoSided ? 'Front and back photos required' : 'Front photo only'} · JPEG / PNG up to 10 MB
+          {twoSided ? 'Front and back photos required' : 'Front photo only'} · {UPLOAD_LIMITS_COPY}
         </Text>
 
         {loading && !Object.keys(slotUris).length ? (
@@ -367,8 +370,8 @@ export const UploadDocumentScreen: React.FC = () => {
                   <Icon name="upload" size={12} color={colors.white} strokeWidth={2.4} />
                 </View>
               </View>
-              <Text style={[styles.dropTitle, weight(700)]}>Choose a file or document</Text>
-              <Text style={styles.dropHint}>JPEG, PNG, and PDF up to 50 MB.</Text>
+              <Text style={[styles.dropTitle, weight(700)]}>Take or choose a photo</Text>
+              <Text style={styles.dropHint}>{UPLOAD_LIMITS_COPY}</Text>
               <Pressable
                 style={[
                   styles.browseBtn,
@@ -434,7 +437,7 @@ export const UploadDocumentScreen: React.FC = () => {
                             hitSlop={8}
                             style={styles.rowAction}
                             accessibilityLabel="Replace file">
-                            <Icon name="close" size={18} color={ui.muted} strokeWidth={2.2} />
+                            <Icon name="edit" size={18} color={ui.muted} strokeWidth={2.2} />
                           </Pressable>
                         )}
                       </View>
@@ -454,7 +457,7 @@ export const UploadDocumentScreen: React.FC = () => {
                     <Pressable
                       key={`need-${r.key}`}
                       style={styles.requiredRow}
-                      onPress={() => void onUpload(r.side)}
+                      onPress={() => { void onUpload(r.side); }}
                       disabled={!!uploadingSlot || docStatus === 'approved'}>
                       <View style={styles.requiredIcon}>
                         <Icon name="file" size={18} color={ui.muted} strokeWidth={2} />

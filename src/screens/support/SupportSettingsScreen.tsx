@@ -1,21 +1,24 @@
 import React, { useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Screen } from '../../components/common/Screen';
 import { AppHeader } from '../../components/common/AppHeader';
 import { SectionLabel } from '../../components/common/SectionLabel';
 import { Toggle } from '../../components/inputs/Toggle';
-import { SegmentedControl } from '../../components/inputs/SegmentedControl';
 import { IconChip } from '../../components/cards/IconChip';
 import { Icon } from '../../components/icons/Icon';
 import { OutlineButton } from '../../components/buttons/OutlineButton';
+import { PrimaryButton } from '../../components/buttons/PrimaryButton';
+import { RadioCard } from '../../components/inputs/RadioCard';
+import { BottomSheet } from '../../components/bottomSheets/BottomSheet';
 import { ErrorState } from '../../components/feedback/ErrorState';
 import { colors, weight, shadows } from '../../theme';
 import { useSettings } from '../../hooks/useSettings';
 import { useUI } from '../../hooks/useUI';
+import { useAuth } from '../../hooks/useAuth';
 import { config } from '../../constants/config';
-import { helpActions, settingsRows, languageOptions } from '../../constants/support';
+import { helpActions, settingsRows, deletionReasons } from '../../constants/support';
 import { profileApi } from '../../services/api/profileApi';
 import { ApiError } from '../../services/api/client';
 
@@ -30,8 +33,11 @@ export const SupportSettingsScreen: React.FC = () => {
   const navigation = useNavigation<SupportNav>();
   const settings = useSettings();
   const { toast, setConfirmLogout } = useUI();
+  const { logout } = useAuth();
   const deleteBusyRef = useRef(false);
   const [deleting, setDeleting] = useState(false);
+  const [deleteSheetOpen, setDeleteSheetOpen] = useState(false);
+  const [deleteReason, setDeleteReason] = useState<string | null>(null);
 
   const onHelp = (action: 'chat' | 'call' | 'mail') => {
     if (action === 'chat') navigation.navigate('ChatSupport');
@@ -44,11 +50,14 @@ export const SupportSettingsScreen: React.FC = () => {
   };
 
   const runDelete = async () => {
-    if (deleteBusyRef.current) return;
+    if (deleteBusyRef.current || !deleteReason) return;
     deleteBusyRef.current = true;
     setDeleting(true);
+    let requested = false;
     try {
-      await profileApi.requestAccountDeletion();
+      await profileApi.requestAccountDeletion(deleteReason);
+      requested = true;
+      setDeleteSheetOpen(false);
       toast('Deletion requested');
     } catch (e) {
       toast(e instanceof ApiError ? e.message : 'Could not submit request');
@@ -56,24 +65,14 @@ export const SupportSettingsScreen: React.FC = () => {
       deleteBusyRef.current = false;
       setDeleting(false);
     }
+    // The account is now DELETION_PENDING and the API rejects its session.
+    if (requested) await logout();
   };
 
   const requestDeletion = () => {
     if (deleting) return;
-    Alert.alert(
-      'Delete account?',
-      'We’ll schedule this account for deletion. You can contact support if this was a mistake.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Request deletion',
-          style: 'destructive',
-          onPress: () => {
-            void runDelete();
-          },
-        },
-      ],
-    );
+    setDeleteReason(null);
+    setDeleteSheetOpen(true);
   };
 
   return (
@@ -115,18 +114,6 @@ export const SupportSettingsScreen: React.FC = () => {
                 </View>
               ))}
             </View>
-
-            <SectionLabel>Language</SectionLabel>
-            <View style={styles.segment}>
-              <SegmentedControl
-                options={languageOptions}
-                value={settings.lang}
-                onChange={v => {
-                  if (settings.langSaving) return;
-                  settings.setLang(v).catch(() => undefined);
-                }}
-              />
-            </View>
           </>
         )}
 
@@ -161,6 +148,40 @@ export const SupportSettingsScreen: React.FC = () => {
           )}
         </Pressable>
       </View>
+
+      <BottomSheet
+        visible={deleteSheetOpen}
+        onClose={() => {
+          if (!deleting) setDeleteSheetOpen(false);
+        }}>
+        <Text style={[styles.sheetTitle, weight(800)]}>Delete account?</Text>
+        <Text style={styles.sheetSub}>
+          We’ll schedule this account for deletion and sign you out. Contact support if this was a mistake.
+        </Text>
+        <Text style={[styles.sheetLabel, weight(700)]}>Why are you leaving?</Text>
+        {deletionReasons.map(r => (
+          <RadioCard key={r} title={r} compact selected={deleteReason === r} onPress={() => setDeleteReason(r)} />
+        ))}
+        <View style={styles.sheetActions}>
+          <OutlineButton
+            label="Cancel"
+            color={colors.ink}
+            onPress={() => setDeleteSheetOpen(false)}
+            disabled={deleting}
+            height={50}
+            style={styles.flex1}
+          />
+          <PrimaryButton
+            label="Request deletion"
+            danger
+            onPress={() => { void runDelete(); }}
+            loading={deleting}
+            disabled={deleting || !deleteReason}
+            height={50}
+            style={styles.flex1}
+          />
+        </View>
+      </BottomSheet>
     </Screen>
   );
 };
@@ -175,7 +196,6 @@ const styles = StyleSheet.create({
   divider: { borderBottomWidth: 1, borderBottomColor: colors.borderHair },
   toggleLabel: { fontSize: 14 },
   toggleSub: { fontSize: 12, color: colors.inkMuted },
-  segment: { marginBottom: 20 },
   helpRow: { flexDirection: 'row', alignItems: 'center', gap: 13, paddingVertical: 14 },
   helpLabel: { fontSize: 14 },
   helpSub: { fontSize: 12, color: colors.inkMuted },
@@ -185,4 +205,8 @@ const styles = StyleSheet.create({
   logout: { borderColor: colors.dangerBorder },
   deleteWrap: { alignItems: 'center', paddingVertical: 16 },
   deleteText: { fontSize: 13, color: colors.danger, fontWeight: '700' },
+  sheetTitle: { fontSize: 18, color: colors.ink, marginBottom: 4 },
+  sheetSub: { fontSize: 13, color: colors.inkSecondary, lineHeight: 19, marginBottom: 16 },
+  sheetLabel: { fontSize: 12.5, color: colors.ink, marginBottom: 10 },
+  sheetActions: { flexDirection: 'row', gap: 10, marginTop: 8 },
 });

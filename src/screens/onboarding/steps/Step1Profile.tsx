@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, weight, shadows } from '../../../theme';
 import { Icon } from '../../../components/icons/Icon';
 import { TextField } from '../../../components/inputs/TextField';
@@ -8,6 +8,8 @@ import { VerifiedContactField } from '../../../components/common/VerifiedContact
 import { useOnboarding } from '../../../hooks/useOnboarding';
 import { useStore } from '../../../store/AppStore';
 import { profileApi } from '../../../services/api/profileApi';
+import { ApiError } from '../../../services/api/client';
+import { pickProfilePhoto } from '../../../services/media/pickDocumentImage';
 import { formatInPhone, resolveAuthContact } from '../../../utils/authContact';
 import { digitsOnly } from '../../../utils/validators';
 import { GENDER_OPTIONS, normalizePickerGender } from '../../../utils/gender';
@@ -18,6 +20,30 @@ export const Step1Profile: React.FC = () => {
   const errs = ob.errorsFor('obProfile');
   const [loginMethod, setLoginMethod] = useState<string | null>(null);
   const [prefillDone, setPrefillDone] = useState(false);
+  const [photoUri, setPhotoUri] = useState<string | null>(null);
+  const [photoUploading, setPhotoUploading] = useState(false);
+
+  const uploadPhoto = async () => {
+    if (photoUploading) return;
+    const picked = await pickProfilePhoto();
+    if (!picked) return;
+    const previous = photoUri;
+    setPhotoUri(picked.uri);
+    setPhotoUploading(true);
+    try {
+      const stored = await profileApi.uploadAvatar(picked.uri, {
+        fileName: picked.fileName,
+        mimeType: picked.mimeType,
+      });
+      setPhotoUri(stored?.url || picked.uri);
+      dispatch({ type: 'ui/setToast', value: 'Profile photo updated' });
+    } catch (e) {
+      setPhotoUri(previous);
+      dispatch({ type: 'ui/setToast', value: e instanceof ApiError ? e.message : 'Could not upload photo' });
+    } finally {
+      setPhotoUploading(false);
+    }
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -32,6 +58,7 @@ export const Step1Profile: React.FC = () => {
         profileEmail = p.email || null;
         method = p.loginMethod || null;
         setLoginMethod(method);
+        if (p.photoUri) setPhotoUri(p.photoUri);
         if (p.name && !state.onboarding.profile.name) {
           dispatch({ type: 'ob/setField', section: 'obProfile', key: 'name', value: p.name });
         }
@@ -100,11 +127,27 @@ export const Step1Profile: React.FC = () => {
 
   return (
     <View style={styles.card}>
-      <Pressable style={styles.photoBtn} onPress={ob.upload}>
+      <Pressable
+        style={styles.photoBtn}
+        onPress={() => { void uploadPhoto(); }}
+        disabled={photoUploading}
+        accessibilityRole="button"
+        accessibilityLabel="Upload profile photo">
         <View style={styles.photoCircle}>
-          <Icon name="user" size={34} color={colors.primary} strokeWidth={2} />
+          {photoUri ? (
+            <Image source={{ uri: photoUri }} style={styles.photoImage} />
+          ) : (
+            <Icon name="user" size={34} color={colors.primary} strokeWidth={2} />
+          )}
+          {photoUploading ? (
+            <View style={styles.photoBusy}>
+              <ActivityIndicator color={colors.white} />
+            </View>
+          ) : null}
         </View>
-        <Text style={[styles.photoLabel, weight(700)]}>Upload profile photo</Text>
+        <Text style={[styles.photoLabel, weight(700)]}>
+          {photoUploading ? 'Uploading…' : photoUri ? 'Change profile photo' : 'Upload profile photo'}
+        </Text>
       </Pressable>
 
       <TextField
@@ -188,6 +231,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 10,
+    overflow: 'hidden',
+  },
+  photoImage: { width: '100%', height: '100%' },
+  photoBusy: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: 'rgba(0,0,0,0.35)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   photoLabel: { fontSize: 12.5, color: colors.primary },
   label: { fontSize: 12, ...weight(700), color: colors.ink, marginBottom: 8 },

@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useCallback, useRef } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { MainTabScreenNavigation } from '../../navigation/navigationTypes';
 import { Screen } from '../../components/common/Screen';
 import { OfflineBanner } from '../../components/common/OfflineBanner';
@@ -22,8 +22,20 @@ import type { IconName } from '../../types';
 export const ProfileScreen: React.FC = () => {
   const navigation = useNavigation<MainTabScreenNavigation<'Profile'>>();
   const { setConfirmLogout } = useUI();
-  const { data: profile, loading, error, refetch } = useApiResource(() => profileApi.getProfile());
-  const { data: overview } = useApiResource(() => profileApi.getOverview());
+  const { data: profile, loading, error, refetch, reload: reloadProfile } = useApiResource(() => profileApi.getProfile());
+  const { data: overview, reload: reloadOverview } = useApiResource(() => profileApi.getOverview());
+
+  const firstFocus = useRef(true);
+  useFocusEffect(
+    useCallback(() => {
+      if (firstFocus.current) {
+        firstFocus.current = false;
+        return;
+      }
+      reloadProfile();
+      reloadOverview();
+    }, [reloadProfile, reloadOverview]),
+  );
   const { data: deviceData } = useApiResource(() => profileApi.getDevice(), [], { pollMs: 30000 });
   const device = deviceData?.device ?? null;
   const deviceTone = deviceTonePalette[device?.tone ?? 'offline'];

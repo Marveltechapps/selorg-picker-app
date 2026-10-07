@@ -22,7 +22,7 @@ export const TrainingVideoModal: React.FC = () => {
           accessibilityLabel="Close video">
           <Icon name="close" size={20} color={colors.white} strokeWidth={2} />
         </Pressable>
-        <View style={[styles.player, layout.isTablet && { maxWidth: CONTENT_MAX_WIDTH, alignSelf: 'center', width: '100%' }]}>
+        <View style={[styles.player, layout.isTablet && styles.playerTablet]}>
           <View style={styles.stage}>
             <Pressable style={styles.playBtn} onPress={ui.toggleVideoPlay}>
               <Icon name={ui.videoPlaying ? 'pause' : 'play'} size={30} color={colors.inkGreen} />
@@ -60,6 +60,7 @@ const styles = StyleSheet.create({
     zIndex: 2,
   },
   player: { borderRadius: 18, overflow: 'hidden', backgroundColor: '#000', width: '100%' },
+  playerTablet: { maxWidth: CONTENT_MAX_WIDTH, alignSelf: 'center' },
   stage: { aspectRatio: 16 / 9, backgroundColor: colors.inkGreen, alignItems: 'center', justifyContent: 'center' },
   playBtn: {
     width: 74,

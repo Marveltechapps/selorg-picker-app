@@ -7,10 +7,14 @@ import { OutlineButton } from '../components/buttons/OutlineButton';
 import { colors, weight } from '../theme';
 import { useUI } from '../hooks/useUI';
 import { useAuth } from '../hooks/useAuth';
+import { useStore } from '../store/AppStore';
 
 export const LogoutConfirmModal: React.FC = () => {
   const { confirmLogout, setConfirmLogout } = useUI();
   const { logout, loggingOut } = useAuth();
+  const { state } = useStore();
+  // Logging out is not a checkout — make that explicit while a shift is running.
+  const onShift = state.shift.active;
 
   return (
     <BottomSheet
@@ -24,7 +28,12 @@ export const LogoutConfirmModal: React.FC = () => {
           <Icon name="logout" size={30} color={colors.danger} strokeWidth={2} />
         </View>
         <Text style={[styles.title, weight(800)]}>Log out?</Text>
-        <Text style={styles.copy}>You'll need your mobile number and OTP to sign back in.</Text>
+        <Text style={styles.copy}>
+          {onShift
+            ? "You're still checked in. Logging out does not end your shift — check out from the Home screen when you finish. "
+            : ''}
+          You'll need your registered mobile number or email and an OTP to sign back in.
+        </Text>
         <View style={styles.row}>
           <OutlineButton
             label="Cancel"

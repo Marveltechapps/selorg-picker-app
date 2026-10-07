@@ -66,7 +66,6 @@ export const BottomSheet: React.FC<Props> = ({
               {
                 maxHeight: windowHeight * 0.8,
                 maxWidth: isWide ? CONTENT_MAX_WIDTH : undefined,
-                alignSelf: 'center',
                 transform: [{ translateY }],
                 opacity: anim,
               },
@@ -98,8 +97,6 @@ export const BottomSheet: React.FC<Props> = ({
             {
               maxHeight: maxSheetHeight,
               maxWidth: isWide ? CONTENT_MAX_WIDTH : undefined,
-              alignSelf: 'center',
-              width: '100%',
               paddingBottom: bottomInset,
               transform: [{ translateY }],
               opacity: anim,
@@ -138,8 +135,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 22,
     paddingTop: 12,
     overflow: 'hidden',
+    alignSelf: 'center',
+    width: '100%',
   },
   dialog: {
+    alignSelf: 'center',
     width: '100%',
     backgroundColor: colors.surface,
     borderRadius: 22,

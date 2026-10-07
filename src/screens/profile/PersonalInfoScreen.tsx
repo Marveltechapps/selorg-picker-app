@@ -30,10 +30,11 @@ export const PersonalInfoScreen: React.FC = () => {
   const contactSnapRef = useRef<{ phone: string; email: string } | null>(null);
   const modeInitialized = useRef(false);
 
+  const reloadForm = form.reload;
   useFocusEffect(
     useCallback(() => {
-      void form.reload({ silent: true });
-    }, [form.reload]),
+      void reloadForm({ silent: true });
+    }, [reloadForm]),
   );
 
   useEffect(() => {

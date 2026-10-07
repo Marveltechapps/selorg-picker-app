@@ -121,7 +121,7 @@ export const Step6Kyc: React.FC = () => {
         ) : ob.kyc.aadhaarUrl ? (
           <Pressable
             style={styles.previewCard}
-            onPress={() => void uploadCard('aadhaar')}
+            onPress={() => { void uploadCard('aadhaar'); }}
             testID="ob-kyc-upload-aadhaar">
             <Image source={{ uri: ob.kyc.aadhaarUrl }} style={styles.previewImage} resizeMode="cover" />
             <Text style={[styles.previewHint, weight(600)]}>Aadhaar uploaded · tap to replace</Text>
@@ -133,7 +133,7 @@ export const Step6Kyc: React.FC = () => {
             dashed
             color={colors.primary}
             height={54}
-            onPress={() => void uploadCard('aadhaar')}
+            onPress={() => { void uploadCard('aadhaar'); }}
             testID="ob-kyc-upload-aadhaar"
           />
         )}
@@ -160,7 +160,7 @@ export const Step6Kyc: React.FC = () => {
         ) : ob.kyc.panUrl ? (
           <Pressable
             style={styles.previewCard}
-            onPress={() => void uploadCard('pan')}
+            onPress={() => { void uploadCard('pan'); }}
             testID="ob-kyc-upload-pan">
             <Image source={{ uri: ob.kyc.panUrl }} style={styles.previewImage} resizeMode="cover" />
             <Text style={[styles.previewHint, weight(600)]}>PAN uploaded · tap to replace</Text>
@@ -172,7 +172,7 @@ export const Step6Kyc: React.FC = () => {
             dashed
             color={colors.primary}
             height={54}
-            onPress={() => void uploadCard('pan')}
+            onPress={() => { void uploadCard('pan'); }}
             testID="ob-kyc-upload-pan"
           />
         )}

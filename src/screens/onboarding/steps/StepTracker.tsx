@@ -18,7 +18,8 @@ export const StepTracker: React.FC<{ phase: number }> = ({ phase }) => (
           <View
             style={[
               styles.dot,
-              { backgroundColor: active ? colors.primary : colors.neutralGreenBg, borderWidth: current ? 3 : 0, borderColor: '#C6E6CF' },
+              { backgroundColor: active ? colors.primary : colors.neutralGreenBg },
+              current && styles.dotCurrent,
             ]}>
             {done ? (
               <Icon name="check" size={13} color={colors.white} strokeWidth={3} />
@@ -43,6 +44,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 22 },
   node: { flex: 1, alignItems: 'center' },
   dot: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  dotCurrent: { borderWidth: 3, borderColor: '#C6E6CF' },
   num: { fontSize: 12 },
   label: { fontSize: 10, marginTop: 5, textAlign: 'center', paddingHorizontal: 2 },
 });

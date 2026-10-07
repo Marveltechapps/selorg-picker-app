@@ -11,6 +11,8 @@ import { colors, weight, shadows } from '../../theme';
 import { useOnboarding } from '../../hooks/useOnboarding';
 import { navigate, resetTo, resetToNested } from '../../navigation/navigationRef';
 import { onboardingApi } from '../../services/api/onboardingApi';
+import { ApiError } from '../../services/api/client';
+import { useStore } from '../../store/AppStore';
 import type { IconName, StatusGate } from '../../types';
 
 type ReviewPhase = 'under_review' | 'pending' | 'successful';
@@ -254,6 +256,7 @@ const LoadingSkeleton: React.FC = () => (
 
 export const StatusGateScreen: React.FC = () => {
   const navigation = useNavigation();
+  const { dispatch } = useStore();
   const ob = useOnboarding();
   const {
     gate,
@@ -347,8 +350,14 @@ export const StatusGateScreen: React.FC = () => {
           onResubmit={async () => {
             try {
               await onboardingApi.resubmitForReview();
+              dispatch({ type: 'ui/setToast', value: 'Submitted for review' });
               await refreshStatus({ silent: true });
-            } catch { /* silent */ }
+            } catch (e) {
+              dispatch({
+                type: 'ui/setToast',
+                value: e instanceof ApiError ? e.message : 'Could not submit for review. Please try again.',
+              });
+            }
           }}
         />
       ) : null}

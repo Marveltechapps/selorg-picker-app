@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 import { Screen } from '../../components/common/Screen';
 import { AppHeader } from '../../components/common/AppHeader';
 import { Icon } from '../../components/icons/Icon';
@@ -95,14 +95,27 @@ export const DeviceStatusScreen: React.FC = () => {
                 />
                 <OutlineButton
                   label="Return device"
-                  onPress={async () => {
-                    try {
-                      await profileApi.returnDevice();
-                      toast('Device returned');
-                      refetch();
-                    } catch (e) {
-                      toast(e instanceof Error ? e.message : 'Could not return device');
-                    }
+                  onPress={() => {
+                    Alert.alert(
+                      'Return device?',
+                      'Hand the device back to your hub manager. You will not be able to pick orders until a new device is assigned.',
+                      [
+                        { text: 'Cancel', style: 'cancel' },
+                        {
+                          text: 'Return device',
+                          style: 'destructive',
+                          onPress: async () => {
+                            try {
+                              await profileApi.returnDevice();
+                              toast('Device returned');
+                              refetch();
+                            } catch (e) {
+                              toast(e instanceof Error ? e.message : 'Could not return device');
+                            }
+                          },
+                        },
+                      ],
+                    );
                   }}
                   style={styles.returnBtn}
                 />

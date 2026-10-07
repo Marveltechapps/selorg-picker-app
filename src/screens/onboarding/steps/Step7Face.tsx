@@ -9,7 +9,7 @@ import { profileApi } from '../../../services/api/profileApi';
 import { ApiError } from '../../../services/api/client';
 import { useStore } from '../../../store/AppStore';
 import { useLayout } from '../../../hooks/useLayout';
-import { pickProfilePhoto } from '../../../services/media/pickDocumentImage';
+import { captureFacePhoto } from '../../../services/media/pickDocumentImage';
 
 export const Step7Face: React.FC = () => {
   const ob = useOnboarding();
@@ -25,7 +25,7 @@ export const Step7Face: React.FC = () => {
     locked.current = true;
     setBusy(true);
     try {
-      const photo = await pickProfilePhoto();
+      const photo = await captureFacePhoto();
       if (!photo?.uri) {
         dispatch({ type: 'ui/setToast', value: 'Capture a face photo to continue' });
         return;

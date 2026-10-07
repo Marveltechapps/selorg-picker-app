@@ -79,7 +79,7 @@ export function useAuth() {
       dispatch({ type: 'auth/setOtp', value: '' });
       dispatch({
         type: 'ui/setToast',
-        value: auth.channel === 'email' ? 'OTP sent to your email' : 'OTP sent via SMS',
+        value: auth.channel === 'email' ? 'OTP sent to your email' : `OTP sent via ${otpChannelLabel}`,
       });
       navigate('Auth', { screen: 'Otp' });
     } catch (e) {
@@ -98,7 +98,7 @@ export function useAuth() {
     } finally {
       dispatch({ type: 'auth/setBusy', value: false });
     }
-  }, [auth, dispatch]);
+  }, [auth, dispatch, otpChannelLabel]);
 
   const verifyOtp = useCallback(async () => {
     if (auth.busy) return;
@@ -177,14 +177,14 @@ export function useAuth() {
       dispatch({ type: 'auth/setOtp', value: '' });
       dispatch({
         type: 'ui/setToast',
-        value: auth.channel === 'email' ? 'OTP resent to your email' : 'OTP resent via SMS',
+        value: auth.channel === 'email' ? 'OTP resent to your email' : `OTP resent via ${otpChannelLabel}`,
       });
     } catch (e) {
       dispatch({ type: 'ui/setToast', value: isApiError(e) ? e.message : 'Failed to resend OTP' });
     } finally {
       setResending(false);
     }
-  }, [auth, dispatch, resending]);
+  }, [auth, dispatch, resending, otpChannelLabel]);
 
   const logout = useCallback(async () => {
     if (loggingOut) return;

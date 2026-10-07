@@ -24,7 +24,8 @@ export const StatusBadge: React.FC<Props> = ({ label, tone = 'success', small = 
       style={[
         styles.badge,
         weight(800),
-        { backgroundColor: c.bg, color: c.fg, fontSize: small ? 11 : 11.5, paddingVertical: small ? 3 : 4 },
+        small ? styles.small : styles.regular,
+        { backgroundColor: c.bg, color: c.fg },
       ]}>
       {label}
     </Text>
@@ -33,4 +34,6 @@ export const StatusBadge: React.FC<Props> = ({ label, tone = 'success', small = 
 
 const styles = StyleSheet.create({
   badge: { paddingHorizontal: 10, borderRadius: 8, overflow: 'hidden' },
+  small: { fontSize: 11, paddingVertical: 3 },
+  regular: { fontSize: 11.5, paddingVertical: 4 },
 });

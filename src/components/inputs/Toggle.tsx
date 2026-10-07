@@ -17,14 +17,18 @@ export const Toggle: React.FC<Props> = ({ value, onToggle, disabled = false }) =
     accessibilityState={{ checked: value, disabled }}
     style={[
       styles.track,
-      { backgroundColor: value ? colors.primary : colors.toggleOff, opacity: disabled ? 0.55 : 1 },
+      { backgroundColor: value ? colors.primary : colors.toggleOff },
+      disabled && styles.disabled,
     ]}>
-    <View style={[styles.knob, { left: value ? 21 : 3 }]} />
+    <View style={[styles.knob, value ? styles.knobOn : styles.knobOff]} />
   </Pressable>
 );
 
 const styles = StyleSheet.create({
   track: { width: 46, height: 28, borderRadius: 15, justifyContent: 'center' },
+  disabled: { opacity: 0.55 },
+  knobOn: { left: 21 },
+  knobOff: { left: 3 },
   knob: {
     position: 'absolute',
     top: 3,

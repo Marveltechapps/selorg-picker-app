@@ -61,7 +61,6 @@ export type Action =
   | { type: 'attendance/setTab'; tab: AttendanceTab }
   // ---- settings ----
   | { type: 'settings/toggle'; key: keyof SettingsState }
-  | { type: 'settings/setLang'; value: Language }
   | { type: 'settings/hydrate'; value: Partial<SettingsState & { lang: Language }> }
   // ---- wallet ----
   | { type: 'wallet/openWithdraw' }

@@ -8,6 +8,15 @@ export const notificationApi = {
     const { items } = await requestPaginated<AppNotification>('/notifications', { query });
     return items;
   },
+  async listPage(page: number, limit = 20): Promise<{ items: AppNotification[]; hasMore: boolean }> {
+    const { items, pagination } = await requestPaginated<AppNotification>('/notifications', {
+      query: { page, limit },
+    });
+    return {
+      items,
+      hasMore: pagination ? Boolean(pagination.hasNextPage) : items.length >= limit,
+    };
+  },
   markAllRead() {
     return request('/notifications/read-all', { method: 'PUT' });
   },

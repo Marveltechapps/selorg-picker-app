@@ -12,6 +12,8 @@ import { useLiveRefresh } from '../../hooks/useLiveRefresh';
 import { performanceApi } from '../../services/api/performanceApi';
 import type { PerformancePeriodKey } from '../../types/api';
 
+const BAR_MUTED = '#CDE7D5';
+
 const PERIODS: { key: PerformancePeriodKey; label: string }[] = [
   { key: 'today', label: 'Today' },
   { key: 'week', label: 'This Week' },
@@ -142,7 +144,7 @@ export const PerformanceScreen: React.FC = () => {
                         <View
                           style={[
                             styles.bar,
-                            { height: `${b.pct}%`, backgroundColor: b.highlight ? colors.primary : '#CDE7D5' },
+                            { height: `${b.pct}%`, backgroundColor: b.highlight ? colors.primary : BAR_MUTED },
                           ]}
                         />
                       </View>

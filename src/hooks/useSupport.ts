@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { useStore } from '../store/AppStore';
 import { supportApi } from '../services/api/supportApi';
 import { ApiError } from '../services/api/client';
+
+const CHAT_POLL_MS = 5000;
 
 export function useSupport() {
   const { state, dispatch } = useStore();
@@ -21,6 +25,24 @@ export function useSupport() {
   useEffect(() => {
     loadChat().catch(() => undefined);
   }, [loadChat]);
+
+  // Agent replies arrive only via this poll (no socket); paused when backgrounded or sending.
+  useFocusEffect(
+    useCallback(() => {
+      const id = setInterval(() => {
+        if (AppState.currentState === 'active' && !busyRef.current) {
+          loadChat().catch(() => undefined);
+        }
+      }, CHAT_POLL_MS);
+      const sub = AppState.addEventListener('change', next => {
+        if (next === 'active') loadChat().catch(() => undefined);
+      });
+      return () => {
+        clearInterval(id);
+        sub.remove();
+      };
+    }, [loadChat]),
+  );
 
   const sendChat = useCallback(
     async (overrideText?: string) => {

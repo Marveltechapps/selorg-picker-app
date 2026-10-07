@@ -12,7 +12,7 @@ interface Props {
 }
 
 export const EmptyState: React.FC<Props> = ({ icon, title, subtitle, compact = false }) => (
-  <View style={[styles.wrap, { paddingVertical: compact ? 44 : 70 }]}>
+  <View style={[styles.wrap, compact ? styles.wrapCompact : styles.wrapRegular]}>
     <View style={styles.circle}>
       <Icon name={icon} size={40} color={colors.inkDisabled} strokeWidth={1.8} />
     </View>
@@ -23,6 +23,8 @@ export const EmptyState: React.FC<Props> = ({ icon, title, subtitle, compact = f
 
 const styles = StyleSheet.create({
   wrap: { alignItems: 'center', paddingHorizontal: 30 },
+  wrapCompact: { paddingVertical: 44 },
+  wrapRegular: { paddingVertical: 70 },
   circle: {
     width: 82,
     height: 82,

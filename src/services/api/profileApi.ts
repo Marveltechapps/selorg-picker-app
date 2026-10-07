@@ -142,7 +142,7 @@ export const profileApi = {
       }`;
 
     const ocrType =
-      type === 'aadhar' || type === 'aadhaar' ? 'aadhaar' : type === 'pan' ? 'pan' : type === 'dl' ? 'dl' : undefined;
+      type === 'aadhar' ? 'aadhaar' : type === 'pan' ? 'pan' : type === 'dl' ? 'dl' : undefined;
 
     // Prefer multipart file upload (reliable on Android). Fall back to JSON Base64.
     if (photoUri) {
@@ -174,7 +174,7 @@ export const profileApi = {
           uploaded.url ||
           (uploaded.base64
             ? `data:${uploaded.mimeType || mime};base64,${uploaded.base64}`
-            : opts.base64
+            : opts?.base64
               ? `data:${mime};base64,${opts.base64}`
               : photoUri);
         return {
@@ -182,7 +182,7 @@ export const profileApi = {
           type,
           side: opts?.side ?? null,
           url: dataUri,
-          base64: uploaded.base64 || opts.base64,
+          base64: uploaded.base64 || opts?.base64,
           mimeType: uploaded.mimeType || mime,
           fileName: uploaded.fileName || name,
           status: 'pending',

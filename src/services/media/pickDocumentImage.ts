@@ -120,3 +120,8 @@ export function pickDocumentImage(
 export function pickProfilePhoto(): Promise<PickedDocumentImage | null> {
   return pickDocumentImage('Change profile photo', { cameraType: 'front' });
 }
+
+/** Face verification — live front-camera capture only; gallery images are not accepted. */
+export function captureFacePhoto(): Promise<PickedDocumentImage | null> {
+  return fromCamera('front');
+}

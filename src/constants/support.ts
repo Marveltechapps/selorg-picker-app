@@ -1,6 +1,6 @@
 import { colors } from '../theme';
 import { config } from './config';
-import type { IconName, Language } from '../types';
+import type { IconName } from '../types';
 
 export const helpActions: { icon: IconName; color: string; bg: string; label: string; sub: string; action: 'chat' | 'call' | 'mail' }[] = [
   { icon: 'chat', color: colors.primary, bg: colors.primarySoftBg, label: 'Chat with support', sub: 'Message the Selorg support team', action: 'chat' },
@@ -16,11 +16,10 @@ export const settingsRows: { key: 'push' | 'shiftRem' | 'payout' | 'incentive' |
   { key: 'sound', label: 'In-app sounds', sub: 'Scan & success chimes' },
 ];
 
-/** Matches selorg-service `PICKER_LANGUAGE_CATALOG` / `PICKER_LANGUAGES`. */
-export const languageOptions: readonly { label: string; value: Language }[] = [
-  { label: 'English', value: 'en' },
-  { label: 'हिन्दी', value: 'hi' },
-  { label: 'ಕನ್ನಡ', value: 'kn' },
-  { label: 'தமிழ்', value: 'ta' },
-  { label: 'తెలుగు', value: 'te' },
-] as const;
+export const deletionReasons: readonly string[] = [
+  'Found another job',
+  'Not enough shifts or earnings',
+  'Moving to another city',
+  'Privacy concerns',
+  'Other',
+];

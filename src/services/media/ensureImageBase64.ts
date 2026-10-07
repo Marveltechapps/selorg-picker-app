@@ -67,7 +67,8 @@ function stripDataUriPrefix(raw: string): string {
 
 function base64ToBytesPrefix(b64: string, maxBytes = 64): Uint8Array {
   const clean = stripDataUriPrefix(b64);
-  const atobFn = typeof globalThis.atob === 'function' ? globalThis.atob.bind(globalThis) : null;
+  const g = globalThis as unknown as { atob?: (data: string) => string };
+  const atobFn = typeof g.atob === 'function' ? g.atob.bind(globalThis) : null;
   if (!atobFn) return new Uint8Array();
   // Decode a small prefix only (magic-byte detection).
   const charsNeeded = Math.ceil((maxBytes * 4) / 3) + 4;

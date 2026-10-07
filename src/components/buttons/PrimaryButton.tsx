@@ -48,7 +48,7 @@ export const PrimaryButton: React.FC<Props> = ({
       disabled={blocked}
       accessibilityRole="button"
       accessibilityState={{ disabled: blocked }}
-      style={[styles.btn, { backgroundColor: bg, height, opacity: pressed && !blocked ? 0.9 : 1 }, style]}>
+      style={[styles.btn, { backgroundColor: bg, height }, pressed && !blocked && styles.pressed, style]}>
       {loading ? (
         <ActivityIndicator color={colors.white} />
       ) : (
@@ -60,5 +60,6 @@ export const PrimaryButton: React.FC<Props> = ({
 
 const styles = StyleSheet.create({
   btn: { borderRadius: 14, alignItems: 'center', justifyContent: 'center', alignSelf: 'stretch' },
+  pressed: { opacity: 0.9 },
   label: { color: colors.white },
 });

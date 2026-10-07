@@ -193,6 +193,10 @@ export interface AppNotification {
   title: string;
   body: string;
   time: string;
+  read?: boolean;
+  /** Backend category, e.g. 'shift' for admin shift changes. */
+  type?: string;
+  createdAt?: string;
 }
 
 // ---- documents / device ----
@@ -222,7 +226,8 @@ export interface SettingsState {
   sound: boolean;
 }
 /** Matches selorg-service `PICKER_LANGUAGES`. */
-export type Language = 'en' | 'hi' | 'kn' | 'ta' | 'te';
+/** The app ships in English only. */
+export type Language = 'en';
 
 // ---- shared UI ----
 export type BadgeTone = 'success' | 'warning' | 'danger' | 'neutral' | 'info';
