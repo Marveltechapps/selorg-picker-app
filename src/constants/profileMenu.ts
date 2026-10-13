@@ -1,4 +1,5 @@
 import type { MainStackParamList } from '../navigation/navigationTypes';
+import { colors } from '../theme';
 
 /** Keys of `menu` in GET /user/profile/overview. */
 export type ProfileMenuKey =
@@ -24,11 +25,11 @@ export const profileMenu: ReadonlyArray<{
   emptySub: string;
   target: keyof MainStackParamList;
 }> = [
-  { key: 'device', icon: 'phone', color: '#1E8E43', bg: '#EAF5EC', title: 'Device Status', emptySub: 'No device assigned', target: 'DeviceStatus' },
+  { key: 'device', icon: 'phone', color: colors.primaryText, bg: colors.primarySoftBg, title: 'Device Status', emptySub: 'No device assigned', target: 'DeviceStatus' },
   { key: 'personalInfo', icon: 'user', color: '#0E8F8A', bg: '#E0F2F0', title: 'Personal Information', emptySub: 'Phone, address & emergency', target: 'PersonalInfo' },
-  { key: 'workHistory', icon: 'clock', color: '#1E8E43', bg: '#EAF5EC', title: 'Work History', emptySub: 'Attendance & shift records', target: 'WorkHistory' },
+  { key: 'workHistory', icon: 'clock', color: colors.primaryText, bg: colors.primarySoftBg, title: 'Work History', emptySub: 'Attendance & shift records', target: 'WorkHistory' },
   { key: 'documents', icon: 'file', color: '#E8A317', bg: '#FCF2DC', title: 'Documents', emptySub: 'No verified documents yet', target: 'Documents' },
-  { key: 'bank', icon: 'card', color: '#1E8E43', bg: '#EAF5EC', title: 'Bank Account', emptySub: 'No bank account added', target: 'BankDetails' },
+  { key: 'bank', icon: 'card', color: colors.primaryText, bg: colors.primarySoftBg, title: 'Bank Account', emptySub: 'No bank account added', target: 'BankDetails' },
   { key: 'payouts', icon: 'wallet', color: '#0E8F8A', bg: '#E0F2F0', title: 'Payouts', emptySub: 'Earnings & payment history', target: 'Payouts' },
   { key: 'training', icon: 'book', color: '#E8A317', bg: '#FCF2DC', title: 'Training', emptySub: 'No training modules yet', target: 'Training' },
   { key: 'support', icon: 'settings', color: '#5E6E63', bg: '#EFF3EE', title: 'Support & Settings', emptySub: 'Help, FAQs & notifications', target: 'SupportSettings' },

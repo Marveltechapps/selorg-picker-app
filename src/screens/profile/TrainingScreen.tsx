@@ -82,7 +82,7 @@ export const TrainingScreen: React.FC = () => {
                     style={styles.row}
                     onPress={() => openVideo('profile', i, label, m.videoId)}>
                     <View style={[styles.mark, { backgroundColor: isDone ? colors.primary : colors.inkGreen }]}>
-                      <Icon name={isDone ? 'check' : 'play'} size={18} color={colors.white} strokeWidth={2.6} />
+                      <Icon name={isDone ? 'check' : 'play'} size={18} color={isDone ? colors.onPrimary : colors.white} strokeWidth={2.6} />
                     </View>
                     <View style={styles.flex1}>
                       <Text style={[styles.name, weight(800)]}>{label}</Text>

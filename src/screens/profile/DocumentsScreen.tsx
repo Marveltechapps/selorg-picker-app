@@ -122,7 +122,7 @@ export const DocumentsScreen: React.FC = () => {
                   accessibilityLabel={`${d.label}, ${pill.label}`}>
                   <IconChip
                     name="file"
-                    color={missing ? colors.amber : colors.primary}
+                    color={missing ? colors.amber : colors.primaryText}
                     bg={missing ? colors.amberBg : colors.primarySoftBg}
                   />
                   <View style={styles.flex1}>

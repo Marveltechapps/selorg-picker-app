@@ -20,7 +20,7 @@ export const Avatar: React.FC<Props> = ({
   size = 44,
   radius = 14,
   bg = colors.primary,
-  fg = colors.white,
+  fg = colors.onPrimary,
   fontSize = 17,
   style,
 }) => (

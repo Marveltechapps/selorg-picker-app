@@ -133,7 +133,7 @@ export const HomeScreen: React.FC = () => {
                     style={[
                       styles.statValue,
                       weight(700),
-                      { color: presence.kind === 'on_site' ? colors.primary : colors.amber },
+                      { color: presence.kind === 'on_site' ? colors.primaryText : colors.amber },
                     ]}
                   >
                     {presence.kind === 'on_site' ? 'On site ✓' : presenceLabel(presence.kind)}
@@ -205,7 +205,7 @@ export const HomeScreen: React.FC = () => {
                   <View style={styles.inactiveRow}>
                     <View style={styles.activeLeft}>
                       <View style={styles.clockChip}>
-                        <Icon name="clock" size={18} color={colors.primary} strokeWidth={2} />
+                        <Icon name="clock" size={18} color={colors.primaryText} strokeWidth={2} />
                       </View>
                       <Text style={[styles.todayShift, weight(700)]}>Today's Shift</Text>
                       {shiftStatus === 'BOOKED' || shiftStatus === 'ACTIVE' ? (
@@ -262,7 +262,7 @@ export const HomeScreen: React.FC = () => {
             <View style={styles.row12}>
               <View style={styles.metricTile}>
                 <View style={[styles.metricIcon, { backgroundColor: colors.primary }]}>
-                  <Icon name="zap" size={22} color={colors.white} />
+                  <Icon name="zap" size={22} color={colors.onPrimary} />
                 </View>
                 <Text style={[styles.metricValue, mono(24)]}>{home.metrics?.incentivesToday || '—'}</Text>
                 <Text style={styles.metricLabel}>Incentives Today</Text>
@@ -341,7 +341,7 @@ const styles = StyleSheet.create({
   hubName: { fontSize: 18 },
   livePill: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: colors.primarySoftBg, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 7 },
   liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.primary },
-  liveText: { fontSize: 10.5, color: colors.primary },
+  liveText: { fontSize: 10.5, color: colors.primaryText },
   hubAddress: { fontSize: 13, color: colors.inkSecondary, marginBottom: 14 },
   hubStats: { flexDirection: 'row', gap: 20, marginBottom: 14 },
   statLabel: { fontSize: 11.5, color: colors.inkMuted, ...weight(600) },
@@ -350,14 +350,14 @@ const styles = StyleSheet.create({
   activeRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: colors.primarySoftBg, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, marginBottom: 10 },
   activeLeft: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   activeDot: { width: 11, height: 11, borderRadius: 6, backgroundColor: colors.primary },
-  activeLabel: { fontSize: 15, color: colors.primary },
+  activeLabel: { fontSize: 15, color: colors.primaryText },
   timerPill: { color: colors.primaryDark, backgroundColor: colors.white, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8, overflow: 'hidden' },
   inactiveRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
   clockChip: { width: 34, height: 34, borderRadius: 10, backgroundColor: colors.neutralGreenBg, alignItems: 'center', justifyContent: 'center' },
   todayShift: { fontSize: 14 },
   statusChip: { fontSize: 10.5, color: colors.inkSecondary, backgroundColor: colors.neutralGreenBg, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6, overflow: 'hidden' },
-  statusChipLive: { color: colors.primary, backgroundColor: colors.primarySoftBg },
-  shiftWindow: { fontSize: 14, color: colors.primary },
+  statusChipLive: { color: colors.primaryText, backgroundColor: colors.primarySoftBg },
+  shiftWindow: { fontSize: 14, color: colors.primaryText },
   hubFooter: { marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.borderSoft },
   hubFooterText: { fontSize: 12, color: colors.inkMuted, textAlign: 'center', ...weight(600) },
 
@@ -377,7 +377,7 @@ const styles = StyleSheet.create({
   perfCard: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 18, padding: 18, ...shadows.card },
   perfHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
   perfTitle: { fontSize: 16 },
-  perfPill: { backgroundColor: colors.primarySoftBg, color: colors.primary, fontSize: 11.5, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8, overflow: 'hidden' },
+  perfPill: { backgroundColor: colors.primarySoftBg, color: colors.primaryText, fontSize: 11.5, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8, overflow: 'hidden' },
   perfRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 7 },
   perfLabel: { fontSize: 13.5, color: colors.inkSecondary, ...weight(600) },
   perfValue: { fontSize: 14 },

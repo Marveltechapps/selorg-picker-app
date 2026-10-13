@@ -1,6 +1,7 @@
 import { NativeModules, Platform } from 'react-native';
 import { DEV_LAN_HOSTS } from './devHosts.generated';
 import { APP_MODE, IS_PRODUCTION, PROD_API_BASE_URL, PROD_API_ORIGIN } from './env';
+import { brandConfig } from '../brands';
 
 /**
  * Dev API host:
@@ -154,7 +155,7 @@ export async function ensureReachableApiHost(): Promise<string> {
 
 /** App-wide configuration. `apiBaseUrl` follows the host pinned by `ensureReachableApiHost`. */
 export const config = {
-  appVersion: 'Selorg Picker v2.4.1 (build 241)',
+  appVersion: `${brandConfig.appName} v2.4.1 (build 241)`,
   get apiBaseUrl() {
     if (IS_PRODUCTION) return PROD_API_BASE_URL;
     return `http://${getActiveApiHost()}:${DEV_API_PORT}/api/v1/picker`;
@@ -164,10 +165,10 @@ export const config = {
   resendCooldownSec: 24,
   minWithdrawal: 100,
   geofenceMeters: 150,
-  supportPhone: '+91 9444183378',
-  supportEmail: 'selorginfo@gmail.com',
-  termsUrl: 'https://selorg.in/terms',
-  privacyUrl: 'https://selorg.in/privacy',
+  supportPhone: brandConfig.supportPhone,
+  supportEmail: brandConfig.supportEmail,
+  termsUrl: brandConfig.termsUrl,
+  privacyUrl: brandConfig.privacyUrl,
 };
 
 if (__DEV__) {

@@ -17,7 +17,7 @@ export const ShiftVerifySheet: React.FC = () => {
     <BottomSheet visible={shift.step === 'location'} onClose={shift.closeSheet} dismissable={!shift.busy}>
       <View style={styles.center}>
         <View style={styles.iconBox}>
-          <Icon name="pin" size={38} color={colors.primary} strokeWidth={2} />
+          <Icon name="pin" size={38} color={colors.primaryText} strokeWidth={2} />
         </View>
         <Text style={[styles.h1, weight(800)]}>Location verified</Text>
         <Text style={styles.copy}>
@@ -78,7 +78,7 @@ const styles = StyleSheet.create({
     marginBottom: 22,
   },
   locDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.primary },
-  locText: { color: colors.primary, fontSize: 13 },
+  locText: { color: colors.primaryText, fontSize: 13 },
   cancel: { paddingVertical: 12, marginTop: 6 },
   cancelText: { color: colors.inkMuted, fontSize: 13.5, textAlign: 'center', ...weight(600) },
 });

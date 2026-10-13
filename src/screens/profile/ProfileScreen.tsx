@@ -65,6 +65,7 @@ export const ProfileScreen: React.FC = () => {
                 size={60}
                 radius={18}
                 bg="rgba(255,255,255,0.16)"
+                fg={colors.white}
                 fontSize={22}
               />
               <View style={styles.flex1}>

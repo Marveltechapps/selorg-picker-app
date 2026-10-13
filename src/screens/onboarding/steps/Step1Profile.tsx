@@ -137,7 +137,7 @@ export const Step1Profile: React.FC = () => {
           {photoUri ? (
             <Image source={{ uri: photoUri }} style={styles.photoImage} />
           ) : (
-            <Icon name="user" size={34} color={colors.primary} strokeWidth={2} />
+            <Icon name="user" size={34} color={colors.primaryText} strokeWidth={2} />
           )}
           {photoUploading ? (
             <View style={styles.photoBusy}>
@@ -244,7 +244,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  photoLabel: { fontSize: 12.5, color: colors.primary },
+  photoLabel: { fontSize: 12.5, color: colors.primaryText },
   label: { fontSize: 12, ...weight(700), color: colors.ink, marginBottom: 8 },
   fieldError: { fontSize: 11.5, color: colors.danger, marginTop: 6 },
 });

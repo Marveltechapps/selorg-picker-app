@@ -36,7 +36,7 @@ const styles = StyleSheet.create({
     height: 66,
     maxHeight: 72,
     borderWidth: 2,
-    borderColor: colors.primary,
+    borderColor: colors.inputBorderFocus,
     backgroundColor: colors.surface,
     borderRadius: 14,
     textAlign: 'center',

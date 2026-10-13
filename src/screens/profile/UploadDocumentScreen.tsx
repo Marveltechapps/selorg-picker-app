@@ -716,7 +716,7 @@ const styles = StyleSheet.create({
   },
   requiredName: { fontSize: 14, color: ui.ink },
   requiredSub: { fontSize: 12, color: ui.muted, marginTop: 2 },
-  requiredCta: { fontSize: 13, color: colors.primary },
+  requiredCta: { fontSize: 13, color: colors.primaryText },
   sheetTitle: { fontSize: 18, color: ui.ink, marginBottom: 4 },
   sheetSub: { fontSize: 13, color: ui.muted, marginBottom: 16 },
   browseOption: {

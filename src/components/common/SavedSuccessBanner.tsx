@@ -10,7 +10,7 @@ const TONE: Record<Tone, { bg: string; border: string; icon: string; text: strin
   success: {
     bg: colors.primarySoftBg,
     border: colors.primaryTintBorder,
-    icon: colors.primary,
+    icon: colors.primaryText,
     text: colors.primaryDark,
     glyph: 'check',
   },

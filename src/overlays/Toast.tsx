@@ -32,7 +32,7 @@ export const Toast: React.FC = () => {
       ]}>
       <View style={styles.pill}>
         <View style={styles.check}>
-          <Icon name="check" size={10} color={colors.white} strokeWidth={3.4} />
+          <Icon name="check" size={10} color={colors.onPrimary} strokeWidth={3.4} />
         </View>
         <Text style={[styles.text, weight(700)]}>{message}</Text>
       </View>

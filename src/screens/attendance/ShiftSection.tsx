@@ -10,6 +10,7 @@ import { colors, weight, shadows } from '../../theme';
 import { useShiftBooking } from '../../hooks/useShiftBooking';
 import { breakLabel, deriveShiftCardState, durationLabel } from '../../utils/shiftState';
 import type { ShiftSlotDto } from '../../types/api';
+import { brandConfig } from '../../brands';
 
 const MY_KINDS = new Set(['started', 'booked_ready', 'booked_waiting', 'completed', 'expired']);
 
@@ -108,7 +109,7 @@ const ShiftCard: React.FC<{
         <View style={[styles.note, styles.noteLive]}>
           <View style={styles.liveRow}>
             <View style={styles.liveDot} />
-            <Text style={[styles.noteTitle, weight(800), { color: colors.primary }]}>Shift Started · ON SHIFT</Text>
+            <Text style={[styles.noteTitle, weight(800), { color: colors.primaryText }]}>Shift Started · ON SHIFT</Text>
           </View>
           <Text style={styles.noteText}>Started At: {slot.myStartedAtDisplay || '—'}</Text>
         </View>
@@ -147,7 +148,7 @@ export const ShiftSection: React.FC = () => {
       <EmptyState
         icon="shield"
         title="Shifts are only available for Pickers"
-        subtitle="This account is not registered as a Picker. Please use the correct Selorg app."
+        subtitle={`This account is not registered as a Picker. Please use the correct ${brandConfig.name} app.`}
       />
     );
   }
@@ -219,7 +220,7 @@ const styles = StyleSheet.create({
   identityName: { fontSize: 15.5, marginBottom: 2 },
   identitySub: { fontSize: 12.5, color: colors.inkSecondary },
   refresh: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10, backgroundColor: colors.primarySoftBg },
-  refreshText: { fontSize: 12.5, color: colors.primary },
+  refreshText: { fontSize: 12.5, color: colors.primaryText },
   staleNote: { fontSize: 12, color: colors.amberText, marginTop: 8 },
   section: { fontSize: 14, marginTop: 16, marginBottom: 10 },
   card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 16, padding: 16, marginBottom: 12, ...shadows.card },

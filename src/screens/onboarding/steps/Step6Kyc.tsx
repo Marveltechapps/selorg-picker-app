@@ -115,7 +115,7 @@ export const Step6Kyc: React.FC = () => {
       <View style={styles.uploadWrap}>
         {busy === 'aadhaar' ? (
           <View style={styles.uploading}>
-            <ActivityIndicator color={colors.primary} />
+            <ActivityIndicator color={colors.primaryText} />
             <Text style={[styles.uploadingText, weight(600)]}>Uploading Aadhaar…</Text>
           </View>
         ) : ob.kyc.aadhaarUrl ? (
@@ -131,7 +131,7 @@ export const Step6Kyc: React.FC = () => {
             label="Upload Aadhaar card"
             icon="upload"
             dashed
-            color={colors.primary}
+            color={colors.primaryText}
             height={54}
             onPress={() => { void uploadCard('aadhaar'); }}
             testID="ob-kyc-upload-aadhaar"
@@ -154,7 +154,7 @@ export const Step6Kyc: React.FC = () => {
       <View style={styles.uploadWrap}>
         {busy === 'pan' ? (
           <View style={styles.uploading}>
-            <ActivityIndicator color={colors.primary} />
+            <ActivityIndicator color={colors.primaryText} />
             <Text style={[styles.uploadingText, weight(600)]}>Uploading PAN…</Text>
           </View>
         ) : ob.kyc.panUrl ? (
@@ -170,7 +170,7 @@ export const Step6Kyc: React.FC = () => {
             label="Upload PAN card"
             icon="upload"
             dashed
-            color={colors.primary}
+            color={colors.primaryText}
             height={54}
             onPress={() => { void uploadCard('pan'); }}
             testID="ob-kyc-upload-pan"
@@ -205,7 +205,7 @@ const styles = StyleSheet.create({
     gap: 10,
     backgroundColor: colors.surface,
   },
-  uploadingText: { fontSize: 13, color: colors.primary },
+  uploadingText: { fontSize: 13, color: colors.primaryText },
   previewCard: {
     borderRadius: 14,
     borderWidth: 1,
@@ -216,7 +216,7 @@ const styles = StyleSheet.create({
   previewImage: { width: '100%', height: 160, backgroundColor: '#E8F0EA' },
   previewHint: {
     fontSize: 12.5,
-    color: colors.primary,
+    color: colors.primaryText,
     textAlign: 'center',
     paddingVertical: 10,
     paddingHorizontal: 12,

@@ -139,14 +139,15 @@ export const EditProfileScreen: React.FC = () => {
                 size={96}
                 radius={48}
                 bg={colors.inkGreen}
+                fg={colors.white}
                 fontSize={34}
               />
               {mode === 'edit' ? (
                 <View style={styles.camBadge}>
                   {uploading ? (
-                    <ActivityIndicator size="small" color={colors.white} />
+                    <ActivityIndicator size="small" color={colors.onPrimary} />
                   ) : (
-                    <Icon name="camera" size={15} color={colors.white} strokeWidth={1.8} />
+                    <Icon name="camera" size={15} color={colors.onPrimary} strokeWidth={1.8} />
                   )}
                 </View>
               ) : null}
@@ -274,7 +275,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  changePhoto: { color: colors.primary, fontSize: 13, marginTop: 10 },
+  changePhoto: { color: colors.primaryText, fontSize: 13, marginTop: 10 },
   label: { fontSize: 12, ...weight(600), color: colors.inkSecondary, marginBottom: 6 },
   segment: { marginBottom: 20 },
   fieldError: { fontSize: 11.5, color: colors.danger, marginTop: 6 },

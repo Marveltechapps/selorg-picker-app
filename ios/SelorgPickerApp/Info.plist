@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>SelorgPickerApp</string>
+	<string>$(BRAND_DISPLAY_NAME)</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -35,11 +35,11 @@
 		<true/>
 	</dict>
 	<key>NSCameraUsageDescription</key>
-	<string>Selorg needs camera access for KYC documents, your profile photo and scanning items.</string>
+	<string>$(BRAND_NAME) needs camera access for KYC documents, your profile photo and scanning items.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Selorg needs your location to confirm you are at the hub when starting or ending a shift.</string>
+	<string>$(BRAND_NAME) needs your location to confirm you are at the hub when starting or ending a shift.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Selorg needs photo library access to upload your KYC documents.</string>
+	<string>$(BRAND_NAME) needs photo library access to upload your KYC documents.</string>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIRequiredDeviceCapabilities</key>

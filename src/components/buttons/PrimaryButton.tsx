@@ -27,6 +27,7 @@ export const PrimaryButton: React.FC<Props> = ({
 }) => {
   const [pressed, setPressed] = useState(false);
   const blocked = disabled || loading;
+  const fg = danger || (disabled && !loading) ? colors.white : colors.onPrimary;
   const bg =
     loading
       ? danger
@@ -50,9 +51,9 @@ export const PrimaryButton: React.FC<Props> = ({
       accessibilityState={{ disabled: blocked }}
       style={[styles.btn, { backgroundColor: bg, height }, pressed && !blocked && styles.pressed, style]}>
       {loading ? (
-        <ActivityIndicator color={colors.white} />
+        <ActivityIndicator color={fg} />
       ) : (
-        <Text style={[styles.label, weight(800), { fontSize }]}>{label}</Text>
+        <Text style={[styles.label, weight(800), { fontSize, color: fg }]}>{label}</Text>
       )}
     </Pressable>
   );

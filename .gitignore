@@ -35,6 +35,7 @@ local.properties
 *.jks
 !debug.keystore
 keystore.properties
+keystore-*.properties
 !keystore.properties.example
 .kotlin/
 
@@ -83,3 +84,12 @@ src/constants/devHosts.generated.ts
 # Local build artifacts
 *.apk
 *.log
+
+# Environment files (brand config; never commit values)
+.env
+.env.*
+!.env.example
+env/**/.env
+env/**/.env.*
+!env/**/.env.example
+!env/**/.env.*.example

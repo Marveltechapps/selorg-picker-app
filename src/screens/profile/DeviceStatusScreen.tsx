@@ -74,7 +74,7 @@ export const DeviceStatusScreen: React.FC = () => {
                 <KeyValueRow key={`${r.k}-${i}`} label={r.k} value={r.v} last={i === rows.length - 1 && !device.lastSynced} />
               ))}
               {device.lastSynced ? (
-                <KeyValueRow label="Last synced" value={device.lastSynced} valueColor={colors.primary} last />
+                <KeyValueRow label="Last synced" value={device.lastSynced} valueColor={colors.primaryText} last />
               ) : null}
             </View>
 

@@ -22,13 +22,13 @@ export const StepTracker: React.FC<{ phase: number }> = ({ phase }) => (
               current && styles.dotCurrent,
             ]}>
             {done ? (
-              <Icon name="check" size={13} color={colors.white} strokeWidth={3} />
+              <Icon name="check" size={13} color={colors.onPrimary} strokeWidth={3} />
             ) : (
-              <Text style={[styles.num, weight(800), { color: active ? colors.white : colors.inkMuted2 }]}>{node}</Text>
+              <Text style={[styles.num, weight(800), { color: active ? colors.onPrimary : colors.inkMuted2 }]}>{node}</Text>
             )}
           </View>
           <Text
-            style={[styles.label, weight(600), { color: active ? colors.primary : colors.inkMuted2 }]}
+            style={[styles.label, weight(600), { color: active ? colors.primaryText : colors.inkMuted2 }]}
             numberOfLines={1}
             adjustsFontSizeToFit
             minimumFontScale={0.75}>

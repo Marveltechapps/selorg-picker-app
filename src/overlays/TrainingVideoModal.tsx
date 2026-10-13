@@ -6,6 +6,7 @@ import { colors, weight, fontFamily } from '../theme';
 import { useUI } from '../hooks/useUI';
 import { formatVideoTime } from '../utils/formatters';
 import { useLayout, CONTENT_MAX_WIDTH } from '../hooks/useLayout';
+import { brandConfig } from '../brands';
 
 export const TrainingVideoModal: React.FC = () => {
   const ui = useUI();
@@ -27,7 +28,7 @@ export const TrainingVideoModal: React.FC = () => {
             <Pressable style={styles.playBtn} onPress={ui.toggleVideoPlay}>
               <Icon name={ui.videoPlaying ? 'pause' : 'play'} size={30} color={colors.inkGreen} />
             </Pressable>
-            <Text style={styles.brand}>SELORG TRAINING</Text>
+            <Text style={styles.brand}>{`${brandConfig.name.toUpperCase()} TRAINING`}</Text>
           </View>
           <View style={styles.bar}>
             <View style={styles.track}>

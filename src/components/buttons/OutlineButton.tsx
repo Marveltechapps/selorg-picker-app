@@ -20,7 +20,7 @@ export const OutlineButton: React.FC<Props> = ({
   label,
   onPress,
   icon,
-  color = colors.primary,
+  color = colors.primaryText,
   height = 52,
   style,
   dashed = false,

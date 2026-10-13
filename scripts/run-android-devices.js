@@ -12,9 +12,22 @@ require('./adb-reverse-api');
 const root = path.resolve(__dirname, '..');
 const apk = path.join(root, 'android', 'app', 'build', 'outputs', 'apk', 'debug', 'app-debug.apk');
 const gradlew = path.join(root, 'android', process.platform === 'win32' ? 'gradlew.bat' : 'gradlew');
+// The native shell follows the active JS brand (npm run brand:<key>).
+const generated = path.join(root, 'src', 'brands', 'active.generated.ts');
+const brand = fs.existsSync(generated)
+  ? (/ACTIVE_BRAND_KEY\s*=\s*'([^']+)'/.exec(fs.readFileSync(generated, 'utf8')) || [])[1] || 'selorg'
+  : 'selorg';
+const BRANDS = {
+  selorg: { pkg: 'com.selorg.picker', label: 'Selorg Picker' },
+  sodakku: { pkg: 'com.sodakku.picker', label: 'Sodakku Picker' },
+};
+if (!BRANDS[brand]) {
+  console.error(`Unknown brand "${brand}" in src/brands/active.generated.ts`);
+  process.exit(1);
+}
 // applicationId (what gets installed) differs from the Kotlin namespace, so the
 // activity has to be named with its fully-qualified class, not the `/.` shorthand.
-const pkg = 'com.selorg.picker';
+const pkg = BRANDS[brand].pkg;
 const activity = `${pkg}/com.selorgpickerapp.MainActivity`;
 
 function deviceIds() {
@@ -47,7 +60,7 @@ if (!devices.length) {
 
 const assemble = spawnSync(
   `"${gradlew}"`,
-  ['assembleDebug', '-PreactNativeArchitectures=arm64-v8a,x86_64'],
+  ['assembleDebug', '-PreactNativeArchitectures=arm64-v8a,x86_64', `-Pbrand=${brand}`],
   {
     cwd: path.join(root, 'android'),
     stdio: 'inherit',
@@ -62,7 +75,7 @@ if (!fs.existsSync(apk)) {
 
 let failed = 0;
 for (const id of devices) {
-  console.log(`\nInstalling Selorg Picker on ${id}`);
+  console.log(`\nInstalling ${BRANDS[brand].label} on ${id}`);
   const ins = spawnSync('adb', ['-s', id, 'install', '-r', '-t', `"${apk}"`], {
     stdio: 'inherit',
     shell: true,

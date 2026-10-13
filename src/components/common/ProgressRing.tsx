@@ -21,7 +21,7 @@ export const ProgressRing: React.FC<Props> = ({
   color = colors.primary,
   track = colors.borderSoft,
   label,
-  labelColor = colors.primary,
+  labelColor = colors.primaryText,
   labelSize = 16,
 }) => {
   const r = (size - stroke) / 2;

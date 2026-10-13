@@ -8,8 +8,9 @@ import { colors, weight, shadows } from '../../theme';
 import { useAuth } from '../../hooks/useAuth';
 import { useLayout } from '../../hooks/useLayout';
 import { isOtp4 } from '../../utils/validators';
+import { brandAssets } from '../../brands';
 
-const logo = require('../../assets/images/selorg-logo.jpg');
+const logo = brandAssets.logo;
 
 export const OtpScreen: React.FC = () => {
   const auth = useAuth();
@@ -38,7 +39,7 @@ export const OtpScreen: React.FC = () => {
           <View style={styles.resendRow}>
             {auth.resendIn <= 0 ? (
               auth.resending ? (
-                <ActivityIndicator color={colors.primary} />
+                <ActivityIndicator color={colors.primaryText} />
               ) : (
                 <Pressable onPress={auth.resendOtp} hitSlop={8} disabled={auth.busy || auth.resending}>
                   <Text style={[styles.resendActive, weight(700)]}>Resend OTP</Text>
@@ -75,8 +76,8 @@ const styles = StyleSheet.create({
   logo: { width: 60, height: 60, borderRadius: 16, alignSelf: 'center', marginBottom: 14 },
   title: { fontSize: 20, textAlign: 'center', marginBottom: 8 },
   desc: { fontSize: 13.5, color: colors.inkSecondary, lineHeight: 22, textAlign: 'center', marginBottom: 26 },
-  strong: { color: colors.primary, ...weight(700) },
+  strong: { color: colors.primaryText, ...weight(700) },
   resendRow: { alignItems: 'center', marginTop: 20, marginBottom: 24 },
-  resendActive: { color: colors.primary, fontSize: 13 },
+  resendActive: { color: colors.primaryText, fontSize: 13 },
   resendWaiting: { color: colors.inkMuted, fontSize: 13 },
 });

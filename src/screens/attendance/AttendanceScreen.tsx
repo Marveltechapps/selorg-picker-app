@@ -62,8 +62,8 @@ export const AttendanceScreen: React.FC = () => {
             const active = att.tab === t.key;
             return (
               <Pressable key={t.key} style={[styles.tab, active && styles.tabActive]} onPress={() => att.setTab(t.key)}>
-                <Icon name={t.icon} size={18} color={active ? colors.primary : colors.inkMuted2} strokeWidth={1.9} />
-                <Text style={[styles.tabLabel, weight(700), { color: active ? colors.primary : colors.inkMuted2 }]}>{t.label}</Text>
+                <Icon name={t.icon} size={18} color={active ? colors.primaryText : colors.inkMuted2} strokeWidth={1.9} />
+                <Text style={[styles.tabLabel, weight(700), { color: active ? colors.primaryText : colors.inkMuted2 }]}>{t.label}</Text>
               </Pressable>
             );
           })}
@@ -118,7 +118,7 @@ export const AttendanceScreen: React.FC = () => {
                 <Text style={styles.hoursLabel}>Hours Worked Today</Text>
                 <Text style={mono(24)}>{hours}</Text>
               </View>
-              <ProgressRing size={88} stroke={8} pct={a.present.pct} label={`${a.present.pct}%`} labelColor={colors.primary} />
+              <ProgressRing size={88} stroke={8} pct={a.present.pct} label={`${a.present.pct}%`} labelColor={colors.primaryText} />
             </View>
 
             {att.tab === 'details' && todayShifts.length > 0 && (
@@ -195,7 +195,7 @@ export const AttendanceScreen: React.FC = () => {
                         </Text>
                       </View>
                       <View style={styles.otIcon}>
-                        <Icon name="zap" size={30} color={colors.white} />
+                        <Icon name="zap" size={30} color={colors.onPrimary} />
                       </View>
                     </View>
                     <Text style={[styles.weeklyTitle, weight(800)]}>Weekly Breakdown</Text>
@@ -213,7 +213,7 @@ export const AttendanceScreen: React.FC = () => {
                     ))}
                     <View style={styles.otEarnings}>
                       <View style={styles.otEarningsIcon}>
-                        <Icon name="trophy" size={24} color={colors.white} strokeWidth={2.2} />
+                        <Icon name="trophy" size={24} color={colors.onPrimary} strokeWidth={2.2} />
                       </View>
                       <View>
                         <Text style={styles.otSmall}>Total OT Earnings</Text>
@@ -284,7 +284,7 @@ const styles = StyleSheet.create({
   presentCard: { flexDirection: 'row', gap: 14, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 16, padding: 18, marginBottom: 16, ...shadows.card },
   presentRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 },
   presentDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.primary },
-  presentLabel: { fontSize: 16, color: colors.primary },
+  presentLabel: { fontSize: 16, color: colors.primaryText },
   dotIdle: { backgroundColor: colors.inkMuted },
   labelIdle: { color: colors.inkMuted },
   presentWindow: { fontSize: 12.5, color: colors.inkSecondary, marginBottom: 8 },
@@ -295,8 +295,8 @@ const styles = StyleSheet.create({
   chipNeutralText: { color: colors.inkSecondary },
   punchRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 14 },
   punchTick: { width: 16, height: 16, borderRadius: 8, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
-  punchTickText: { fontSize: 9, color: colors.white, fontWeight: '800' },
-  punchText: { fontSize: 12.5, color: colors.primary },
+  punchTickText: { fontSize: 9, color: colors.onPrimary, fontWeight: '800' },
+  punchText: { fontSize: 12.5, color: colors.primaryText },
   hoursLabel: { fontSize: 11.5, color: colors.inkMuted, marginBottom: 3 },
   card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 16, paddingHorizontal: 18, paddingVertical: 6, ...shadows.card },
   statusPill: { flexDirection: 'row', alignItems: 'center', gap: 6 },
@@ -310,7 +310,7 @@ const styles = StyleSheet.create({
   shiftRegValue: { color: colors.primaryDeep },
   shiftOtValue: { color: colors.amberText2 },
   dayTotals: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 12 },
-  statusText: { fontSize: 13.5, color: colors.primary },
+  statusText: { fontSize: 13.5, color: colors.primaryText },
   otSummary: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: colors.primarySoftBg, borderRadius: 16, padding: 18, marginBottom: 18 },
   otSmall: { fontSize: 13, color: colors.primaryDark, marginBottom: 6 },
   otRate: { fontSize: 12.5, color: colors.primaryDark, marginTop: 8 },
@@ -320,7 +320,7 @@ const styles = StyleSheet.create({
   weekName: { fontSize: 14 },
   weekRange: { fontSize: 12, color: colors.inkMuted },
   weekRight: { alignItems: 'flex-end' },
-  weekHrs: { fontSize: 16, color: colors.primary },
+  weekHrs: { fontSize: 16, color: colors.primaryText },
   weekAmt: { fontSize: 12, color: colors.inkMuted },
   otEarnings: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.primarySoftBg, borderRadius: 16, padding: 18, marginTop: 8 },
   otEarningsIcon: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
@@ -332,7 +332,7 @@ const styles = StyleSheet.create({
   calCircle: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
   calCircleSel: { backgroundColor: colors.primary },
   calNum: { fontSize: 12.5, color: colors.ink },
-  calNumSel: { color: colors.white },
+  calNumSel: { color: colors.onPrimary },
   calDot: { width: 4, height: 4, borderRadius: 2, marginTop: 2 },
   historyTiles: { flexDirection: 'row', gap: 12 },
   historyTile: { flex: 1, borderRadius: 16, padding: 18 },

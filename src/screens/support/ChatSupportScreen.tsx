@@ -16,8 +16,9 @@ import { Icon } from '../../components/icons/Icon';
 import { colors, weight } from '../../theme';
 import { useSupport } from '../../hooks/useSupport';
 import { useLayout } from '../../hooks/useLayout';
+import { brandAssets, brandConfig } from '../../brands';
 
-const logo = require('../../assets/images/selorg-logo.jpg');
+const logo = brandAssets.logo;
 const QUICK = ['My shift didn’t start', 'Payout not received', 'Device issue'];
 
 export const ChatSupportScreen: React.FC = () => {
@@ -37,7 +38,7 @@ export const ChatSupportScreen: React.FC = () => {
         <Image source={logo} style={styles.logo} />
         <View style={styles.flex1}>
           <Text style={[styles.name, weight(800)]} numberOfLines={1}>
-            Selorg Support
+            {brandConfig.name} Support
           </Text>
           <Text style={styles.status} numberOfLines={1}>
             Replies appear here automatically
@@ -66,7 +67,7 @@ export const ChatSupportScreen: React.FC = () => {
               <View key={i} style={[styles.msgRow, me ? styles.msgRowMe : styles.msgRowAgent]}>
                 <View style={{ maxWidth: bubbleMax }}>
                   <View style={[styles.bubble, me ? styles.bubbleMe : styles.bubbleAgent]}>
-                    <Text style={[styles.bubbleText, { color: me ? colors.white : colors.ink }]}>{m.text}</Text>
+                    <Text style={[styles.bubbleText, { color: me ? colors.onPrimary : colors.ink }]}>{m.text}</Text>
                   </View>
                   <Text
                     style={[
@@ -123,7 +124,7 @@ export const ChatSupportScreen: React.FC = () => {
               onPress={support.sendChat}
               hitSlop={6}
               disabled={!support.canSend}>
-              <Icon name="send" size={21} color={colors.white} strokeWidth={1.9} />
+              <Icon name="send" size={21} color={colors.onPrimary} strokeWidth={1.9} />
             </Pressable>
           </View>
         </View>
@@ -189,7 +190,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     minHeight: 36,
   },
-  quickText: { color: colors.primary, fontSize: 12 },
+  quickText: { color: colors.primaryText, fontSize: 12 },
   inputRow: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   input: {
     flex: 1,

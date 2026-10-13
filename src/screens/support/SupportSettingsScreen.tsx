@@ -81,7 +81,7 @@ export const SupportSettingsScreen: React.FC = () => {
       <View style={styles.body}>
         {settings.hydrating && !settings.hydrateError ? (
           <View style={styles.loadingWrap}>
-            <ActivityIndicator color={colors.primary} />
+            <ActivityIndicator color={colors.primaryText} />
             <Text style={styles.loadingText}>Loading preferences…</Text>
           </View>
         ) : null}

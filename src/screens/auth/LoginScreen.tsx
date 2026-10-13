@@ -21,12 +21,23 @@ import { SegmentedControl } from '../../components/inputs/SegmentedControl';
 import { Checkbox } from '../../components/inputs/Checkbox';
 import { PrimaryButton } from '../../components/buttons/PrimaryButton';
 import { config } from '../../constants/config';
+import { brandAssets, brandConfig } from '../../brands';
 
-const logo = require('../../assets/images/selorg-logo.jpg');
+const logo = brandAssets.logo;
+const onPrimaryIsLight = colors.onPrimary.toUpperCase() === '#FFFFFF';
 
 function openUrl(url: string, fallback: (msg: string) => void) {
   void Linking.openURL(url).catch(() => fallback('Unable to open link'));
 }
+
+const LegalLink: React.FC<{ url: string; label: string; toast: (msg: string) => void }> = ({ url, label, toast }) =>
+  url ? (
+    <Text style={styles.link} onPress={() => openUrl(url, toast)}>
+      {label}
+    </Text>
+  ) : (
+    <Text>{label}</Text>
+  );
 
 export const LoginScreen: React.FC = () => {
   const auth = useAuth();
@@ -45,7 +56,7 @@ export const LoginScreen: React.FC = () => {
 
   return (
     <View style={styles.root}>
-      <StatusBar barStyle="light-content" />
+      <StatusBar barStyle={onPrimaryIsLight ? 'light-content' : 'dark-content'} />
       <View style={[styles.greenBand, { height: bandHeight }]} />
       <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
         <KeyboardAvoidingView
@@ -62,7 +73,7 @@ export const LoginScreen: React.FC = () => {
                 <View style={[styles.logoWrap, { width: logoSize, height: logoSize, borderRadius: logoSize * 0.25 }]}>
                   <Image source={logo} style={styles.logo} />
                 </View>
-                <Text style={[styles.title, weight(800)]}>Selorg Picker</Text>
+                <Text style={[styles.title, weight(800)]}>{brandConfig.appName}</Text>
                 <Text style={styles.subtitle}>
                   {isSignup ? 'Create your workforce account' : 'Sign in to your workforce account'}
                 </Text>
@@ -129,14 +140,8 @@ export const LoginScreen: React.FC = () => {
                   <View style={styles.agreeWrap}>
                     <Checkbox checked={auth.agree} onToggle={auth.toggleAgree}>
                       <Text style={styles.agreeText}>
-                        I agree to the{' '}
-                        <Text style={styles.link} onPress={() => openUrl(config.termsUrl, toast)}>
-                          Terms
-                        </Text>{' '}
-                        and{' '}
-                        <Text style={styles.link} onPress={() => openUrl(config.privacyUrl, toast)}>
-                          Privacy Policy
-                        </Text>
+                        I agree to the <LegalLink url={config.termsUrl} label="Terms" toast={toast} /> and{' '}
+                        <LegalLink url={config.privacyUrl} label="Privacy Policy" toast={toast} />
                       </Text>
                     </Checkbox>
                   </View>
@@ -225,8 +230,13 @@ const styles = StyleSheet.create({
     ...shadows.logo,
   },
   logo: { width: '100%', height: '100%' },
-  title: { fontSize: 24, color: colors.white, letterSpacing: -0.4 },
-  subtitle: { fontSize: 14, color: 'rgba(255,255,255,0.88)', marginTop: 6, textAlign: 'center' },
+  title: { fontSize: 24, color: colors.onPrimary, letterSpacing: -0.4 },
+  subtitle: {
+    fontSize: 14,
+    color: onPrimaryIsLight ? 'rgba(255,255,255,0.88)' : colors.onPrimary,
+    marginTop: 6,
+    textAlign: 'center',
+  },
   body: { paddingHorizontal: 20, paddingBottom: 28, marginTop: -28, flex: 1 },
   card: {
     backgroundColor: colors.surface,

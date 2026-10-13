@@ -4,7 +4,7 @@ import { colors, weight } from '../../theme';
 import type { BadgeTone } from '../../types';
 
 const TONES: Record<BadgeTone, { bg: string; fg: string }> = {
-  success: { bg: colors.primarySoftBg, fg: colors.primary },
+  success: { bg: colors.primarySoftBg, fg: colors.primaryText },
   warning: { bg: colors.amberBg, fg: colors.amberText },
   danger: { bg: colors.dangerBg, fg: colors.danger },
   neutral: { bg: colors.neutralGreenBg, fg: colors.inkSecondary },

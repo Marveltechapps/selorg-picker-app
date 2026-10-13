@@ -106,9 +106,9 @@ export const NotificationsScreen: React.FC = () => {
               accessibilityRole="button"
               accessibilityLabel="Mark all as read">
               {markingAll ? (
-                <ActivityIndicator size="small" color={colors.primary} />
+                <ActivityIndicator size="small" color={colors.primaryText} />
               ) : (
-                <Icon name="check" size={20} color={colors.primary} strokeWidth={2.4} />
+                <Icon name="check" size={20} color={colors.primaryText} strokeWidth={2.4} />
               )}
             </Pressable>
           ) : null

@@ -30,7 +30,7 @@ export function SegmentedControl<T extends string>({ options, value, onChange, v
                 style={[
                   styles.pillLabel,
                   weight(active ? 700 : 600),
-                  { color: active ? colors.primary : colors.inkSecondary },
+                  { color: active ? colors.primaryText : colors.inkSecondary },
                 ]}
                 numberOfLines={1}
                 adjustsFontSizeToFit
@@ -66,7 +66,7 @@ export function SegmentedControl<T extends string>({ options, value, onChange, v
               style={[
                 styles.boxLabel,
                 weight(active ? 800 : 600),
-                { color: active ? colors.primary : colors.inkSecondary },
+                { color: active ? colors.primaryText : colors.inkSecondary },
               ]}
               numberOfLines={1}
               adjustsFontSizeToFit

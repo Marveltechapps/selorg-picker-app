@@ -24,7 +24,7 @@ export const Checkbox: React.FC<Props> = ({ checked, onToggle, size = 22, radius
           backgroundColor: checked ? colors.primary : colors.surface,
         },
       ]}>
-      {checked ? <Icon name="check" size={size * 0.6} color={colors.white} strokeWidth={3.2} /> : null}
+      {checked ? <Icon name="check" size={size * 0.6} color={colors.onPrimary} strokeWidth={3.2} /> : null}
     </View>
     {children}
   </Pressable>

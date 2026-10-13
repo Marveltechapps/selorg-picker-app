@@ -14,6 +14,7 @@ import { onboardingApi } from '../../services/api/onboardingApi';
 import { ApiError } from '../../services/api/client';
 import { useStore } from '../../store/AppStore';
 import type { IconName, StatusGate } from '../../types';
+import { brandConfig } from '../../brands';
 
 type ReviewPhase = 'under_review' | 'pending' | 'successful';
 
@@ -65,13 +66,13 @@ const VerificationCard: React.FC<{
     {items.map(r => (
       <View key={r.key || r.label} style={styles.reviewRow}>
         <View style={[styles.reviewMark, { backgroundColor: r.done ? colors.primary : colors.amber }]}>
-          <Text style={[styles.reviewMarkText, weight(800)]}>{r.done ? '✓' : '…'}</Text>
+          <Text style={[styles.reviewMarkText, weight(800), r.done && { color: colors.onPrimary }]}>{r.done ? '✓' : '…'}</Text>
         </View>
         <Text style={[styles.reviewLabel, weight(600)]} numberOfLines={2}>
           {r.label}
         </Text>
         <Text
-          style={[styles.reviewStatus, weight(700), { color: r.done ? colors.primary : colors.amber }]}
+          style={[styles.reviewStatus, weight(700), { color: r.done ? colors.primaryText : colors.amber }]}
           numberOfLines={1}>
           {r.status}
         </Text>
@@ -136,7 +137,7 @@ const GateBody: React.FC<{
           title={pending ? 'Application pending' : 'Application under review'}>
           <Text style={styles.copy}>
             Your profile, KYC, face verification and bank details were submitted.{' '}
-            <Text style={weight(700)}>A Selorg admin must approve your account</Text> before you can start picking.
+            <Text style={weight(700)}>A {brandConfig.name} admin must approve your account</Text> before you can start picking.
           </Text>
         </StatusHero>
         {verification.length > 0 ? (
@@ -151,7 +152,7 @@ const GateBody: React.FC<{
     const copy = approvedCopy(nextAction);
     return (
       <View style={styles.center}>
-        <StatusHero icon="check" bg={colors.primarySoftBg} tone={colors.primary} title="Application approved">
+        <StatusHero icon="check" bg={colors.primarySoftBg} tone={colors.primaryText} title="Application approved">
           <Text style={styles.copy}>{copy.body}</Text>
         </StatusHero>
         <PrimaryButton label={copy.cta} onPress={onApprovedContinue} style={styles.fullBtn} />

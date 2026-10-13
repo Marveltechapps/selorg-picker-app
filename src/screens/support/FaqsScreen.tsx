@@ -59,6 +59,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 16 },
   q: { flex: 1, fontSize: 14, color: colors.ink },
   chev: { width: 24, height: 24, borderRadius: 12, backgroundColor: colors.neutralGreenBg, alignItems: 'center', justifyContent: 'center' },
-  chevText: { fontSize: 16, color: colors.primary },
+  chevText: { fontSize: 16, color: colors.primaryText },
   a: { fontSize: 13, color: colors.inkSecondary, lineHeight: 21, paddingBottom: 16 },
 });

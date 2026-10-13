@@ -49,7 +49,7 @@ export const BottomTabNavigator: React.FC = () => {
     <Tab.Navigator
       screenOptions={({ route }) => ({
         headerShown: false,
-        tabBarActiveTintColor: colors.primary,
+        tabBarActiveTintColor: colors.primaryText,
         tabBarInactiveTintColor: colors.inkMuted2,
         tabBarStyle: barStyle,
         tabBarLabelStyle: styles.label,

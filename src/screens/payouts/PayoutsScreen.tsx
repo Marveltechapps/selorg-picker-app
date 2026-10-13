@@ -57,7 +57,7 @@ function payoutMethodRow(
 function txnStatusLabel(status?: string): { label: string; color: string } {
   const s = (status || '').toLowerCase();
   if (s === 'completed' || s === 'paid' || s === 'success') {
-    return { label: 'Paid', color: colors.primary };
+    return { label: 'Paid', color: colors.primaryText };
   }
   if (s === 'pending' || s === 'processing' || s === 'approved') {
     return { label: 'Pending', color: colors.amber };
@@ -65,7 +65,7 @@ function txnStatusLabel(status?: string): { label: string; color: string } {
   if (s === 'failed' || s === 'rejected') {
     return { label: 'Failed', color: colors.danger };
   }
-  return { label: 'Paid', color: colors.primary };
+  return { label: 'Paid', color: colors.primaryText };
 }
 
 export const PayoutsScreen: React.FC = () => {
@@ -278,5 +278,5 @@ const styles = StyleSheet.create({
   txnMonth: { fontSize: 14 },
   txnMeta: { fontSize: 12, color: colors.inkMuted },
   txnRight: { alignItems: 'flex-end' },
-  paid: { fontSize: 11, color: colors.primary },
+  paid: { fontSize: 11, color: colors.primaryText },
 });

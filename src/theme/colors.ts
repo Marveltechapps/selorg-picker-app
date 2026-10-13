@@ -1,20 +1,25 @@
 /**
  * Colour tokens — extracted verbatim from the source HTML inline styles.
- * See PICKER_UI_AUDIT.md § "Design system / Colour".
+ * See PICKER_UI_AUDIT.md § "Design system / Colour". The brand tokens come
+ * from the active brand in `src/brands`; their names are kept from the Selorg design.
  */
+import { brandColors } from '../brands';
+
 export const colors = {
-  // brand green
-  primary: '#1E8E43',
-  primaryDark: '#14672F',
-  primaryDeep: '#0E4A22',
-  inkGreen: '#123B22', // dark green cards (balance, profile, chat header, device)
-  primarySoftBg: '#EAF5EC', // success pill / selected radio / icon chip
-  primaryTintBorder: '#CFE7D5',
+  // brand
+  primary: brandColors.primary,
+  primaryText: brandColors.primaryText,
+  onPrimary: brandColors.onPrimary,
+  primaryDark: brandColors.primaryDark,
+  primaryDeep: brandColors.primaryDeep,
+  inkGreen: brandColors.inkGreen, // dark cards (balance, profile, chat header, device)
+  primarySoftBg: brandColors.primarySoftBg, // success pill / selected radio / icon chip
+  primaryTintBorder: brandColors.primaryTintBorder,
   neutralGreenBg: '#EFF3EE',
   neutralGreenBg2: '#F6F9F5',
   neutralGreenBg3: '#F6F8F5',
-  mint: '#8CE0A3',
-  railTint: '#BFE6C9',
+  mint: brandColors.mint,
+  railTint: brandColors.railTint,
 
   // teal (secondary flows / orders icon)
   teal: '#0E8F8A',
@@ -59,7 +64,7 @@ export const colors = {
 
   // inputs
   inputBorder: '#D8E0D8',
-  inputBorderFocus: '#1E8E43',
+  inputBorderFocus: brandColors.inputBorderFocus,
   inputBorderError: '#D64545',
   inputFill: '#FFFFFF',
 

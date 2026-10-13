@@ -65,14 +65,14 @@ export const Step7Face: React.FC = () => {
       {ob.faceDone ? (
         <>
           <View style={[styles.circleDone, { width: size, height: size, borderRadius: size / 2 }]}>
-            <Icon name="check" size={iconSize} color={colors.primary} strokeWidth={2.4} />
+            <Icon name="check" size={iconSize} color={colors.primaryText} strokeWidth={2.4} />
           </View>
           <Text style={[styles.verified, weight(800)]}>Face verified</Text>
         </>
       ) : (
         <>
           <View style={[styles.circleReady, { width: size, height: size, borderRadius: size / 2 }]}>
-            <Icon name="face" size={iconSize} color={colors.primary} />
+            <Icon name="face" size={iconSize} color={colors.primaryText} />
           </View>
           <PrimaryButton
             label={busy ? 'Verifying…' : 'Capture & verify'}
@@ -124,5 +124,5 @@ const styles = StyleSheet.create({
     marginBottom: 18,
   },
   cta: { alignSelf: 'stretch' },
-  verified: { fontSize: 14, color: colors.primary },
+  verified: { fontSize: 14, color: colors.primaryText },
 });
