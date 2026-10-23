@@ -14,10 +14,13 @@ import { ensureReachableApiHost } from './src/constants/config';
 import { ApiError, setUnauthorizedHandler } from './src/services/api/client';
 import { authApi } from './src/services/api/authApi';
 import { registerDevicePushToken } from './src/services/api/notificationApi';
+import { installPushTokenProvider } from './src/services/push/firebasePush';
 import { resolvePushToken } from './src/services/push/pushTokenProvider';
 import { storageService } from './src/services/storage/storageService';
 import { colors } from './src/theme';
 import { useShiftChangeWatcher } from './src/hooks/useShiftChangeWatcher';
+
+installPushTokenProvider();
 
 const navTheme = {
   dark: false,

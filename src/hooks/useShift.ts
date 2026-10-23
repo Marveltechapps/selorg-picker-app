@@ -187,6 +187,7 @@ export function useShift() {
           latitude: fix.latitude,
           longitude: fix.longitude,
           accuracyM: Math.round(fix.accuracyM),
+          mocked: fix.mocked,
         });
         dispatch({ type: 'shift/setPresence', value: { kind: 'on_site', checkedAt: Date.now() } });
         dispatch({ type: 'shift/startWork' });

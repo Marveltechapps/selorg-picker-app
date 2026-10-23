@@ -1,13 +1,14 @@
 import { useCallback, useState } from 'react';
 import { useStore } from '../store/AppStore';
 import { authApi } from '../services/api/authApi';
-import { registerDevicePushToken } from '../services/api/notificationApi';
+import { registerDevicePushToken, unregisterDevicePushToken } from '../services/api/notificationApi';
 import { type ApiError, isApiError } from '../services/api/client';
-import { ensureReachableApiHost } from '../constants/config';
+import { config, ensureReachableApiHost } from '../constants/config';
 import { routeFromOnboardingState } from '../navigation/postAuthRoute';
+import { deleteDevicePushToken } from '../services/push/firebasePush';
 import { resolvePushToken } from '../services/push/pushTokenProvider';
 import { storageService } from '../services/storage/storageService';
-import { isEmail, isPhone10, isOtp4 } from '../utils/validators';
+import { isEmail, isPhone10, isLoginOtp } from '../utils/validators';
 import { resetTo, navigate, resetToNested } from '../navigation/navigationRef';
 import type { AuthIntent, LoginChannel } from '../types';
 
@@ -40,7 +41,7 @@ export function useAuth() {
 
   const contactOk = auth.channel === 'email' ? isEmail(auth.loginEmail) : isPhone10(auth.loginPhone);
   const canSend = contactOk && auth.agree && !auth.busy;
-  const canVerify = isOtp4(auth.otp) && !auth.busy;
+  const canVerify = isLoginOtp(auth.otp) && !auth.busy;
 
   const contact = auth.channel === 'email' ? auth.loginEmail : auth.loginPhone;
 
@@ -102,8 +103,8 @@ export function useAuth() {
 
   const verifyOtp = useCallback(async () => {
     if (auth.busy) return;
-    if (!isOtp4(auth.otp)) {
-      dispatch({ type: 'ui/setToast', value: 'Enter the 4-digit OTP' });
+    if (!isLoginOtp(auth.otp)) {
+      dispatch({ type: 'ui/setToast', value: `Enter the ${config.otpLength}-digit OTP` });
       return;
     }
     dispatch({ type: 'auth/setBusy', value: true });
@@ -190,6 +191,8 @@ export function useAuth() {
     if (loggingOut) return;
     setLoggingOut(true);
     try {
+      await unregisterDevicePushToken();
+      await deleteDevicePushToken();
       await authApi.logout();
     } catch {
       // Always clear local session even if the network call fails

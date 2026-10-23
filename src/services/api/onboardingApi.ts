@@ -170,23 +170,6 @@ export const onboardingApi = {
     });
   },
 
-  requestManagerOtp() {
-    return request('/manager/request-otp', { method: 'POST' });
-  },
-
-  verifyManagerOtp(payload: { otp: string }) {
-    return request('/manager/verify-otp', { method: 'POST', body: payload });
-  },
-
-  /** Verify manager OTP then assign the HHD. */
-  async confirmDeviceCollection(payload: { otp: string; deviceId?: string }) {
-    await request('/manager/verify-otp', { method: 'POST', body: { otp: payload.otp } });
-    return request<{ acknowledged: boolean; deviceId: string }>('/devices/collection-complete', {
-      method: 'POST',
-      body: payload.deviceId ? { deviceId: payload.deviceId } : {},
-    });
-  },
-
   registerAtDarkStore(payload: { storeId?: string; hubId?: string }) {
     return request('/dark-store-login', {
       method: 'POST',

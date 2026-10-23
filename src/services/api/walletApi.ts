@@ -69,8 +69,4 @@ export const walletApi = {
   getWithdrawalRequest(requestId: string) {
     return request<WithdrawalRequestDto>(`/wallet/withdrawal-requests/${requestId}`);
   },
-
-  deposit(payload: { amount: number; method: string }) {
-    return request('/wallet/deposit', { method: 'POST', body: payload });
-  },
 };

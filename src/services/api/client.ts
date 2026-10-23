@@ -65,6 +65,21 @@ export function isApiError(error: unknown): error is ApiError {
   );
 }
 
+/** GET and keyed writes can be sent again. Other POSTs may already have been saved. */
+function canRetryAfterNetworkFailure(options: RequestOptions): boolean {
+  const method = String(options.method || 'GET').toUpperCase();
+  if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') return true;
+  const headers = (options.headers || {}) as Record<string, string>;
+  const headerKey = headers['Idempotency-Key'] || headers['idempotency-key'] || headers['X-Idempotency-Key'];
+  if (typeof headerKey === 'string' && headerKey.trim()) return true;
+  const body = options.body;
+  if (body && typeof body === 'object' && !Array.isArray(body)) {
+    const key = (body as { idempotencyKey?: unknown }).idempotencyKey;
+    if (typeof key === 'string' && key.trim()) return true;
+  }
+  return false;
+}
+
 function extractMessage(parsed: unknown, fallback: string): string {
   if (!parsed || typeof parsed !== 'object') return fallback;
   const p = parsed as {
@@ -234,11 +249,19 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     return parsed as T;
   } catch (err) {
     if (isApiError(err)) throw err;
-    // Stale adb-reverse / OkHttp sockets often fail the first POST even though
-    // GET /health on the same host succeeds. Always retry the original call once.
-    if (!skipHostFailover) {
+    // Retry only reads and writes that carry an idempotency key. A timed-out POST
+    // may already have created a ticket, bank account, or onboarding submission.
+    if (!skipHostFailover && canRetryAfterNetworkFailure(options)) {
       await ensureReachableApiHost();
       return request<T>(path, { ...options, skipHostFailover: true });
+    }
+    if (!skipHostFailover && !canRetryAfterNetworkFailure(options)) {
+      throw new ApiError(
+        0,
+        'This request may have reached the server. Check before trying again.',
+        undefined,
+        'UNSAFE_RETRY',
+      );
     }
     const name = (err as Error)?.name;
     const message = String((err as Error)?.message || '');

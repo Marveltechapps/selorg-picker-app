@@ -7,7 +7,8 @@ import { PrimaryButton } from '../../components/buttons/PrimaryButton';
 import { colors, weight, shadows } from '../../theme';
 import { useAuth } from '../../hooks/useAuth';
 import { useLayout } from '../../hooks/useLayout';
-import { isOtp4 } from '../../utils/validators';
+import { config } from '../../constants/config';
+import { isLoginOtp } from '../../utils/validators';
 
 const logo = require('../../assets/images/selorg-logo.jpg');
 
@@ -24,14 +25,14 @@ export const OtpScreen: React.FC = () => {
           <Image source={logo} style={styles.logo} />
           <Text style={[styles.title, weight(800)]}>Verify OTP</Text>
           <Text style={styles.desc}>
-            Enter the 4-digit OTP sent to <Text style={styles.strong}>{auth.otpDest}</Text> via{' '}
+            Enter the {config.otpLength}-digit OTP sent to <Text style={styles.strong}>{auth.otpDest}</Text> via{' '}
             <Text style={styles.strong}>{auth.otpChannelLabel}</Text>.
           </Text>
 
           <OtpInput
             value={auth.otp}
             onChangeText={auth.setOtp}
-            length={4}
+            length={config.otpLength}
             letterSpacing={letterSpacing}
           />
 
@@ -52,7 +53,7 @@ export const OtpScreen: React.FC = () => {
           <PrimaryButton
             label="Verify & Continue"
             onPress={auth.verifyOtp}
-            disabled={!isOtp4(auth.otp)}
+            disabled={!isLoginOtp(auth.otp)}
             loading={auth.busy}
             testID="verify-otp"
           />
