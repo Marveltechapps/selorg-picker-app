@@ -1,5 +1,6 @@
 import { NativeModules, Platform } from 'react-native';
 import { DEV_LAN_HOSTS } from './devHosts.generated';
+import { DEV_LAN_HOSTS_LOCAL } from './devHosts.local';
 import { APP_MODE, IS_PRODUCTION, PROD_API_BASE_URL, PROD_API_ORIGIN } from './env';
 
 /**
@@ -86,7 +87,7 @@ export function getApiHostCandidates(): string[] {
         pushUnique(hosts, metroHost);
       }
       // Dev PC's current Wi‑Fi IPs, recorded when Metro started.
-      DEV_LAN_HOSTS.forEach(h => pushUnique(hosts, h));
+      [...DEV_LAN_HOSTS, ...DEV_LAN_HOSTS_LOCAL].forEach(h => pushUnique(hosts, h));
       pushUnique(hosts, '127.0.0.1');
     }
   } else {
@@ -157,7 +158,7 @@ export const config = {
     return `http://${getActiveApiHost()}:${DEV_API_PORT}/api/v1/picker`;
   },
   apiTimeoutMs: 15000,
-  otpLength: 6,
+  otpLength: 4,
   resendCooldownSec: 24,
   minWithdrawal: 100,
   geofenceMeters: 150,

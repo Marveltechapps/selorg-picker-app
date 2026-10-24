@@ -6,7 +6,7 @@ export const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()
 export const isPhone10 = (v: string) => /^\d{10}$/.test(v.replace(/\s/g, ''));
 export const isPin6 = (v: string) => /^\d{6}$/.test(v);
 export const isLoginOtp = (v: string) => new RegExp(`^\\d{${config.otpLength}}$`).test(v);
-/** @deprecated Login codes are 6 digits. Use `isLoginOtp`. */
+/** @deprecated Login codes are 4 digits. Use `isLoginOtp`. */
 export const isOtp4 = isLoginOtp;
 export const isAadhaar12 = (v: string) => /^\d{12}$/.test(v.replace(/\s/g, ''));
 export const isPan = (v: string) => /^[A-Z]{5}\d{4}[A-Z]$/.test(v.toUpperCase());

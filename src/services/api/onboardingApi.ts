@@ -170,10 +170,23 @@ export const onboardingApi = {
     });
   },
 
-  registerAtDarkStore(payload: { storeId?: string; hubId?: string }) {
+  registerAtDarkStore(payload: {
+    storeId?: string;
+    hubId?: string;
+    latitude?: number;
+    longitude?: number;
+    accuracyM?: number;
+    mocked?: boolean;
+  }) {
     return request('/dark-store-login', {
       method: 'POST',
-      body: { hubId: payload.hubId || payload.storeId },
+      body: {
+        hubId: payload.hubId || payload.storeId,
+        latitude: payload.latitude,
+        longitude: payload.longitude,
+        accuracyM: payload.accuracyM,
+        mocked: payload.mocked,
+      },
     });
   },
 
