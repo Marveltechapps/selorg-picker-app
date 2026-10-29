@@ -12,6 +12,17 @@ describe('ensure-dev-hosts fresh setup', () => {
     expect(pkg.scripts.prestart).toContain('ensure-dev-hosts.js');
   });
 
+  it('postinstall runs ensure-dev-hosts before patch-package', () => {
+    const pkg = require('../package.json');
+    const postinstall = pkg.scripts.postinstall;
+    const hostsIdx = postinstall.indexOf('ensure-dev-hosts.js');
+    const patchIdx = postinstall.indexOf('patch-package');
+    expect(hostsIdx).toBeGreaterThanOrEqual(0);
+    expect(patchIdx).toBeGreaterThanOrEqual(0);
+    expect(hostsIdx).toBeLessThan(patchIdx);
+    expect(postinstall).toBe('node scripts/ensure-dev-hosts.js && patch-package');
+  });
+
   it('generates missing local file without deleting existing content', () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'selorg-picker-hosts-'));
     const constants = path.join(tmp, 'src', 'constants');

@@ -12,7 +12,7 @@
     "pretypecheck": "node scripts/ensure-dev-hosts.js",
     "typecheck": "tsc --noEmit",
     "test": "jest",
-    "postinstall": "patch-package && node scripts/ensure-dev-hosts.js"
+    "postinstall": "node scripts/ensure-dev-hosts.js && patch-package"
   },
   "dependencies": {
     "@react-native-async-storage/async-storage": "^2.1.1",
