@@ -14,6 +14,8 @@ describe('firstSubmitGap', () => {
       .toEqual({ step: 'face', wizardStep: 7, reason: 'Complete face verification.' });
     expect(firstSubmitGap(incomplete([{ step: 'kyc', reason: 'Upload your PAN card.' }]))?.wizardStep).toBe(6);
     expect(firstSubmitGap(incomplete([{ step: 'work', reason: 'Select your work location.' }]))?.wizardStep).toBe(3);
+    expect(firstSubmitGap(incomplete([{ step: 'work', wizardStep: 2, reason: 'Choose a location type.' }])))
+      .toEqual({ step: 'work', wizardStep: 2, reason: 'Choose a location type.' });
     expect(firstSubmitGap(incomplete([{ step: 'profile', reason: 'Complete your profile details.' }]))?.wizardStep).toBe(1);
     expect(firstSubmitGap(incomplete([{ step: 'bank', reason: 'Add your bank account details.' }])))
       .toEqual({ step: 'bank', wizardStep: 8, reason: 'Add your bank account details.' });

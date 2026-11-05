@@ -1,5 +1,5 @@
-import React from 'react';
-import { StyleSheet, TextInput } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { colors, fontFamily } from '../../theme';
 
 interface Props {
@@ -9,41 +9,90 @@ interface Props {
   letterSpacing?: number;
 }
 
-/** Single wide monospace field with big tracking — mirrors the HTML OTP input. */
-export const OtpInput: React.FC<Props> = ({ value, onChangeText, length = 4, letterSpacing = 18 }) => (
-  <TextInput
-    value={value}
-    onChangeText={text => {
-      const next = String(text ?? '').replace(/\D/g, '').slice(0, length);
-      onChangeText(next);
-    }}
-    keyboardType="number-pad"
-    maxLength={length}
-    placeholder={'–'.repeat(length)}
-    placeholderTextColor={colors.inkMuted}
-    autoComplete="sms-otp"
-    textContentType="oneTimeCode"
-    importantForAutofill="yes"
-    style={[styles.input, { letterSpacing }]}
-    accessibilityLabel="One-time passcode"
-  />
-);
+/**
+ * The code lives in this field, not in the app store.
+ * The store re-renders every second for the resend timer. A TextInput whose
+ * `value` comes from that store is reset mid-keystroke on Android, so the last
+ * digit never lands and Verify submits a short code.
+ */
+export const OtpInput: React.FC<Props> = ({ value, onChangeText, length = 4 }) => {
+  const inputRef = useRef<TextInput>(null);
+  const previous = useRef(value);
+  const [digits, setDigits] = useState(() => value.replace(/\D/g, '').slice(0, length));
+
+  useEffect(() => {
+    const incoming = value.replace(/\D/g, '').slice(0, length);
+    const prior = previous.current.replace(/\D/g, '').slice(0, length);
+    previous.current = value;
+    // Resend clears the store. An empty store value on the way in must not
+    // wipe digits the field already accepted.
+    if (prior && !incoming) setDigits('');
+  }, [value, length]);
+
+  const commit = (text: string) => {
+    const next = String(text ?? '').replace(/\D/g, '').slice(0, length);
+    setDigits(next);
+    onChangeText(next);
+  };
+
+  return (
+    <View style={styles.row}>
+      <TextInput
+        ref={inputRef}
+        value={digits}
+        onChangeText={commit}
+        keyboardType="number-pad"
+        inputMode="numeric"
+        maxLength={length}
+        caretHidden
+        autoFocus
+        autoComplete="sms-otp"
+        textContentType="oneTimeCode"
+        importantForAutofill="yes"
+        style={styles.capture}
+        accessibilityLabel="One-time passcode"
+      />
+      {Array.from({ length }, (_, index) => {
+        const filled = Boolean(digits[index]);
+        return (
+          <View key={index} pointerEvents="none" style={[styles.box, filled && styles.boxFilled]}>
+            <Text style={styles.digit}>{digits[index] || ''}</Text>
+          </View>
+        );
+      })}
+    </View>
+  );
+};
 
 const styles = StyleSheet.create({
-  input: {
-    width: '100%',
-    minHeight: 56,
-    height: 66,
-    maxHeight: 72,
+  row: { flexDirection: 'row', gap: 10, position: 'relative' },
+  box: {
+    flex: 1,
+    height: 64,
     borderWidth: 2,
-    borderColor: colors.primary,
+    borderColor: colors.border,
     backgroundColor: colors.surface,
     borderRadius: 14,
-    textAlign: 'center',
-    fontSize: 30,
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 2,
+  },
+  boxFilled: { borderColor: colors.primary },
+  digit: {
+    fontSize: 26,
     fontWeight: '800',
     fontFamily: fontFamily.mono,
     color: colors.ink,
-    paddingHorizontal: 12,
+  },
+  capture: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: 0,
+    zIndex: 1,
+    color: 'transparent',
+    fontSize: 1,
+    padding: 0,
   },
 });

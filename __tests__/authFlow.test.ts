@@ -9,14 +9,14 @@ describe('resolvePostAuthDestination', () => {
     expect(resolvePostAuthDestination({ dto: { state: 'active' as never, nextAction: 'enter_app' } })).toBe('Main');
   });
 
-  it('never sends an approved account without bank details to Home', () => {
+  it('sends an approved account to Home even when bank details are still missing', () => {
     expect(
       resolvePostAuthDestination({ dto: { state: 'ACTIVE', nextAction: 'bank_details', bankDetailsComplete: false } }),
-    ).toBe('Bank');
+    ).toBe('Main');
   });
 
-  it('does not trust ACTIVE alone when the backend gives no nextAction', () => {
-    expect(resolvePostAuthDestination({ dto: { state: 'ACTIVE' } })).toBe('Status');
+  it('sends ACTIVE accounts to Home when the backend gives no nextAction', () => {
+    expect(resolvePostAuthDestination({ dto: { state: 'ACTIVE' } })).toBe('Main');
   });
 
   it('sends new users to onboarding', () => {
@@ -33,8 +33,21 @@ describe('resolvePostAuthDestination', () => {
 
   it('sends complete, submitted applications to the pending Status screen', () => {
     expect(
-      resolvePostAuthDestination({ dto: { state: 'ONBOARDING', submittedForReviewAt: '2026-09-15T00:00:00.000Z' } }),
+      resolvePostAuthDestination({ dto: { state: 'ONBOARDING', submittedForReviewAt: '2026-09-15T00:00:00.000Z', onboardingComplete: true } }),
     ).toBe('Status');
+  });
+
+  it('resumes the wizard when the backend says registration is not complete', () => {
+    expect(
+      resolvePostAuthDestination({
+        dto: {
+          state: 'ONBOARDING',
+          step: 7,
+          submittedForReviewAt: '2026-09-15T00:00:00.000Z',
+          onboardingComplete: false,
+        },
+      }),
+    ).toBe('Onboarding');
   });
 
   it('never fail-opens to Home when the onboarding state cannot be loaded', () => {

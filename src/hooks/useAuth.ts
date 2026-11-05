@@ -9,7 +9,7 @@ import { deleteDevicePushToken } from '../services/push/firebasePush';
 import { resolvePushToken } from '../services/push/pushTokenProvider';
 import { storageService } from '../services/storage/storageService';
 import { isEmail, isPhone10, isLoginOtp } from '../utils/validators';
-import { resetTo, navigate, resetToNested } from '../navigation/navigationRef';
+import { resetTo, resetToNested } from '../navigation/navigationRef';
 import type { AuthIntent, LoginChannel } from '../types';
 
 const ACCOUNT_NOT_FOUND_CODES = new Set(['USER_NOT_FOUND', 'ACCOUNT_NOT_FOUND']);
@@ -82,7 +82,8 @@ export function useAuth() {
         type: 'ui/setToast',
         value: auth.channel === 'email' ? 'OTP sent to your email' : `OTP sent via ${otpChannelLabel}`,
       });
-      navigate('Auth', { screen: 'Otp' });
+      // Reset onto Login → OTP. navigate() while already inside Auth does not open OTP.
+      resetToNested('Auth', 'Otp');
     } catch (e) {
       const err = isApiError(e) ? e : null;
       if (err && isAccountNotFound(err)) {
@@ -101,19 +102,21 @@ export function useAuth() {
     }
   }, [auth, dispatch, otpChannelLabel]);
 
-  const verifyOtp = useCallback(async () => {
+  const verifyOtp = useCallback(async (code?: string) => {
+    const otp = String(code ?? auth.otp ?? '').replace(/\D/g, '').slice(0, config.otpLength);
     if (auth.busy) return;
-    if (!isLoginOtp(auth.otp)) {
+    if (!isLoginOtp(otp)) {
       dispatch({ type: 'ui/setToast', value: `Enter the ${config.otpLength}-digit OTP` });
       return;
     }
     dispatch({ type: 'auth/setBusy', value: true });
+    dispatch({ type: 'auth/setOtp', value: otp });
     try {
       await ensureReachableApiHost();
       const res = await authApi.verifyOtp({
         channel: auth.channel,
         contact: auth.channel === 'email' ? auth.loginEmail : auth.loginPhone,
-        otp: String(auth.otp || '').replace(/\D/g, '').slice(0, 4),
+        otp,
         intent: auth.intent,
       });
       if (!res?.token) {
@@ -124,8 +127,9 @@ export function useAuth() {
       dispatch({ type: 'auth/loginSuccess', token: res.token });
 
       const workforceRole = res.user?.workforceRole;
-      const displayRole = String(res.user?.role || '').trim();
-      if (workforceRole === 'rider' || displayRole === 'Rider') {
+      // Job title text is not the account type. "Rider" as a display role was
+      // logging real pickers out immediately after a correct OTP.
+      if (workforceRole === 'rider') {
         await storageService.remove('token');
         dispatch({ type: 'auth/logout' });
         dispatch({
@@ -137,13 +141,22 @@ export function useAuth() {
 
       tryRegisterPush().catch(() => undefined);
 
+      // Home is decided only by GET /onboarding/state. A new PENDING account
+      // stays on the wizard; an approved account opens Main. A failed read
+      // opens Status, which retries — it never opens Home.
       let obState = null;
       try {
         obState = await authApi.onboardingState();
-      } catch {
+      } catch (e) {
+        if (isApiError(e) && e.status === 401) {
+          await storageService.remove('token');
+          dispatch({ type: 'auth/logout' });
+          dispatch({ type: 'ui/setToast', value: 'Session could not be started. Please sign in again.' });
+          resetTo('Auth');
+          return;
+        }
         obState = null;
       }
-
       routeFromOnboardingState(obState, dispatch);
     } catch (e) {
       const err = isApiError(e) ? e : null;

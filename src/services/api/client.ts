@@ -221,9 +221,9 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
         if (refreshed) {
           return request<T>(path, { ...options, skipAuthRecovery: true });
         }
+        // Only an authenticated call can end the session. A 401 from send/verify
+        // OTP must stay on the login screen with the number the user typed.
         if (onUnauthorized) onUnauthorized();
-      } else if (res.status === 401 && onUnauthorized && !skipAuthRecovery) {
-        onUnauthorized();
       }
 
       throw new ApiError(res.status, msg, parsed, extractAppCode(parsed));
