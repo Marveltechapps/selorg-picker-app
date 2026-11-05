@@ -80,6 +80,12 @@ yarn-error.log
 # This machine's LAN addresses, written by Metro. The committed stub stays empty.
 src/constants/devHosts.local.ts
 
+# Local API mode. Commit .env.example only.
+.env
+.env.*
+.env.bak
+!.env.example
+
 # Local build artifacts
 *.apk
 *.log
