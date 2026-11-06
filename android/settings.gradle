@@ -4,3 +4,28 @@ extensions.configure(com.facebook.react.ReactSettingsExtension){ ex -> ex.autoli
 rootProject.name = 'SelorgPickerApp'
 include ':app'
 includeBuild('../node_modules/@react-native/gradle-plugin')
+
+// CMake/Ninja stop at 250-character object paths. This checkout lives under a
+// long OneDrive folder, so each Android module writes native outputs to a
+// short directory before it is configured.
+def nativeOutputIndex = 0
+gradle.beforeProject { project ->
+    if (project.parent == null) {
+        return
+    }
+    nativeOutputIndex += 1
+    def moduleId = String.format("%02x", nativeOutputIndex)
+    ["com.android.application", "com.android.library"].each { pluginId ->
+        project.pluginManager.withPlugin(pluginId) {
+            project.layout.buildDirectory.set(new File("C:/n/${moduleId}"))
+            def androidExt = project.extensions.findByName("android")
+            if (androidExt != null) {
+                androidExt.externalNativeBuild.cmake.buildStagingDirectory = new File("C:/x/${moduleId}")
+                def args = androidExt.defaultConfig.externalNativeBuild.cmake.arguments
+                if (!args.any { it.toString().startsWith("-DCMAKE_OBJECT_PATH_MAX=") }) {
+                    args.add("-DCMAKE_OBJECT_PATH_MAX=240")
+                }
+            }
+        }
+    }
+}

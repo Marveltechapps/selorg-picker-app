@@ -1,4 +1,5 @@
 import { config, ensureReachableApiHost } from '../../constants/config';
+import { apiErrorText } from '../../utils/apiErrorText';
 import { storageService } from '../storage/storageService';
 import type { PaginationMeta } from '../../types/api';
 
@@ -95,9 +96,9 @@ function extractMessage(parsed: unknown, fallback: string): string {
         return null;
       })
       .filter(Boolean);
-    if (msgs.length) return msgs.join(' · ');
+    if (msgs.length) return apiErrorText(msgs.join(' · '), fallback);
   }
-  return p.error?.detail || p.error?.message || p.message || fallback;
+  return apiErrorText(p.error?.detail || p.error?.message || p.message, fallback);
 }
 
 type UnauthorizedHandler = () => void;

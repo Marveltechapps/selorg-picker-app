@@ -18,6 +18,7 @@
 -keep class com.mrousavy.camera.** { *; }
 -keep class com.horcrux.svg.** { *; }
 -keep class com.reactnativecommunity.geolocation.** { *; }
+-keep class com.imagepicker.** { *; }
 -keep class com.reactnativecommunity.asyncstorage.** { *; }
 -keepclasseswithmembernames class * { native <methods>; }
 -dontwarn com.facebook.react.**

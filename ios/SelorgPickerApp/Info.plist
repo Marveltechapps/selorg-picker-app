@@ -37,7 +37,7 @@
 	<key>NSCameraUsageDescription</key>
 	<string>Selorg needs camera access for KYC documents, your profile photo and scanning items.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Selorg needs your location to confirm you are at the hub when starting or ending a shift.</string>
+	<string>Selorg needs your location to show where you are and to confirm you are at the hub when starting or ending a shift.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Selorg needs photo library access to upload your KYC documents.</string>
 	<key>UILaunchStoryboardName</key>

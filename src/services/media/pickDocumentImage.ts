@@ -1,4 +1,4 @@
-import { Alert, Platform } from 'react-native';
+import { Alert, Linking, PermissionsAndroid, Platform } from 'react-native';
 import {
   launchCamera,
   launchImageLibrary,
@@ -51,15 +51,67 @@ async function fromAsset(asset?: Asset | null): Promise<PickedDocumentImage | nu
   return ensured;
 }
 
+/**
+ * react-native-image-picker refuses to open the camera on Android when CAMERA
+ * is in the manifest but not granted at runtime. Release APKs hit that path
+ * on face verification, profile photos, and KYC capture.
+ */
+export async function ensureCameraPermission(): Promise<boolean> {
+  if (Platform.OS !== 'android') return true;
+  try {
+    const permission = PermissionsAndroid.PERMISSIONS.CAMERA;
+    if (await PermissionsAndroid.check(permission)) return true;
+
+    const result = await PermissionsAndroid.request(permission, {
+      title: 'Camera access',
+      message: 'Allow the camera so Selorg can verify your face and photograph your documents.',
+      buttonPositive: 'Allow',
+      buttonNegative: 'Not now',
+    });
+    if (result === PermissionsAndroid.RESULTS.GRANTED) return true;
+
+    const blocked = result === PermissionsAndroid.RESULTS.NEVER_ASK_AGAIN;
+    Alert.alert(
+      'Camera access is off',
+      blocked
+        ? 'Allow camera access for Selorg in Settings, then capture your photo.'
+        : 'Allow camera access to verify your face and photograph documents.',
+      blocked
+        ? [
+            { text: 'Not now', style: 'cancel' },
+            { text: 'Open Settings', onPress: () => { void Linking.openSettings(); } },
+          ]
+        : [{ text: 'OK' }],
+    );
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+function isCameraPermissionError(errorCode?: string, errorMessage?: string): boolean {
+  return errorCode === 'permission' || /permission\.CAMERA|camera permission/i.test(errorMessage || '');
+}
+
 async function fromCamera(cameraType: CameraType = 'back'): Promise<PickedDocumentImage | null> {
+  const allowed = await ensureCameraPermission();
+  if (!allowed) return null;
+
   const result = await launchCamera({
     ...PICKER_OPTS,
     saveToPhotos: false,
     cameraType,
   });
   if (result.didCancel || result.errorCode) {
-    if (result.errorCode === 'permission') {
-      Alert.alert('Permission needed', 'Allow camera access in Settings to take a photo.');
+    if (isCameraPermissionError(result.errorCode, result.errorMessage)) {
+      Alert.alert(
+        'Camera access is off',
+        'Allow camera access for Selorg in Settings, then capture your photo.',
+        [
+          { text: 'Not now', style: 'cancel' },
+          { text: 'Open Settings', onPress: () => { void Linking.openSettings(); } },
+        ],
+      );
     } else if (result.errorMessage) {
       Alert.alert('Camera', result.errorMessage);
     }
