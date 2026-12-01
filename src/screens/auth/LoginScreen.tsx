@@ -16,7 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, weight, shadows } from '../../theme';
 import { useAuth } from '../../hooks/useAuth';
 import { useUI } from '../../hooks/useUI';
-import { useLayout, CONTENT_MAX_WIDTH } from '../../hooks/useLayout';
+import { useLayout } from '../../hooks/useLayout';
 import { SegmentedControl } from '../../components/inputs/SegmentedControl';
 import { Checkbox } from '../../components/inputs/Checkbox';
 import { PrimaryButton } from '../../components/buttons/PrimaryButton';
@@ -57,8 +57,8 @@ export const LoginScreen: React.FC = () => {
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"
             showsVerticalScrollIndicator={false}>
-            <View style={[styles.column, layout.isTablet && styles.columnTablet]}>
-              <View style={styles.header}>
+            <View style={[styles.column, layout.columns >= 2 && styles.columnWide]}>
+              <View style={[styles.header, layout.columns >= 2 && styles.headerWide]}>
                 <View style={[styles.logoWrap, { width: logoSize, height: logoSize, borderRadius: logoSize * 0.25 }]}>
                   <Image source={logo} style={styles.logo} />
                 </View>
@@ -68,7 +68,7 @@ export const LoginScreen: React.FC = () => {
                 </Text>
               </View>
 
-              <View style={styles.body}>
+              <View style={[styles.body, layout.columns >= 2 && styles.bodyWide]}>
                 <View style={styles.card}>
                   <Text style={styles.cardLabel}>Choose login method</Text>
                   <View style={styles.segmentWrap}>
@@ -211,7 +211,9 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   scroll: { flexGrow: 1 },
   column: { width: '100%', flexGrow: 1 },
-  columnTablet: { maxWidth: CONTENT_MAX_WIDTH, alignSelf: 'center' },
+  columnWide: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 28, gap: 28 },
+  headerWide: { flex: 1, paddingHorizontal: 12 },
+  bodyWide: { flex: 1, marginTop: 0, paddingHorizontal: 0 },
   header: {
     paddingTop: 28,
     paddingBottom: 40,

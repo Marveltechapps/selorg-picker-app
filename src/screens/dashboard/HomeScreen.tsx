@@ -21,6 +21,7 @@ import { initialsFromName } from '../../services/api/mappers';
 import { formatAccuracy, formatDistance, presenceLabel } from '../../utils/locationFix';
 import { serverClockOffset } from '../../utils/shiftState';
 import { useDetectedLocation } from '../../hooks/useDetectedLocation';
+import { useLayout } from '../../hooks/useLayout';
 
 export const HomeScreen: React.FC = () => {
   const navigation = useNavigation<MainTabScreenNavigation<'Home'>>();
@@ -31,6 +32,8 @@ export const HomeScreen: React.FC = () => {
   useLiveRefresh(reload);
   const presence = state.shift.presence;
   const detected = useDetectedLocation();
+  const layout = useLayout();
+  const wide = layout.columns >= 2;
 
   // The backend decides whether a shift is running (including automatic checkout
   // at shift end); the local timer only ticks between refreshes. A start/checkout
@@ -70,7 +73,7 @@ export const HomeScreen: React.FC = () => {
   return (
     <Screen scroll contentStyle={styles.content}>
       <OfflineBanner />
-      <View style={styles.pad}>
+      <View style={[styles.pad, { paddingHorizontal: layout.horizontalPadding }]}>
         <View style={styles.header}>
           <View style={styles.headerLeft}>
             <Avatar initials={initials} />
@@ -98,7 +101,8 @@ export const HomeScreen: React.FC = () => {
         )}
 
         {home && (
-          <>
+          <View style={wide ? styles.split : undefined}>
+            <View style={wide ? styles.splitCol : undefined}>
             <View style={styles.hubCard}>
               <View style={styles.hubHeader}>
                 <View style={styles.hubTitleRow}>
@@ -263,7 +267,9 @@ export const HomeScreen: React.FC = () => {
                 </>
               )}
             </View>
+            </View>
 
+            <View style={wide ? styles.splitCol : undefined}>
             <View style={styles.ordersCard}>
               <View style={styles.ordersIcon}>
                 <Icon name="package" size={26} color={colors.teal} strokeWidth={1.8} />
@@ -309,7 +315,8 @@ export const HomeScreen: React.FC = () => {
               </View>
               <ProgressBar pct={home.performance?.speedPct ?? 0} color={colors.amber} />
             </View>
-          </>
+            </View>
+          </View>
         )}
       </View>
     </Screen>
@@ -330,6 +337,8 @@ const BreakToggle: React.FC<{ on: boolean; disabled: boolean; onToggle: () => vo
 
 const styles = StyleSheet.create({
   content: { paddingBottom: 24 },
+  split: { flexDirection: 'row', alignItems: 'flex-start', gap: 16 },
+  splitCol: { flex: 1, minWidth: 0 },
   actionRow: { flexDirection: 'row', alignItems: 'stretch', gap: 10 },
   breakTile: { height: 52, borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center', gap: 2 },
   breakTileOn: { borderColor: colors.amberBorder, backgroundColor: colors.amberBg },

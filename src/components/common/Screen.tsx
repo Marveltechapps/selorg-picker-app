@@ -10,7 +10,6 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors } from '../../theme';
-import { useLayout } from '../../hooks/useLayout';
 
 interface Props {
   children: React.ReactNode;
@@ -25,8 +24,8 @@ interface Props {
   /** Wrap content so the keyboard does not cover fields/buttons. */
   keyboard?: boolean;
   /**
-   * Cap and center content on large/tablet widths so the UI does not stretch edge-to-edge.
-   * Default: true.
+   * Accepted so existing screens keep compiling. Pages always fill the window;
+   * tablet grids live in the screen, not in a centered column.
    */
   constrainWidth?: boolean;
   contentMaxWidth?: number;
@@ -43,18 +42,9 @@ export const Screen: React.FC<Props> = ({
   refreshing = false,
   testID,
   keyboard = false,
-  constrainWidth = true,
-  contentMaxWidth,
 }) => {
-  const layout = useLayout();
-  const maxW = contentMaxWidth ?? layout.contentMaxWidth;
-
-  const constrainedStyle: ViewStyle | undefined =
-    constrainWidth && layout.isTablet
-      ? { width: '100%', maxWidth: maxW, alignSelf: 'center' }
-      : undefined;
-
-  const inner = [padded ? styles.padded : null, constrainedStyle, contentStyle].filter(Boolean);
+  const resolvedEdges = Array.from(new Set([...edges, 'left' as const, 'right' as const]));
+  const inner = [styles.stretch, padded ? styles.padded : null, contentStyle].filter(Boolean);
 
   const body = scroll ? (
     <ScrollView
@@ -77,7 +67,7 @@ export const Screen: React.FC<Props> = ({
   const withKeyboard = keyboard ? (
     <KeyboardAvoidingView
       style={styles.flex}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior="padding"
       keyboardVerticalOffset={Platform.OS === 'ios' ? 8 : 0}>
       {body}
     </KeyboardAvoidingView>
@@ -86,7 +76,7 @@ export const Screen: React.FC<Props> = ({
   );
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: background }]} edges={edges} testID={testID}>
+    <SafeAreaView style={[styles.safe, { backgroundColor: background }]} edges={resolvedEdges} testID={testID}>
       {withKeyboard}
     </SafeAreaView>
   );
@@ -96,5 +86,6 @@ const styles = StyleSheet.create({
   safe: { flex: 1 },
   flex: { flex: 1 },
   grow: { flexGrow: 1 },
+  stretch: { width: '100%', alignItems: 'stretch' },
   padded: { padding: 16, paddingBottom: 28 },
 });

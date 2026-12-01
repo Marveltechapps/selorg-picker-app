@@ -40,7 +40,28 @@ class ReactNativeDelegate: RCTDefaultReactNativeFactoryDelegate {
 
   override func bundleURL() -> URL? {
 #if DEBUG
-    RCTBundleURLProvider.sharedSettings().jsBundleURL(forBundleRoot: "index")
+    // Customer Metro owns :8082 (RN 0.83). This binary is RN 0.87 and must
+    // load picker Metro on :8083, or the runtime reports a version mismatch.
+    let settings = RCTBundleURLProvider.sharedSettings()
+    let stored = settings.jsLocation ?? ""
+    let host: String
+    if !stored.isEmpty {
+      host = String(stored.split(separator: ":").first ?? "localhost")
+    } else if let ipPath = Bundle.main.path(forResource: "ip", ofType: "txt"),
+              let ip = try? String(contentsOfFile: ipPath, encoding: .utf8)
+                .trimmingCharacters(in: .whitespacesAndNewlines),
+              !ip.isEmpty {
+      host = ip
+    } else {
+      host = "localhost"
+    }
+    return RCTBundleURLProvider.jsBundleURL(
+      forBundleRoot: "index",
+      packagerHost: "\(host):8083",
+      enableDev: true,
+      enableMinification: false,
+      inlineSourceMap: false
+    )
 #else
     Bundle.main.url(forResource: "main", withExtension: "jsbundle")
 #endif

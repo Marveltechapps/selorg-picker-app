@@ -4,10 +4,10 @@
   "private": true,
   "scripts": {
     "android": "node scripts/run-android-devices.js",
-    "ios": "react-native run-ios",
+    "ios": "react-native run-ios --port 8083",
     "lint": "eslint .",
     "prestart": "node scripts/ensure-dev-hosts.js",
-    "start": "node scripts/adb-reverse-api.js && react-native start",
+    "start": "node scripts/adb-reverse-api.js && react-native start --port 8083",
     "pretest": "node scripts/ensure-dev-hosts.js",
     "pretypecheck": "node scripts/ensure-dev-hosts.js",
     "typecheck": "tsc --noEmit",

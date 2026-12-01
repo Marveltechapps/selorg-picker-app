@@ -11,6 +11,7 @@ import { KeyValueRow } from '../../components/lists/KeyValueRow';
 import { Icon } from '../../components/icons/Icon';
 import { colors, weight, mono, shadows } from '../../theme';
 import { useAttendance } from '../../hooks/useAttendance';
+import { useLayout } from '../../hooks/useLayout';
 import { ShiftSection } from './ShiftSection';
 import type { AttendanceTab, IconName } from '../../types';
 import type { AttendanceClass } from '../../types/api';
@@ -47,6 +48,9 @@ export const AttendanceScreen: React.FC = () => {
   const cells = a?.history.cells ?? [];
   const classTone = a?.present.attendanceStatus ? CLASS_TONE[a.present.attendanceStatus] : null;
   const todayShifts = a?.present.shifts ?? [];
+  const layout = useLayout();
+  const wide = layout.columns >= 2;
+  const splitDetails = wide && att.tab === 'details';
   const pager = (
     <MonthPager month={a?.history.month || '—'} onPrev={att.prevMonth} onNext={att.nextMonth} canNext={att.canNextMonth} />
   );
@@ -54,7 +58,7 @@ export const AttendanceScreen: React.FC = () => {
   return (
     <Screen scroll contentStyle={styles.content}>
       <OfflineBanner />
-      <View style={styles.header}>
+      <View style={[styles.header, { paddingHorizontal: layout.horizontalPadding }]}>
         <Text style={[styles.title, weight(800)]}>Attendance</Text>
         <Text style={styles.subtitle}>Track your shifts, OT &amp; history</Text>
         <View style={styles.tabRow}>
@@ -70,7 +74,7 @@ export const AttendanceScreen: React.FC = () => {
         </View>
       </View>
 
-      <View style={styles.body}>
+      <View style={[styles.body, { paddingHorizontal: layout.horizontalPadding }]}>
         {att.tab === 'shift' && <ShiftSection />}
 
         {att.tab !== 'shift' && loading && !a && (
@@ -84,6 +88,8 @@ export const AttendanceScreen: React.FC = () => {
 
         {att.tab !== 'shift' && a && (
           <>
+            <View style={splitDetails ? styles.pair : undefined}>
+            <View style={splitDetails ? styles.pairCol : undefined}>
             <View style={styles.presentCard}>
               <View style={styles.flex1}>
                 <View style={styles.presentRow}>
@@ -158,9 +164,10 @@ export const AttendanceScreen: React.FC = () => {
                 </View>
               </View>
             )}
+            </View>
 
             {att.tab === 'details' && (
-              <View style={styles.card}>
+              <View style={[styles.card, splitDetails && styles.pairCol]}>
                 {detailsRows.map(r => (
                   <KeyValueRow key={r.k} label={r.k} value={r.v} />
                 ))}
@@ -178,6 +185,7 @@ export const AttendanceScreen: React.FC = () => {
                 />
               </View>
             )}
+            </View>
 
             {att.tab === 'ot' && (
               <View>
@@ -271,6 +279,8 @@ export const AttendanceScreen: React.FC = () => {
 
 const styles = StyleSheet.create({
   content: { paddingBottom: 24 },
+  pair: { flexDirection: 'row', alignItems: 'flex-start', gap: 16 },
+  pairCol: { flex: 1, minWidth: 0 },
   mb16: { marginBottom: 16 },
   flex1: { flex: 1 },
   header: { backgroundColor: colors.surface, paddingHorizontal: 20, paddingTop: 16, borderBottomWidth: 1, borderBottomColor: colors.borderSoft },

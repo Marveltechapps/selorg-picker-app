@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { colors, fontFamily } from '../../theme';
 
 interface Props {
@@ -16,6 +16,8 @@ interface Props {
  * digit never lands and Verify submits a short code.
  */
 export const OtpInput: React.FC<Props> = ({ value, onChangeText, length = 4 }) => {
+  const { width: windowWidth } = useWindowDimensions();
+  const capBoxes = windowWidth >= 600;
   const inputRef = useRef<TextInput>(null);
   const previous = useRef(value);
   const [digits, setDigits] = useState(() => value.replace(/\D/g, '').slice(0, length));
@@ -36,7 +38,7 @@ export const OtpInput: React.FC<Props> = ({ value, onChangeText, length = 4 }) =
   };
 
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, capBoxes && styles.rowCapped]}>
       <TextInput
         ref={inputRef}
         value={digits}
@@ -55,7 +57,7 @@ export const OtpInput: React.FC<Props> = ({ value, onChangeText, length = 4 }) =
       {Array.from({ length }, (_, index) => {
         const filled = Boolean(digits[index]);
         return (
-          <View key={index} pointerEvents="none" style={[styles.box, filled && styles.boxFilled]}>
+          <View key={index} pointerEvents="none" style={[styles.box, capBoxes && styles.boxCapped, filled && styles.boxFilled]}>
             <Text style={styles.digit}>{digits[index] || ''}</Text>
           </View>
         );
@@ -66,6 +68,7 @@ export const OtpInput: React.FC<Props> = ({ value, onChangeText, length = 4 }) =
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 10, position: 'relative' },
+  rowCapped: { justifyContent: 'center' },
   box: {
     flex: 1,
     height: 64,
@@ -77,6 +80,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     zIndex: 2,
   },
+  boxCapped: { flex: 0, width: 76, maxWidth: 76 },
   boxFilled: { borderColor: colors.primary },
   digit: {
     fontSize: 26,
