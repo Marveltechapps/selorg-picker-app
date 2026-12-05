@@ -68,7 +68,7 @@ export function useAuth() {
     dispatch({ type: 'auth/setBusy', value: true });
     try {
       await ensureReachableApiHost();
-      await authApi.sendOtp({
+      const sendResult = await authApi.sendOtp({
         channel: auth.channel,
         contact: auth.channel === 'email' ? auth.loginEmail : auth.loginPhone,
         intent,
@@ -78,9 +78,18 @@ export function useAuth() {
       }
       dispatch({ type: 'auth/startResend' });
       dispatch({ type: 'auth/setOtp', value: '' });
+      const emailDeliveryFailed =
+        auth.channel === 'email' &&
+        !!sendResult &&
+        typeof sendResult === 'object' &&
+        (sendResult as { deliveryStatus?: string }).deliveryStatus === 'failed';
       dispatch({
         type: 'ui/setToast',
-        value: auth.channel === 'email' ? 'OTP sent to your email' : `OTP sent via ${otpChannelLabel}`,
+        value: emailDeliveryFailed
+          ? 'Email delivery failed. If testing locally, use the OTP from the server log.'
+          : auth.channel === 'email'
+            ? 'OTP sent to your email'
+            : `OTP sent via ${otpChannelLabel}`,
       });
       // Reset onto Login → OTP. navigate() while already inside Auth does not open OTP.
       resetToNested('Auth', 'Otp');

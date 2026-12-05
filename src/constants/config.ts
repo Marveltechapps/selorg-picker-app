@@ -145,14 +145,18 @@ export async function ensureReachableApiHost(): Promise<string> {
     }
   }
   if (__DEV__) {
-    console.warn('[SelorgPicker] No API host reachable. Tried:', ordered.join(', '));
+    console.warn(
+      '[SelorgPicker] No API host reachable. Tried:',
+      ordered.join(', '),
+      '— start selorg-service and run: adb reverse tcp:3333 tcp:3333',
+    );
   }
   return current;
 }
 
 /** App-wide configuration. `apiBaseUrl` follows the host pinned by `ensureReachableApiHost`. */
 export const config = {
-  appVersion: 'Selorg Picker v2.4.1 (build 241)',
+  appVersion: 'Selorg Picker v1.2 (build 5)',
   get apiBaseUrl() {
     if (IS_PRODUCTION) return PROD_API_BASE_URL;
     return `http://${getActiveApiHost()}:${DEV_API_PORT}/api/v1/picker`;

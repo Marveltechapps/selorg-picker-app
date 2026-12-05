@@ -19,6 +19,11 @@
 -keep class com.horcrux.svg.** { *; }
 -keep class com.reactnativecommunity.geolocation.** { *; }
 -keep class com.imagepicker.** { *; }
+-keep class com.imagepicker.ImagePickerProvider { *; }
 -keep class com.reactnativecommunity.asyncstorage.** { *; }
+-keep class com.oblador.keychain.** { *; }
+-keep class com.th3rdwave.safeareacontext.** { *; }
 -keepclasseswithmembernames class * { native <methods>; }
 -dontwarn com.facebook.react.**
+# FileProvider path XML must survive resource shrinking if enabled later.
+-keepnames class androidx.core.content.FileProvider

@@ -8,6 +8,12 @@ includeBuild('../node_modules/@react-native/gradle-plugin')
 // CMake/Ninja stop at 250-character object paths. This checkout lives under a
 // long OneDrive folder, so each Android module writes native outputs to a
 // short directory before it is configured.
+// Also inject ANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES for 16 KB page-size ELF
+// alignment (Google Play / Android 15+) on autolinked native modules such as
+// vision-camera that may not set the flag themselves.
+def isWindows = System.getProperty("os.name").toLowerCase().contains("windows")
+def nativeBuildRoot = isWindows ? "C:/n" : "/tmp/selorg-picker-n"
+def nativeStagingRoot = isWindows ? "C:/x" : "/tmp/selorg-picker-x"
 def nativeOutputIndex = 0
 gradle.beforeProject { project ->
     if (project.parent == null) {
@@ -17,13 +23,16 @@ gradle.beforeProject { project ->
     def moduleId = String.format("%02x", nativeOutputIndex)
     ["com.android.application", "com.android.library"].each { pluginId ->
         project.pluginManager.withPlugin(pluginId) {
-            project.layout.buildDirectory.set(new File("C:/n/${moduleId}"))
+            project.layout.buildDirectory.set(new File("${nativeBuildRoot}/${moduleId}"))
             def androidExt = project.extensions.findByName("android")
             if (androidExt != null) {
-                androidExt.externalNativeBuild.cmake.buildStagingDirectory = new File("C:/x/${moduleId}")
+                androidExt.externalNativeBuild.cmake.buildStagingDirectory = new File("${nativeStagingRoot}/${moduleId}")
                 def args = androidExt.defaultConfig.externalNativeBuild.cmake.arguments
                 if (!args.any { it.toString().startsWith("-DCMAKE_OBJECT_PATH_MAX=") }) {
                     args.add("-DCMAKE_OBJECT_PATH_MAX=240")
+                }
+                if (!args.any { it.toString().contains("ANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES") }) {
+                    args.add("-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON")
                 }
             }
         }

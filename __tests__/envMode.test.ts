@@ -17,11 +17,12 @@ describe('picker APP_MODE resolution', () => {
     expect(resolveAppMode(false)).toBe('production');
   });
 
-  it('explicit production override still wins (local-only use)', () => {
+  it('explicit production override still wins in debug (point Metro at live API)', () => {
     expect(resolveAppMode(true, 'production')).toBe('production');
   });
 
-  it('explicit development override wins in release', () => {
-    expect(resolveAppMode(false, 'development')).toBe('development');
+  it('release builds ignore APP_MODE=development from local .env', () => {
+    // Prevents cleartext localhost OTP failures on release APKs.
+    expect(resolveAppMode(false, 'development')).toBe('production');
   });
 });

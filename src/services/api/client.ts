@@ -81,6 +81,28 @@ function canRetryAfterNetworkFailure(options: RequestOptions): boolean {
   return false;
 }
 
+function errorText(err: unknown): string {
+  return `${(err as Error)?.name || ''} ${(err as Error)?.message || ''}`;
+}
+
+function isTimeoutError(err: unknown, aborted: boolean): boolean {
+  const text = errorText(err);
+  return aborted || /AbortError|aborted|timed out|timeout/i.test(text);
+}
+
+/** Connection never established — safe to retry / show "network unavailable". */
+function isLikelyNeverReachedServer(err: unknown): boolean {
+  const text = errorText(err);
+  return /TypeError|Network request failed|Failed to fetch|ECONNREFUSED|ENOTFOUND|EAI_AGAIN|cleartext|SSL|certificate|UnknownHost/i.test(
+    text,
+  );
+}
+
+/** Auth OTP can safely re-probe the API host when the first hop never connected. */
+function isAuthOtpPath(path: string): boolean {
+  return /\/auth\/(send|resend|verify)-otp/i.test(path);
+}
+
 function extractMessage(parsed: unknown, fallback: string): string {
   if (!parsed || typeof parsed !== 'object') return fallback;
   const p = parsed as {
@@ -250,12 +272,43 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     return parsed as T;
   } catch (err) {
     if (isApiError(err)) throw err;
-    // Retry only reads and writes that carry an idempotency key. A timed-out POST
-    // may already have created a ticket, bank account, or onboarding submission.
-    if (!skipHostFailover && canRetryAfterNetworkFailure(options)) {
+
+    const timedOut = isTimeoutError(err, controller.signal.aborted);
+    const neverReached = isLikelyNeverReachedServer(err);
+    const canFailover =
+      !skipHostFailover &&
+      (canRetryAfterNetworkFailure(options) || (isAuthOtpPath(path) && neverReached && !timedOut));
+
+    // Retry only when the first attempt almost certainly never left the device,
+    // or the write carries an idempotency key / is a safe GET.
+    if (canFailover) {
       await ensureReachableApiHost();
       return request<T>(path, { ...options, skipHostFailover: true });
     }
+
+    if (timedOut) {
+      // Ambiguous for non-idempotent POSTs: the body may already be processing.
+      if (!canRetryAfterNetworkFailure(options)) {
+        throw new ApiError(
+          0,
+          'This request may have reached the server. Check before trying again.',
+          undefined,
+          'UNSAFE_RETRY',
+        );
+      }
+      throw new ApiError(0, 'Request timed out. Please try again.', undefined, 'TIMEOUT');
+    }
+
+    if (neverReached) {
+      reportConnectivity(false);
+      throw new ApiError(
+        0,
+        'Network unavailable. Check your connection and try again.',
+        undefined,
+        'NETWORK_UNAVAILABLE',
+      );
+    }
+
     if (!skipHostFailover && !canRetryAfterNetworkFailure(options)) {
       throw new ApiError(
         0,
@@ -264,11 +317,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
         'UNSAFE_RETRY',
       );
     }
-    const name = (err as Error)?.name;
-    const message = String((err as Error)?.message || '');
-    if (name === 'AbortError' || controller.signal.aborted || /aborted|timed out/i.test(message)) {
-      throw new ApiError(0, 'Request timed out. Please try again.', undefined, 'TIMEOUT');
-    }
+
     reportConnectivity(false);
     throw new ApiError(0, 'Network unavailable.', undefined, 'NETWORK_UNAVAILABLE');
   } finally {

@@ -2,9 +2,11 @@
  * Build-time environment selection.
  *
  * Values come from `.env` via react-native-dotenv (`@env`):
- *   - APP_MODE=production   → PROD_API_BASE_URL (live API, even in a Metro debug build)
- *   - APP_MODE=development  → local selorg-service host probing in `./config`
- *   - APP_MODE unset        → release uses production, debug uses local
+ *   - APP_MODE=production   → live API even in a Metro debug build
+ *   - APP_MODE=development  → local selorg-service (debug/Metro only)
+ *   - APP_MODE unset        → debug → local, release APK → production
+ *
+ * Release builds always resolve to production, even if `.env` says development.
  */
 import {
   API_BASE_URL as ENV_API_BASE_URL,
@@ -17,15 +19,25 @@ export type AppMode = 'development' | 'production';
 /** Source default stays empty so tests keep the __DEV__ fallback. `.env` supplies the override. */
 const APP_MODE_OVERRIDE: AppMode | '' = '';
 
-/** Pure resolver — exported for regression tests. */
+/**
+ * Pure resolver — exported for regression tests.
+ *
+ * Release/APK builds (`isDev === false`) always use production. A local `.env`
+ * with `APP_MODE=development` must not ship into release bundles: that pointed
+ * phones at `http://127.0.0.1:3333`, which Android release blocks (cleartext),
+ * and Send OTP failed with "This request may have reached the server…".
+ */
 export function resolveAppMode(
   isDev: boolean,
   override: AppMode | '' = APP_MODE_OVERRIDE,
 ): AppMode {
+  if (!isDev) {
+    return 'production';
+  }
   if (override === 'development' || override === 'production') {
     return override;
   }
-  return isDev ? 'development' : 'production';
+  return 'development';
 }
 
 function readEnvMode(value: string | undefined): AppMode | '' {
