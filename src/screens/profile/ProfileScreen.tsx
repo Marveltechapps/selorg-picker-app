@@ -17,6 +17,7 @@ import { profileApi } from '../../services/api/profileApi';
 import { initialsFromName } from '../../services/api/mappers';
 import { profileMenu } from '../../constants/profileMenu';
 import { deviceTonePalette } from '../../constants/deviceTone';
+import { useLayout } from '../../hooks/useLayout';
 import type { IconName } from '../../types';
 
 export const ProfileScreen: React.FC = () => {
@@ -46,18 +47,22 @@ export const ProfileScreen: React.FC = () => {
   const status = profile?.status || '—';
   const memberSince = profile?.memberSince || '—';
   const initials = initialsFromName(profile?.name);
+  const layout = useLayout();
+  const wide = layout.columns >= 2;
+  const menuBasis = layout.columns >= 3 ? '31%' : '48%';
 
   return (
     <Screen scroll contentStyle={styles.content}>
       <OfflineBanner />
-      <View style={styles.pad}>
+      <View style={[styles.pad, { paddingHorizontal: layout.horizontalPadding }]}>
         <Text style={[styles.title, weight(800)]}>Profile</Text>
 
         {loading && !profile && <Skeleton height={160} style={styles.mb16} />}
         {error && !profile && <ErrorState title="Couldn't load profile" onRetry={refetch} />}
 
+        <View style={wide ? styles.heroRow : undefined}>
         {profile && (
-          <View style={styles.profileCard}>
+          <View style={[styles.profileCard, wide && styles.heroCard]}>
             <View style={styles.profileTop}>
               <Avatar
                 initials={initials}
@@ -94,7 +99,7 @@ export const ProfileScreen: React.FC = () => {
         )}
 
         {deviceData && (
-          <Pressable style={styles.deviceCard} onPress={() => navigation.navigate('DeviceStatus')}>
+          <Pressable style={[styles.deviceCard, wide && styles.heroCard]} onPress={() => navigation.navigate('DeviceStatus')}>
             <View style={styles.deviceIcon}>
               <Icon name="phoneDevice" size={22} color={colors.white} strokeWidth={1.8} />
             </View>
@@ -119,12 +124,17 @@ export const ProfileScreen: React.FC = () => {
             </View>
           </Pressable>
         )}
+        </View>
 
-        <View style={styles.menu}>
+        <View style={wide ? styles.menuGrid : styles.menu}>
           {profileMenu.map((m, i) => (
             <Pressable
               key={m.title}
-              style={[styles.menuRow, i < profileMenu.length - 1 && styles.menuDivider]}
+              style={[
+                wide ? styles.menuCard : styles.menuRow,
+                wide && { width: menuBasis, maxWidth: menuBasis, flexBasis: menuBasis },
+                !wide && i < profileMenu.length - 1 && styles.menuDivider,
+              ]}
               onPress={() => {
                 const screen = m.target;
                 (navigation.navigate as (name: typeof screen) => void)(screen);
@@ -151,6 +161,21 @@ const styles = StyleSheet.create({
   mb16: { marginBottom: 16 },
   flex1: { flex: 1, minWidth: 100 },
   title: { fontSize: 22, marginBottom: 16 },
+  heroRow: { flexDirection: 'row', alignItems: 'stretch', gap: 16, marginBottom: 16 },
+  heroCard: { flex: 1, marginBottom: 0 },
+  menuGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  menuCard: {
+    flexGrow: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 13,
+    padding: 14,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 18,
+    ...shadows.card,
+  },
   profileCard: { backgroundColor: colors.inkGreen, borderRadius: 20, padding: 20, marginBottom: 16 },
   profileTop: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 16, flexWrap: 'wrap' },
   name: { fontSize: 19, color: colors.white },

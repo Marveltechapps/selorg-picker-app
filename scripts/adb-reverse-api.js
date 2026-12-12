@@ -20,7 +20,7 @@ function deviceIds() {
 }
 
 for (const id of deviceIds()) {
-  for (const port of ['3333', '8081']) {
+  for (const port of ['3333', '8083']) {
     try {
       execSync(`adb -s "${id}" reverse tcp:${port} tcp:${port}`, { stdio: 'inherit' });
     } catch {

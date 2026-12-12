@@ -6,7 +6,7 @@
 
 export type PermissionLevel = 'precise' | 'approximate' | 'denied' | 'blocked';
 
-export type LocationFailure = 'permission_denied' | 'permission_blocked' | 'gps_off' | 'unavailable';
+export type LocationFailure = 'permission_denied' | 'permission_blocked' | 'gps_off' | 'timeout' | 'unavailable';
 
 export interface DeviceFix {
   latitude: number;
@@ -45,6 +45,8 @@ export const LOCATION_MESSAGES = {
   poorAccuracy: 'GPS accuracy is too low. Please wait a few seconds and try again.',
   approximateOnly: 'Precise location is off. Allow precise location for Selorg Picker to start your shift.',
   unavailable: "Couldn't get your current location. Move near a door or window and try again.",
+  timeout: 'Location request timed out. Try again.',
+  lookupFailed: 'Could not look up this place. Check your connection and try again.',
 } as const;
 
 export function failureMessage(reason: LocationFailure): string {
@@ -52,6 +54,7 @@ export function failureMessage(reason: LocationFailure): string {
     case 'permission_denied': return LOCATION_MESSAGES.permissionDenied;
     case 'permission_blocked': return LOCATION_MESSAGES.permissionBlocked;
     case 'gps_off': return LOCATION_MESSAGES.gpsOff;
+    case 'timeout': return LOCATION_MESSAGES.timeout;
     default: return LOCATION_MESSAGES.unavailable;
   }
 }
@@ -107,9 +110,10 @@ export function formatDistance(metres: number | null | undefined): string {
 
 /** `@react-native-community/geolocation` error → what the caller can do about it. */
 export function classifyPositionError(error: { code?: number; message?: string } | null | undefined):
-  'permission_denied' | 'gps_off' | 'transient' {
+  'permission_denied' | 'gps_off' | 'timeout' | 'transient' {
   if (!error) return 'transient';
   if (error.code === 1) return 'permission_denied';
+  if (error.code === 3) return 'timeout';
   const message = String(error.message || '');
   // Both native managers use these messages only when every location provider is disabled.
   if (error.code === 2 && /no location provider available|\/settings\)/i.test(message)) return 'gps_off';

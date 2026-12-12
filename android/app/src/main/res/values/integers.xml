@@ -1,0 +1,4 @@
+<resources>
+    <!-- Customer app Metro uses 8081. Picker Metro is 8083. -->
+    <integer name="react_native_dev_server_port">8083</integer>
+</resources>

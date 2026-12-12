@@ -74,11 +74,19 @@ export function useShift() {
       ]);
       return;
     }
-    if (reason === 'permission_blocked') {
+    if (reason === 'permission_denied' || reason === 'permission_blocked') {
       toast(null);
-      Alert.alert('Location permission', LOCATION_MESSAGES.permissionBlocked, [
+      Alert.alert('Location permission', failureMessage(reason), [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Open Settings', onPress: () => { openAppSettings().catch(() => undefined); } },
+      ]);
+      return;
+    }
+    if (reason === 'unavailable') {
+      toast(null);
+      Alert.alert('Location unavailable', LOCATION_MESSAGES.unavailable, [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Location settings', onPress: () => { openLocationSettings().catch(() => undefined); } },
       ]);
       return;
     }
@@ -120,12 +128,20 @@ export function useShift() {
         });
         applyReadiness(fix, readiness);
         if (!readiness.ready) {
-          if (readiness.locationStatus === 'poor_accuracy' && !fix.precise) {
+          if (readiness.locationStatus === 'poor_accuracy') {
             toast(null);
-            Alert.alert('Precise location needed', LOCATION_MESSAGES.approximateOnly, [
-              { text: 'Cancel', style: 'cancel' },
-              { text: 'Open Settings', onPress: () => { openAppSettings().catch(() => undefined); } },
-            ]);
+            if (!fix.precise) {
+              Alert.alert('Precise location needed', LOCATION_MESSAGES.approximateOnly, [
+                { text: 'Cancel', style: 'cancel' },
+                { text: 'Open Settings', onPress: () => { openAppSettings().catch(() => undefined); } },
+              ]);
+            } else {
+              toast(LOCATION_MESSAGES.poorAccuracy);
+            }
+            return;
+          }
+          if (readiness.locationStatus === 'no_location') {
+            reportFailure('gps_off');
             return;
           }
           toast(readiness.blockers?.[0] || 'Unable to start this shift. Please refresh and try again.');
@@ -187,6 +203,7 @@ export function useShift() {
           latitude: fix.latitude,
           longitude: fix.longitude,
           accuracyM: Math.round(fix.accuracyM),
+          mocked: fix.mocked,
         });
         dispatch({ type: 'shift/setPresence', value: { kind: 'on_site', checkedAt: Date.now() } });
         dispatch({ type: 'shift/startWork' });

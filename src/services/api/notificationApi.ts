@@ -36,6 +36,11 @@ export const notificationApi = {
   },
 };
 
+/** Drop this device's token on the server. Logout calls this while the session is still valid. */
+export async function unregisterDevicePushToken(): Promise<void> {
+  await request('/push-token', { method: 'DELETE' });
+}
+
 /** Register a real device push token when provided by FCM/APNs (no fake tokens). */
 export async function registerDevicePushToken(token: string | null | undefined): Promise<void> {
   const trimmed = String(token || '').trim();

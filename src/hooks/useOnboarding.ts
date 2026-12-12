@@ -4,6 +4,7 @@ import { computeFieldError } from '../utils/validators';
 import { navigate, resetTo, resetToNested } from '../navigation/navigationRef';
 import { routeFromOnboardingState } from '../navigation/postAuthRoute';
 import { onboardingApi } from '../services/api/onboardingApi';
+import { acquireLocation } from '../services/location/locationService';
 import { ApiError } from '../services/api/client';
 import { toIsoDob } from '../services/api/mappers';
 import { firstSubmitGap } from '../utils/onboardingSubmit';
@@ -38,7 +39,8 @@ export function useOnboarding() {
   const bankOnFile = ob.bankSaved || Boolean(ob.application?.bankDetailsComplete);
 
   const toastErr = useCallback((e: unknown, fallback: string) => {
-    dispatch({ type: 'ui/setToast', value: e instanceof ApiError ? e.message : fallback });
+    const message = e instanceof Error && e.message ? e.message : fallback;
+    dispatch({ type: 'ui/setToast', value: message });
   }, [dispatch]);
 
   const errorsFor = (section: ObFormSection) => {
@@ -106,8 +108,27 @@ export function useOnboarding() {
       } else if (step === 2) {
         await onboardingApi.submitLocationType(ob.locType!);
       } else if (step === 3) {
+        const located = await acquireLocation({ request: true, settleMs: 5000, deadlineMs: 12000 });
+        if (!located.ok) {
+          dispatch({
+            type: 'ui/setToast',
+            value:
+              located.reason === 'permission_denied' || located.reason === 'permission_blocked'
+                ? 'Allow location to register at this store.'
+                : located.reason === 'gps_off'
+                  ? 'Turn on location to register at this store.'
+                  : 'Could not read your location. Stand at the store and try again.',
+          });
+          return;
+        }
         await onboardingApi.setWorkLocation(ob.location);
-        await onboardingApi.registerAtDarkStore({ hubId: ob.location }).catch(() => undefined);
+        await onboardingApi.registerAtDarkStore({
+          hubId: ob.location,
+          latitude: located.fix.latitude,
+          longitude: located.fix.longitude,
+          accuracyM: located.fix.accuracyM,
+          mocked: located.fix.mocked,
+        });
         // Skip removed shift + training steps → KYC
         dispatch({ type: 'ob/setStep', step: 6 });
         return;

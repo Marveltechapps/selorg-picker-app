@@ -1,4 +1,4 @@
-import { Alert, Platform } from 'react-native';
+import { Alert, Linking, PermissionsAndroid, Platform } from 'react-native';
 import {
   launchCamera,
   launchImageLibrary,
@@ -24,6 +24,27 @@ export type PickedDocumentImage = EnsuredImage;
 type PickOptions = {
   cameraType?: CameraType;
 };
+
+/** Production-safe camera diagnostics (no photo bytes / URIs / PII). */
+function cameraLog(event: string, detail?: Record<string, string | boolean | number | undefined>) {
+  const parts = Object.entries(detail || {})
+    .filter(([, v]) => v !== undefined)
+    .map(([k, v]) => `${k}=${String(v)}`)
+    .join(' ');
+  console.warn(`[Camera] ${event}${parts ? ` ${parts}` : ''}`);
+}
+
+/**
+ * Android Alert / permission dialogs leave the Activity mid-transition.
+ * launchCamera during that window fails silently or returns "Activity error"
+ * more often in release builds than in debug.
+ * Use setTimeout only — InteractionManager was removed in RN 0.87+.
+ */
+function waitForUiSettle(ms = 280): Promise<void> {
+  return new Promise(resolve => {
+    setTimeout(resolve, ms);
+  });
+}
 
 function mimeFromAsset(asset: Asset): string {
   const named = (asset.fileName || asset.uri || '').split('.').pop()?.toLowerCase();
@@ -51,21 +72,135 @@ async function fromAsset(asset?: Asset | null): Promise<PickedDocumentImage | nu
   return ensured;
 }
 
-async function fromCamera(cameraType: CameraType = 'back'): Promise<PickedDocumentImage | null> {
-  const result = await launchCamera({
-    ...PICKER_OPTS,
-    saveToPhotos: false,
-    cameraType,
-  });
-  if (result.didCancel || result.errorCode) {
-    if (result.errorCode === 'permission') {
-      Alert.alert('Permission needed', 'Allow camera access in Settings to take a photo.');
-    } else if (result.errorMessage) {
-      Alert.alert('Camera', result.errorMessage);
+/**
+ * react-native-image-picker refuses to open the camera on Android when CAMERA
+ * is in the manifest but not granted at runtime. Release APKs hit that path
+ * on face verification, profile photos, and KYC capture.
+ */
+export async function ensureCameraPermission(): Promise<boolean> {
+  if (Platform.OS !== 'android') return true;
+  try {
+    const permission = PermissionsAndroid.PERMISSIONS.CAMERA;
+    const already = await PermissionsAndroid.check(permission);
+    cameraLog('permission_check', { granted: already });
+    if (already) return true;
+
+    const result = await PermissionsAndroid.request(permission, {
+      title: 'Camera access',
+      message: 'Allow the camera so Selorg can verify your face and photograph your documents.',
+      buttonPositive: 'Allow',
+      buttonNegative: 'Not now',
+    });
+    cameraLog('permission_request', { result });
+
+    if (result === PermissionsAndroid.RESULTS.GRANTED) {
+      // Native ActivityCompat visibility lags the JS promise on some OEMs.
+      await waitForUiSettle(200);
+      return true;
     }
+
+    const blocked = result === PermissionsAndroid.RESULTS.NEVER_ASK_AGAIN;
+    Alert.alert(
+      'Camera access is off',
+      blocked
+        ? 'Allow camera access for Selorg in Settings, then capture your photo.'
+        : 'Allow camera access to verify your face and photograph documents.',
+      blocked
+        ? [
+            { text: 'Not now', style: 'cancel' },
+            { text: 'Open Settings', onPress: () => { void Linking.openSettings(); } },
+          ]
+        : [{ text: 'OK' }],
+    );
+    return false;
+  } catch (err) {
+    cameraLog('permission_error', {
+      message: err instanceof Error ? err.message : 'unknown',
+    });
+    return false;
+  }
+}
+
+function isCameraPermissionError(errorCode?: string, errorMessage?: string): boolean {
+  return (
+    errorCode === 'permission' ||
+    /permission\.CAMERA|camera permission|obtain the same/i.test(errorMessage || '')
+  );
+}
+
+function isTransientActivityError(errorCode?: string, errorMessage?: string): boolean {
+  return /activity error|current activity|null activity/i.test(
+    `${errorCode || ''} ${errorMessage || ''}`,
+  );
+}
+
+async function launchCameraSafe(cameraType: CameraType) {
+  const opts = {
+    ...PICKER_OPTS,
+    saveToPhotos: false as const,
+    cameraType,
+  };
+
+  cameraLog('launch', { cameraType, platform: Platform.OS });
+  let result = await launchCamera(opts);
+
+  if (
+    !result.didCancel &&
+    result.errorCode &&
+    isTransientActivityError(result.errorCode, result.errorMessage)
+  ) {
+    cameraLog('launch_retry', { reason: result.errorMessage || result.errorCode });
+    await waitForUiSettle(350);
+    result = await launchCamera(opts);
+  }
+
+  return result;
+}
+
+async function fromCamera(cameraType: CameraType = 'back'): Promise<PickedDocumentImage | null> {
+  try {
+    await waitForUiSettle();
+    const allowed = await ensureCameraPermission();
+    if (!allowed) {
+      cameraLog('launch_blocked', { reason: 'permission_denied' });
+      return null;
+    }
+
+    const result = await launchCameraSafe(cameraType);
+    if (result.didCancel) {
+      cameraLog('cancelled');
+      return null;
+    }
+    if (result.errorCode) {
+      cameraLog('launch_error', {
+        code: result.errorCode,
+        message: result.errorMessage,
+      });
+      if (isCameraPermissionError(result.errorCode, result.errorMessage)) {
+        Alert.alert(
+          'Camera access is off',
+          'Allow camera access for Selorg in Settings, then capture your photo.',
+          [
+            { text: 'Not now', style: 'cancel' },
+            { text: 'Open Settings', onPress: () => { void Linking.openSettings(); } },
+          ],
+        );
+      } else if (result.errorMessage) {
+        Alert.alert('Camera', result.errorMessage);
+      }
+      return null;
+    }
+
+    const picked = await fromAsset(result.assets?.[0]);
+    cameraLog('capture_ok', { hasAsset: !!picked });
+    return picked;
+  } catch (err) {
+    cameraLog('launch_exception', {
+      message: err instanceof Error ? err.message : 'unknown',
+    });
+    Alert.alert('Camera', 'Could not open the camera. Please try again.');
     return null;
   }
-  return fromAsset(result.assets?.[0]);
 }
 
 async function fromGallery(): Promise<PickedDocumentImage | null> {
@@ -90,20 +225,25 @@ export function pickDocumentImage(
   return new Promise(resolve => {
     Alert.alert(
       title,
-      Platform.OS === 'ios'
-        ? 'JPG, PNG, WEBP, or HEIC · max 10 MB'
-        : 'JPG, PNG, WEBP, or HEIC · max 10 MB',
+      'JPG, PNG, WEBP, or HEIC · max 10 MB',
       [
         {
           text: 'Take photo',
           onPress: () => {
-            void fromCamera(cameraType).then(resolve);
+            // Defer past Alert dismiss so permission + camera intents can attach.
+            void (async () => {
+              await waitForUiSettle();
+              resolve(await fromCamera(cameraType));
+            })();
           },
         },
         {
           text: 'Choose from gallery',
           onPress: () => {
-            void fromGallery().then(resolve);
+            void (async () => {
+              await waitForUiSettle();
+              resolve(await fromGallery());
+            })();
           },
         },
         {

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo } from 'react';
-import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { ActivityIndicator, AppState, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import type { MainTabScreenNavigation } from '../../navigation/navigationTypes';
 import { Screen } from '../../components/common/Screen';
 import { OfflineBanner } from '../../components/common/OfflineBanner';
@@ -20,6 +20,8 @@ import { homeApi } from '../../services/api/homeApi';
 import { initialsFromName } from '../../services/api/mappers';
 import { formatAccuracy, formatDistance, presenceLabel } from '../../utils/locationFix';
 import { serverClockOffset } from '../../utils/shiftState';
+import { useDetectedLocation } from '../../hooks/useDetectedLocation';
+import { useLayout } from '../../hooks/useLayout';
 
 export const HomeScreen: React.FC = () => {
   const navigation = useNavigation<MainTabScreenNavigation<'Home'>>();
@@ -28,18 +30,10 @@ export const HomeScreen: React.FC = () => {
   const fetchHome = useCallback(async () => homeApi.getSummary(), []);
   const { data: home, loading, error, refetch, reload } = useApiResource(fetchHome);
   useLiveRefresh(reload);
-  const { refreshPresence } = shift;
   const presence = state.shift.presence;
-
-  useFocusEffect(
-    useCallback(() => {
-      refreshPresence().catch(() => undefined);
-      const sub = AppState.addEventListener('change', next => {
-        if (next === 'active') refreshPresence().catch(() => undefined);
-      });
-      return () => sub.remove();
-    }, [refreshPresence]),
-  );
+  const detected = useDetectedLocation();
+  const layout = useLayout();
+  const wide = layout.columns >= 2;
 
   // The backend decides whether a shift is running (including automatic checkout
   // at shift end); the local timer only ticks between refreshes. A start/checkout
@@ -79,7 +73,7 @@ export const HomeScreen: React.FC = () => {
   return (
     <Screen scroll contentStyle={styles.content}>
       <OfflineBanner />
-      <View style={styles.pad}>
+      <View style={[styles.pad, { paddingHorizontal: layout.horizontalPadding }]}>
         <View style={styles.header}>
           <View style={styles.headerLeft}>
             <Avatar initials={initials} />
@@ -107,7 +101,8 @@ export const HomeScreen: React.FC = () => {
         )}
 
         {home && (
-          <>
+          <View style={wide ? styles.split : undefined}>
+            <View style={wide ? styles.splitCol : undefined}>
             <View style={styles.hubCard}>
               <View style={styles.hubHeader}>
                 <View style={styles.hubTitleRow}>
@@ -122,6 +117,37 @@ export const HomeScreen: React.FC = () => {
                 <Icon name="pin" size={19} color={colors.inkMuted2} strokeWidth={2} />
               </View>
               <Text style={styles.hubAddress}>{home.hub?.address || '—'}</Text>
+              <View style={styles.detected}>
+                <View style={styles.detectedHead}>
+                  <Text style={styles.statLabel}>Your location</Text>
+                  {detected.place.status === 'loading' ? (
+                    <ActivityIndicator size="small" color={colors.primary} />
+                  ) : (
+                    <Pressable onPress={detected.refresh} hitSlop={8} testID="refresh-location">
+                      <Text style={[styles.refresh, weight(700)]}>Refresh location</Text>
+                    </Pressable>
+                  )}
+                </View>
+                {detected.place.status === 'loading' && !detected.place.label ? (
+                  <Text style={styles.detectedLabel}>Finding your location…</Text>
+                ) : null}
+                {detected.place.label ? (
+                  <Text style={styles.detectedLabel} testID="detected-location">{detected.place.label}</Text>
+                ) : null}
+                {detected.place.status === 'error' && detected.place.message ? (
+                  <Text style={styles.detectedError}>{detected.place.message}</Text>
+                ) : null}
+                {detected.place.reason === 'permission_denied' || detected.place.reason === 'permission_blocked' ? (
+                  <Pressable onPress={() => { detected.openSettings().catch(() => undefined); }} hitSlop={8}>
+                    <Text style={[styles.refresh, weight(700)]}>Open Settings</Text>
+                  </Pressable>
+                ) : null}
+                {detected.place.reason === 'gps_off' ? (
+                  <Pressable onPress={() => { detected.openGps().catch(() => undefined); }} hitSlop={8}>
+                    <Text style={[styles.refresh, weight(700)]}>Turn on GPS</Text>
+                  </Pressable>
+                ) : null}
+              </View>
               <View style={styles.hubStats}>
                 <View style={styles.flex1}>
                   <Text style={styles.statLabel}>GPS accuracy</Text>
@@ -241,7 +267,9 @@ export const HomeScreen: React.FC = () => {
                 </>
               )}
             </View>
+            </View>
 
+            <View style={wide ? styles.splitCol : undefined}>
             <View style={styles.ordersCard}>
               <View style={styles.ordersIcon}>
                 <Icon name="package" size={26} color={colors.teal} strokeWidth={1.8} />
@@ -287,7 +315,8 @@ export const HomeScreen: React.FC = () => {
               </View>
               <ProgressBar pct={home.performance?.speedPct ?? 0} color={colors.amber} />
             </View>
-          </>
+            </View>
+          </View>
         )}
       </View>
     </Screen>
@@ -308,6 +337,8 @@ const BreakToggle: React.FC<{ on: boolean; disabled: boolean; onToggle: () => vo
 
 const styles = StyleSheet.create({
   content: { paddingBottom: 24 },
+  split: { flexDirection: 'row', alignItems: 'flex-start', gap: 16 },
+  splitCol: { flex: 1, minWidth: 0 },
   actionRow: { flexDirection: 'row', alignItems: 'stretch', gap: 10 },
   breakTile: { height: 52, borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center', gap: 2 },
   breakTileOn: { borderColor: colors.amberBorder, backgroundColor: colors.amberBg },
@@ -342,7 +373,12 @@ const styles = StyleSheet.create({
   livePill: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: colors.primarySoftBg, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 7 },
   liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.primary },
   liveText: { fontSize: 10.5, color: colors.primary },
-  hubAddress: { fontSize: 13, color: colors.inkSecondary, marginBottom: 14 },
+  hubAddress: { fontSize: 13, color: colors.inkSecondary, marginBottom: 10 },
+  detected: { marginBottom: 12 },
+  detectedHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 },
+  detectedLabel: { fontSize: 13.5, color: colors.ink, lineHeight: 19 },
+  detectedError: { fontSize: 12.5, color: colors.amberText, marginTop: 4, lineHeight: 18 },
+  refresh: { fontSize: 12.5, color: colors.primary },
   hubStats: { flexDirection: 'row', gap: 20, marginBottom: 14 },
   statLabel: { fontSize: 11.5, color: colors.inkMuted, ...weight(600) },
   statValue: { fontSize: 14, marginTop: 2 },
