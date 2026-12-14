@@ -242,7 +242,7 @@ export interface AttendanceShiftRowDto {
 export interface ProfileOverviewDto {
   profile: { id: string; name: string | null; status: string; hub: string | null; role: string | null };
   menu: Partial<Record<
-    'device' | 'personalInfo' | 'workHistory' | 'documents' | 'bank' | 'payouts' | 'training' | 'support',
+    'device' | 'hub' | 'personalInfo' | 'workHistory' | 'documents' | 'bank' | 'payouts' | 'training' | 'support',
     string | null
   >>;
 }

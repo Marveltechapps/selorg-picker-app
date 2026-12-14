@@ -145,15 +145,20 @@ function reportConnectivity(online: boolean): void {
   onConnectivity?.(online);
 }
 
-let refreshInFlight: Promise<boolean> | null = null;
+type RefreshOutcome = 'ok' | 'rejected' | 'unavailable';
 
-/** POST /auth/refresh — rotates JWT; returns true when a new token was stored. */
-async function refreshAccessToken(): Promise<boolean> {
+let refreshInFlight: Promise<RefreshOutcome> | null = null;
+
+/**
+ * POST /auth/refresh — rotates the JWT using the existing (even expired) access
+ * token. Network and 5xx failures are `unavailable` and must not log the picker out.
+ */
+async function refreshAccessToken(): Promise<RefreshOutcome> {
   if (refreshInFlight) return refreshInFlight;
 
   refreshInFlight = (async () => {
     const existing = await storageService.get<string>('token');
-    if (!existing) return false;
+    if (!existing) return 'rejected';
 
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), config.apiTimeoutMs);
@@ -170,13 +175,14 @@ async function refreshAccessToken(): Promise<boolean> {
       });
       const text = await res.text();
       const parsed = text ? JSON.parse(text) : null;
-      if (!res.ok || !parsed?.success) return false;
+      if (res.status >= 500) return 'unavailable';
+      if (!res.ok || !parsed?.success) return 'rejected';
       const token = parsed?.data?.token;
-      if (typeof token !== 'string' || !token) return false;
+      if (typeof token !== 'string' || !token) return 'rejected';
       await storageService.set('token', token);
-      return true;
+      return 'ok';
     } catch {
-      return false;
+      return 'unavailable';
     } finally {
       clearTimeout(timeout);
     }
@@ -241,8 +247,16 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
 
       if (res.status === 401 && auth && !skipAuthRecovery) {
         const refreshed = await refreshAccessToken();
-        if (refreshed) {
+        if (refreshed === 'ok') {
           return request<T>(path, { ...options, skipAuthRecovery: true });
+        }
+        if (refreshed === 'unavailable') {
+          throw new ApiError(
+            0,
+            'Network unavailable. Check your connection and try again.',
+            parsed,
+            'AUTH_REFRESH_UNAVAILABLE',
+          );
         }
         // Only an authenticated call can end the session. A 401 from send/verify
         // OTP must stay on the login screen with the number the user typed.
@@ -357,8 +371,11 @@ export async function requestPaginated<T>(
     if (!res.ok) {
       if (res.status === 401 && auth && !skipAuthRecovery) {
         const refreshed = await refreshAccessToken();
-        if (refreshed) {
+        if (refreshed === 'ok') {
           return requestPaginated<T>(path, { ...options, skipAuthRecovery: true });
+        }
+        if (refreshed === 'unavailable') {
+          throw new ApiError(0, 'Network unavailable. Check your connection and try again.', parsed, 'AUTH_REFRESH_UNAVAILABLE');
         }
         if (onUnauthorized) onUnauthorized();
       }

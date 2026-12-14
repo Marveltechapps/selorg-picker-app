@@ -11,6 +11,7 @@ import { Icon } from '../../components/icons/Icon';
 import { ProgressBar } from '../../components/common/ProgressBar';
 import { PrimaryButton } from '../../components/buttons/PrimaryButton';
 import { Toggle } from '../../components/inputs/Toggle';
+import { HubChangeBanner } from '../../components/hub/HubChangeBanner';
 import { colors, weight, mono, shadows } from '../../theme';
 import { breakFromDto, useShift } from '../../hooks/useShift';
 import { useStore } from '../../store/AppStore';
@@ -99,6 +100,8 @@ export const HomeScreen: React.FC = () => {
         {error && !home && (
           <ErrorState message={error || 'Check your connection and try again.'} onRetry={refetch} />
         )}
+
+        <HubChangeBanner onChanged={reload} />
 
         {home && (
           <View style={wide ? styles.split : undefined}>

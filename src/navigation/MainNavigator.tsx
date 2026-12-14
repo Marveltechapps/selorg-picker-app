@@ -7,6 +7,7 @@ import { BankDetailsScreen } from '../screens/payouts/BankDetailsScreen';
 import { UpiDetailsScreen } from '../screens/payouts/UpiDetailsScreen';
 import { NotificationsScreen } from '../screens/notifications/NotificationsScreen';
 import { EditProfileScreen } from '../screens/profile/EditProfileScreen';
+import { HubChangeScreen } from '../screens/profile/HubChangeScreen';
 import { PersonalInfoScreen } from '../screens/profile/PersonalInfoScreen';
 import { DeviceStatusScreen } from '../screens/profile/DeviceStatusScreen';
 import { WorkHistoryScreen } from '../screens/profile/WorkHistoryScreen';
@@ -57,6 +58,7 @@ export const MainNavigator: React.FC = () => {
       <Stack.Screen name="UpiDetails" component={UpiDetailsScreen} />
       <Stack.Screen name="Notifications" component={NotificationsScreen} />
       <Stack.Screen name="EditProfile" component={EditProfileScreen} />
+      <Stack.Screen name="HubChange" component={HubChangeScreen} />
       <Stack.Screen name="PersonalInfo" component={PersonalInfoScreen} />
       <Stack.Screen name="DeviceStatus" component={DeviceStatusScreen} />
       <Stack.Screen name="WorkHistory" component={WorkHistoryScreen} />

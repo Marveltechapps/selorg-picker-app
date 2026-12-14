@@ -2,7 +2,6 @@ import React, { useRef } from 'react';
 import {
   Image,
   KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -47,8 +46,10 @@ export const ChatSupportScreen: React.FC = () => {
 
       <KeyboardAvoidingView
         style={styles.flex1}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}>
+        // Edge-to-edge (forced at targetSdk 35+ on Android 15+) stops
+        // adjustResize from lifting the input bar, so pad on Android too.
+        behavior="padding"
+        keyboardVerticalOffset={0}>
         <ScrollView
           ref={scrollRef}
           style={styles.scroll}

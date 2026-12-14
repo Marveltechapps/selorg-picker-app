@@ -168,8 +168,8 @@ export const config = {
   geofenceMeters: 150,
   supportPhone: '+91 9444183378',
   supportEmail: 'selorginfo@gmail.com',
-  termsUrl: 'https://selorg.in/terms',
-  privacyUrl: 'https://selorg.in/privacy',
+  termsUrl: 'https://www.selorg.com/legal/terms',
+  privacyUrl: 'https://www.selorg.com/legal/privacy',
 };
 
 if (__DEV__) {
