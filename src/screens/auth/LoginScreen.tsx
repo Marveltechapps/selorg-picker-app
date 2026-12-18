@@ -21,6 +21,7 @@ import { SegmentedControl } from '../../components/inputs/SegmentedControl';
 import { Checkbox } from '../../components/inputs/Checkbox';
 import { PrimaryButton } from '../../components/buttons/PrimaryButton';
 import { config } from '../../constants/config';
+import { openLegalPage } from '../../constants/legal';
 
 const logo = require('../../assets/images/selorg-logo.jpg');
 
@@ -130,11 +131,11 @@ export const LoginScreen: React.FC = () => {
                     <Checkbox checked={auth.agree} onToggle={auth.toggleAgree}>
                       <Text style={styles.agreeText}>
                         I agree to the{' '}
-                        <Text style={styles.link} onPress={() => openUrl(config.termsUrl, toast)}>
+                        <Text style={styles.link} onPress={() => { void openLegalPage('terms'); }}>
                           Terms
                         </Text>{' '}
                         and{' '}
-                        <Text style={styles.link} onPress={() => openUrl(config.privacyUrl, toast)}>
+                        <Text style={styles.link} onPress={() => { void openLegalPage('privacy'); }}>
                           Privacy Policy
                         </Text>
                       </Text>

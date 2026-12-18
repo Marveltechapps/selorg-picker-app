@@ -2,6 +2,7 @@ import { NativeModules, Platform } from 'react-native';
 import { DEV_LAN_HOSTS } from './devHosts.generated';
 import { DEV_LAN_HOSTS_LOCAL } from './devHosts.local';
 import { APP_MODE, IS_PRODUCTION, PROD_API_BASE_URL, PROD_API_ORIGIN } from './env';
+import { getLegalUrls } from './legal';
 
 /**
  * Dev API host:
@@ -168,8 +169,13 @@ export const config = {
   geofenceMeters: 150,
   supportPhone: '+91 9444183378',
   supportEmail: 'selorginfo@gmail.com',
-  termsUrl: 'https://www.selorg.com/legal/terms',
-  privacyUrl: 'https://www.selorg.com/legal/privacy',
+  /** Resolved from shared legal helpers (production webapp by default). */
+  get termsUrl() {
+    return getLegalUrls().terms;
+  },
+  get privacyUrl() {
+    return getLegalUrls().privacy;
+  },
 };
 
 if (__DEV__) {
