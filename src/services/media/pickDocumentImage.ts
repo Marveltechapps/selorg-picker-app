@@ -203,12 +203,17 @@ async function fromCamera(cameraType: CameraType = 'back'): Promise<PickedDocume
   }
 }
 
+/**
+ * Gallery selection goes through the Android System Photo Picker
+ * (react-native-image-picker -> AndroidX PickVisualMedia, images only).
+ * The picker grants temporary read access to the chosen photo, so the app
+ * declares no READ_MEDIA_IMAGES / READ_MEDIA_VIDEO / READ_EXTERNAL_STORAGE
+ * permission (Google Play Photo & Video Permissions policy).
+ */
 async function fromGallery(): Promise<PickedDocumentImage | null> {
   const result = await launchImageLibrary(PICKER_OPTS);
   if (result.didCancel || result.errorCode) {
-    if (result.errorCode === 'permission') {
-      Alert.alert('Permission needed', 'Allow photo library access in Settings to choose a photo.');
-    } else if (result.errorMessage) {
+    if (result.errorMessage) {
       Alert.alert('Gallery', result.errorMessage);
     }
     return null;
