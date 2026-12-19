@@ -53,6 +53,8 @@ export function onboardingSlice(state: AppState, action: Action): AppState | nul
     case 'ob/statusFetched': {
       const gate = mapApplicationStatus(action.dto);
       const step = action.dto.step;
+      const face = action.dto.verification?.find(row => row.key === 'face');
+      const faceKnown = Boolean(face && String(face.status).toLowerCase() !== 'pending');
       return {
         ...state,
         onboarding: {
@@ -62,6 +64,8 @@ export function onboardingSlice(state: AppState, action: Action): AppState | nul
           statusLoading: false,
           statusError: null,
           application: mapApplicationSnapshot(action.dto),
+          ...(faceKnown ? { faceDone: true } : {}),
+          ...(action.dto.bankDetailsComplete ? { bankSaved: true } : {}),
           ...(step && step >= 1 && step <= 8
             ? { step: (step === 4 || step === 5 ? 6 : step) as ObStep }
             : {}),

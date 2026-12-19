@@ -12,6 +12,7 @@ import { formatAccuracy, formatDistance } from '../utils/locationFix';
 export const ShiftVerifySheet: React.FC = () => {
   const shift = useShift();
   const { presence } = shift;
+  const hubUnconfigured = presence.kind === 'hub_unconfigured';
 
   return (
     <BottomSheet visible={shift.step === 'location'} onClose={shift.closeSheet} dismissable={!shift.busy}>
@@ -19,16 +20,22 @@ export const ShiftVerifySheet: React.FC = () => {
         <View style={styles.iconBox}>
           <Icon name="pin" size={38} color={colors.primary} strokeWidth={2} />
         </View>
-        <Text style={[styles.h1, weight(800)]}>Location verified</Text>
+        <Text style={[styles.h1, weight(800)]}>{hubUnconfigured ? 'Location received' : 'Location verified'}</Text>
         <Text style={styles.copy}>
-          You're within{' '}
-          <Text style={weight(700)}>{formatDistance(presence.radiusM ?? config.geofenceMeters)}</Text> of{' '}
-          {presence.hub || 'your hub'}.
+          {hubUnconfigured
+            ? 'This hub has no map pin, so the on-site check was skipped. You can start your shift.'
+            : (
+              <>
+                You're within{' '}
+                <Text style={weight(700)}>{formatDistance(presence.radiusM ?? config.geofenceMeters)}</Text> of{' '}
+                {presence.hub || 'your hub'}.
+              </>
+            )}
         </Text>
         <View style={styles.locPill}>
           <View style={styles.locDot} />
           <Text style={[styles.locText, weight(700)]}>
-            You're on site · {formatAccuracy(presence.fix?.accuracyM)} accuracy
+            {hubUnconfigured ? 'GPS' : "You're on site"} · {formatAccuracy(presence.fix?.accuracyM)} accuracy
           </Text>
         </View>
         <PrimaryButton

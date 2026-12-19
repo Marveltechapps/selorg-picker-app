@@ -5,7 +5,7 @@ import { Icon } from '../components/icons/Icon';
 import { colors, weight, fontFamily } from '../theme';
 import { useUI } from '../hooks/useUI';
 import { formatVideoTime } from '../utils/formatters';
-import { useLayout, CONTENT_MAX_WIDTH } from '../hooks/useLayout';
+import { useLayout } from '../hooks/useLayout';
 
 export const TrainingVideoModal: React.FC = () => {
   const ui = useUI();
@@ -60,7 +60,7 @@ const styles = StyleSheet.create({
     zIndex: 2,
   },
   player: { borderRadius: 18, overflow: 'hidden', backgroundColor: '#000', width: '100%' },
-  playerTablet: { maxWidth: CONTENT_MAX_WIDTH, alignSelf: 'center' },
+  playerTablet: { width: '100%', alignSelf: 'stretch' },
   stage: { aspectRatio: 16 / 9, backgroundColor: colors.inkGreen, alignItems: 'center', justifyContent: 'center' },
   playBtn: {
     width: 74,

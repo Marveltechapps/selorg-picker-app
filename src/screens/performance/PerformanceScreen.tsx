@@ -8,6 +8,7 @@ import { EmptyState } from '../../components/feedback/EmptyState';
 import { IconChip } from '../../components/cards/IconChip';
 import { colors, weight, mono, shadows } from '../../theme';
 import { useApiResource } from '../../hooks/useApiResource';
+import { useLayout } from '../../hooks/useLayout';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
 import { performanceApi } from '../../services/api/performanceApi';
 import type { PerformancePeriodKey } from '../../types/api';
@@ -34,11 +35,15 @@ export const PerformanceScreen: React.FC = () => {
   const weekBars = p?.weekBars ?? [];
   const orderList = p?.completedOrderList ?? [];
   const weekHasHours = weekBars.some(b => (b.minutes ?? 0) > 0 || b.pct > 0);
+  const layout = useLayout();
+  const wide = layout.columns >= 2;
+  const metricCols = layout.columns >= 3 ? 3 : 2;
+  const tileWidth = metricCols === 3 ? '31.5%' : '48%';
 
   return (
     <Screen scroll contentStyle={styles.content}>
       <OfflineBanner />
-      <View style={styles.pad}>
+      <View style={[styles.pad, { paddingHorizontal: layout.horizontalPadding }]}>
         <Text style={[styles.title, weight(800)]}>My Performance</Text>
         <Text style={styles.subtitle}>Orders, time, and accuracy metrics</Text>
 
@@ -62,8 +67,8 @@ export const PerformanceScreen: React.FC = () => {
         {loading && !p && (
           <>
             <View style={styles.grid}>
-              {[0, 1, 2, 3].map(i => (
-                <Skeleton key={i} height={120} width="48%" />
+              {Array.from({ length: metricCols * 2 }, (_, i) => (
+                <Skeleton key={i} height={120} width={tileWidth} />
               ))}
             </View>
             <Skeleton height={96} style={styles.mt14} />
@@ -81,7 +86,7 @@ export const PerformanceScreen: React.FC = () => {
             {cards.length > 0 && (
               <View style={styles.grid}>
                 {cards.map(c => (
-                  <View key={c.label} style={styles.tile}>
+                  <View key={c.label} style={[styles.tile, { width: tileWidth, maxWidth: tileWidth }]}>
                     <IconChip name={c.icon} color={c.color} bg={c.bg} />
                     <Text style={[styles.tileValue, mono(26)]}>{c.value}</Text>
                     <Text style={styles.tileLabel}>{c.label}</Text>
@@ -91,13 +96,15 @@ export const PerformanceScreen: React.FC = () => {
               </View>
             )}
 
-            <View style={styles.earnCard}>
+            <View style={wide ? styles.bottomRow : undefined}>
+            <View style={[styles.earnCard, wide && styles.earnWide]}>
               <Text style={styles.earnLabel}>Today's Earnings</Text>
               <Text style={[styles.earnValue, mono(34)]}>{p.todaysEarnings}</Text>
               <Text style={styles.earnHub}>Hub: {p.hub || 'No dark store assigned'}</Text>
               <Text style={styles.earnHub}>Shift pay is credited to your wallet at checkout</Text>
             </View>
 
+            <View style={wide ? styles.bottomMain : undefined}>
             {p.summary?.hhdLinked ? (
               <View style={[styles.chartCard, styles.mb14]}>
                 <View style={styles.chartHead}>
@@ -154,6 +161,8 @@ export const PerformanceScreen: React.FC = () => {
                 </View>
               </View>
             )}
+            </View>
+            </View>
           </>
         )}
       </View>
@@ -163,6 +172,9 @@ export const PerformanceScreen: React.FC = () => {
 
 const styles = StyleSheet.create({
   content: { paddingBottom: 24 },
+  bottomRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 16 },
+  earnWide: { flex: 0.85, marginBottom: 0 },
+  bottomMain: { flex: 1.15, minWidth: 0, gap: 14 },
   pad: { padding: 16 },
   mt14: { marginTop: 14 },
   mb14: { marginBottom: 14 },

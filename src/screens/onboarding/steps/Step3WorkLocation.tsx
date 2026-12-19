@@ -45,7 +45,9 @@ export const Step3WorkLocation: React.FC = () => {
   return (
     <View>
       <Text style={[styles.title, weight(800)]}>Select your work location</Text>
-      <Text style={styles.sub}>Nearest facilities to you.</Text>
+      <Text style={styles.sub}>
+        Finish this at the store. Location must match the store, so this step cannot be completed remotely.
+      </Text>
       <OutlineButton
         label={locating ? 'Locating…' : 'Use my current location'}
         icon="pin"

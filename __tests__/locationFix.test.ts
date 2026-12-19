@@ -52,7 +52,7 @@ describe('locationFix helpers', () => {
     expect(classifyPositionError({ code: 2, message: 'Location not available (FusedLocationProvider/settings).' })).toBe('gps_off');
     expect(classifyPositionError({ code: 1, message: 'denied' })).toBe('permission_denied');
     expect(classifyPositionError({ code: 2, message: 'Location not available (FusedLocationProvider).' })).toBe('transient');
-    expect(classifyPositionError({ code: 3, message: 'Location request timed out' })).toBe('transient');
+    expect(classifyPositionError({ code: 3, message: 'Location request timed out' })).toBe('timeout');
   });
 
   it('prefers the more accurate fix, then the newer one', () => {

@@ -2,7 +2,6 @@ import React, { useRef } from 'react';
 import {
   Image,
   KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -26,11 +25,11 @@ export const ChatSupportScreen: React.FC = () => {
   const scrollRef = useRef<any>(null);
   const insets = useSafeAreaInsets();
   const layout = useLayout();
-  const bubbleMax = Math.min(layout.width * 0.75, layout.isTablet ? 420 : 320);
+  const bubbleMax = Math.min(layout.width * 0.75, layout.isTablet ? 480 : 320);
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <View style={[styles.header, layout.isTablet && styles.headerConstrained]}>
+      <View style={styles.header}>
         <Pressable onPress={() => navigation.goBack()} hitSlop={10} style={styles.back}>
           <Icon name="chevronLeft" size={22} color={colors.white} strokeWidth={2.2} />
         </Pressable>
@@ -47,16 +46,14 @@ export const ChatSupportScreen: React.FC = () => {
 
       <KeyboardAvoidingView
         style={styles.flex1}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}>
+        // Edge-to-edge (forced at targetSdk 35+ on Android 15+) stops
+        // adjustResize from lifting the input bar, so pad on Android too.
+        behavior="padding"
+        keyboardVerticalOffset={0}>
         <ScrollView
           ref={scrollRef}
           style={styles.scroll}
-          contentContainerStyle={[
-            styles.scrollContent,
-            layout.isTablet && styles.scrollContentTablet,
-            layout.isTablet && { maxWidth: layout.contentMaxWidth },
-          ]}
+          contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
           onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: true })}>
           <Text style={styles.today}>Today</Text>
@@ -94,7 +91,6 @@ export const ChatSupportScreen: React.FC = () => {
           style={[
             styles.inputBar,
             { paddingBottom: Math.max(insets.bottom, 12) },
-            layout.isTablet && styles.inputBarConstrained,
           ]}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.quickRow}>
             {QUICK.map(q => (
@@ -144,7 +140,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.inkGreen,
     width: '100%',
   },
-  headerConstrained: { alignSelf: 'center', maxWidth: 560, width: '100%' },
   back: { padding: 4 },
   logo: { width: 40, height: 40, borderRadius: 16, backgroundColor: colors.white },
   name: { fontSize: 15, color: colors.white },
@@ -152,7 +147,6 @@ const styles = StyleSheet.create({
   scroll: { flex: 1 },
   scrollContent: { padding: 16, flexGrow: 1 },
   today: { textAlign: 'center', fontSize: 11, color: colors.inkMuted2, marginBottom: 16 },
-  scrollContentTablet: { alignSelf: 'center', width: '100%' },
   msgRow: { flexDirection: 'row', marginBottom: 12 },
   msgRowMe: { justifyContent: 'flex-end' },
   msgRowAgent: { justifyContent: 'flex-start' },
@@ -178,7 +172,6 @@ const styles = StyleSheet.create({
     borderTopColor: '#E0E7DF',
     width: '100%',
   },
-  inputBarConstrained: { alignSelf: 'center', maxWidth: 560 },
   quickRow: { gap: 7, paddingBottom: 10 },
   quickChip: {
     borderWidth: 1,

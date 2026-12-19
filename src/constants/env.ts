@@ -1,25 +1,73 @@
 /**
  * Build-time environment selection.
  *
- * This app has no dotenv babel plugin (`babel.config.js` loads only the RN
- * preset), so the mode is resolved here instead of from `.env`:
- *   - release build  → production API at https://api.selorg.com
- *   - debug build    → local selorg-service host probing in `./config`
+ * Values come from `.env` via react-native-dotenv (`@env`):
+ *   - APP_MODE=production   → live API even in a Metro debug build
+ *   - APP_MODE=development  → local selorg-service (debug/Metro only)
+ *   - APP_MODE unset        → debug → local, release APK → production
  *
- * Set `APP_MODE_OVERRIDE` to 'production' to hit the production API from a
- * debug/Metro build, or to 'development' to keep local hosts in a release build.
+ * Release builds always resolve to production, even if `.env` says development.
  */
+import {
+  API_BASE_URL as ENV_API_BASE_URL,
+  APP_MODE as ENV_APP_MODE,
+  PROD_API_BASE_URL as ENV_PROD_API_BASE_URL,
+} from '@env';
+
 export type AppMode = 'development' | 'production';
 
+/** Source default stays empty so tests keep the __DEV__ fallback. `.env` supplies the override. */
 const APP_MODE_OVERRIDE: AppMode | '' = '';
 
-export const APP_MODE: AppMode =
-  APP_MODE_OVERRIDE || (__DEV__ ? 'development' : 'production');
+/**
+ * Pure resolver — exported for regression tests.
+ *
+ * Release/APK builds (`isDev === false`) always use production. A local `.env`
+ * with `APP_MODE=development` must not ship into release bundles: that pointed
+ * phones at `http://127.0.0.1:3333`, which Android release blocks (cleartext),
+ * and Send OTP failed with "This request may have reached the server…".
+ */
+export function resolveAppMode(
+  isDev: boolean,
+  override: AppMode | '' = APP_MODE_OVERRIDE,
+): AppMode {
+  if (!isDev) {
+    return 'production';
+  }
+  if (override === 'development' || override === 'production') {
+    return override;
+  }
+  return 'development';
+}
+
+function readEnvMode(value: string | undefined): AppMode | '' {
+  const raw = typeof value === 'string' ? value.trim().toLowerCase() : '';
+  if (raw === 'development' || raw === 'production') {
+    return raw;
+  }
+  return '';
+}
+
+function trimUrl(value: string | undefined): string {
+  return typeof value === 'string' ? value.trim().replace(/\/+$/, '') : '';
+}
+
+export const APP_MODE: AppMode = resolveAppMode(
+  typeof __DEV__ !== 'undefined' ? __DEV__ : false,
+  readEnvMode(ENV_APP_MODE),
+);
 
 export const IS_PRODUCTION = APP_MODE === 'production';
 
-/** Production backend origin (selorg-service behind https://api.selorg.com). */
-export const PROD_API_ORIGIN = 'https://api.selorg.com';
+const PROD_ORIGIN_FALLBACK = 'https://api.selorg.com';
+const PROD_BASE_FALLBACK = `${PROD_ORIGIN_FALLBACK}/api/v1/picker`;
 
 /** Picker routes are mounted at /api/v1/picker. */
-export const PROD_API_BASE_URL = `${PROD_API_ORIGIN}/api/v1/picker`;
+export const PROD_API_BASE_URL =
+  trimUrl(ENV_PROD_API_BASE_URL) || trimUrl(ENV_API_BASE_URL) || PROD_BASE_FALLBACK;
+
+/** Production backend origin (selorg-service behind https://api.selorg.com). */
+export const PROD_API_ORIGIN = (() => {
+  const match = PROD_API_BASE_URL.match(/^(https?:\/\/[^/]+)/i);
+  return match?.[1] || PROD_ORIGIN_FALLBACK;
+})();

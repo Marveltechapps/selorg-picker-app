@@ -14,10 +14,13 @@ import { ensureReachableApiHost } from './src/constants/config';
 import { ApiError, setUnauthorizedHandler } from './src/services/api/client';
 import { authApi } from './src/services/api/authApi';
 import { registerDevicePushToken } from './src/services/api/notificationApi';
+import { installPushTokenProvider } from './src/services/push/firebasePush';
 import { resolvePushToken } from './src/services/push/pushTokenProvider';
 import { storageService } from './src/services/storage/storageService';
 import { colors } from './src/theme';
 import { useShiftChangeWatcher } from './src/hooks/useShiftChangeWatcher';
+
+installPushTokenProvider();
 
 const navTheme = {
   dark: false,
@@ -70,6 +73,20 @@ const SessionGate: React.FC<{ children: React.ReactNode }> = ({ children }) => {
         }
 
         dispatch({ type: 'auth/loginSuccess', token });
+
+        // Proactively rotate an expired / near-expiry JWT before the first
+        // authenticated call. The interceptor also refreshes on 401; doing it
+        // here avoids a cold-start race that looked like a daily logout.
+        try {
+          await authApi.refresh();
+          const rotated = await storageService.get<string>('token');
+          if (rotated && !cancelled) {
+            dispatch({ type: 'auth/loginSuccess', token: rotated });
+          }
+        } catch {
+          // Network / 5xx: keep the stored token. A genuine revoke is handled
+          // when onboardingState returns 401 after refresh rejection.
+        }
 
         let obState = null;
         try {

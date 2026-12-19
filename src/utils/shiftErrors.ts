@@ -19,6 +19,9 @@ const BY_CODE: Record<string, string> = {
   ACCOUNT_INACTIVE: 'Your account is inactive. Please contact your hub manager.',
   GPS_ACCURACY_LOW: 'GPS accuracy is too low. Please wait a few seconds and try again.',
   LOCATION_REQUIRED: 'Turn on Location/GPS to start your shift.',
+  MOCK_LOCATION: 'Turn off mock location before starting your shift.',
+  HUB_REQUIRED: 'Your shift is not linked to a hub. Contact your manager.',
+  UNSAFE_RETRY: 'This request may have reached the server. Check before trying again.',
   NETWORK_UNAVAILABLE: NETWORK_MESSAGE,
   TIMEOUT: NETWORK_MESSAGE,
 };
@@ -37,6 +40,7 @@ const FALLBACK: Record<ShiftAction, string> = {
 /** Maps a shift API failure to a safe, user-facing message. */
 export function shiftErrorMessage(error: unknown, action: ShiftAction): string {
   if (!isApiError(error)) return FALLBACK[action];
+  if (error.appCode === 'UNSAFE_RETRY') return BY_CODE.UNSAFE_RETRY;
   if (error.status === 0) return NETWORK_MESSAGE;
   const code = error.appCode || '';
   if (BY_CODE[code]) return BY_CODE[code];

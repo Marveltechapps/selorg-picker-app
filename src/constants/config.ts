@@ -1,6 +1,8 @@
 import { NativeModules, Platform } from 'react-native';
 import { DEV_LAN_HOSTS } from './devHosts.generated';
+import { DEV_LAN_HOSTS_LOCAL } from './devHosts.local';
 import { APP_MODE, IS_PRODUCTION, PROD_API_BASE_URL, PROD_API_ORIGIN } from './env';
+import { getLegalUrls } from './legal';
 
 /**
  * Dev API host:
@@ -9,8 +11,6 @@ import { APP_MODE, IS_PRODUCTION, PROD_API_BASE_URL, PROD_API_ORIGIN } from './e
  * Never pin a stale Wi‑Fi IP as the only target — that is what produced
  * "Network unavailable" when Send OTP never reached selorg-service.
  */
-const LAN_FALLBACK_HOST = '192.168.0.12';
-
 const envHostRaw =
   typeof globalThis !== 'undefined' &&
   (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.DEV_API_HOST;
@@ -88,9 +88,8 @@ export function getApiHostCandidates(): string[] {
         pushUnique(hosts, metroHost);
       }
       // Dev PC's current Wi‑Fi IPs, recorded when Metro started.
-      DEV_LAN_HOSTS.forEach(h => pushUnique(hosts, h));
+      [...DEV_LAN_HOSTS, ...DEV_LAN_HOSTS_LOCAL].forEach(h => pushUnique(hosts, h));
       pushUnique(hosts, '127.0.0.1');
-      pushUnique(hosts, LAN_FALLBACK_HOST);
     }
   } else {
     pushUnique(hosts, 'localhost');
@@ -147,14 +146,18 @@ export async function ensureReachableApiHost(): Promise<string> {
     }
   }
   if (__DEV__) {
-    console.warn('[SelorgPicker] No API host reachable. Tried:', ordered.join(', '));
+    console.warn(
+      '[SelorgPicker] No API host reachable. Tried:',
+      ordered.join(', '),
+      '— start selorg-service and run: adb reverse tcp:3333 tcp:3333',
+    );
   }
   return current;
 }
 
 /** App-wide configuration. `apiBaseUrl` follows the host pinned by `ensureReachableApiHost`. */
 export const config = {
-  appVersion: 'Selorg Picker v2.4.1 (build 241)',
+  appVersion: 'Selorg Picker v1.2 (build 5)',
   get apiBaseUrl() {
     if (IS_PRODUCTION) return PROD_API_BASE_URL;
     return `http://${getActiveApiHost()}:${DEV_API_PORT}/api/v1/picker`;
@@ -166,8 +169,13 @@ export const config = {
   geofenceMeters: 150,
   supportPhone: '+91 9444183378',
   supportEmail: 'selorginfo@gmail.com',
-  termsUrl: 'https://selorg.in/terms',
-  privacyUrl: 'https://selorg.in/privacy',
+  /** Resolved from shared legal helpers (production webapp by default). */
+  get termsUrl() {
+    return getLegalUrls().terms;
+  },
+  get privacyUrl() {
+    return getLegalUrls().privacy;
+  },
 };
 
 if (__DEV__) {

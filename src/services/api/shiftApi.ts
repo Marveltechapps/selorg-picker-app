@@ -20,7 +20,7 @@ export const shiftApi = {
   select(shiftId: string) {
     return request<ShiftBookingResultDto>('/shifts/select', { method: 'POST', body: { shiftId } });
   },
-  start(payload?: { shiftId?: string; latitude?: number; longitude?: number; accuracyM?: number }) {
+  start(payload?: { shiftId?: string; latitude?: number; longitude?: number; accuracyM?: number; mocked?: boolean }) {
     const path = payload?.shiftId ? `/shifts/${payload.shiftId}/start` : '/shifts/start';
     return request(path, {
       method: 'POST',
@@ -30,6 +30,7 @@ export const shiftApi = {
         lat: payload?.latitude,
         lng: payload?.longitude,
         accuracyM: payload?.accuracyM,
+        mocked: payload?.mocked,
         shiftId: payload?.shiftId,
         ...(payload?.latitude != null && payload?.longitude != null
           ? { location: { latitude: payload.latitude, longitude: payload.longitude } }

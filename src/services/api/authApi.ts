@@ -5,14 +5,23 @@ import type { OnboardingStateDto, VerifyOtpResult } from '../../types/api';
 export const authApi = {
   sendOtp(payload: { channel: LoginChannel; contact: string; intent: 'login' | 'signup' }) {
     if (payload.channel === 'email') {
-      return request<{ ok?: boolean; smsDelivered?: boolean }>('/auth/send-otp-email', {
+      return request<{
+        ok?: boolean;
+        smsDelivered?: boolean;
+        deliveryStatus?: 'sent' | 'failed' | 'pending';
+        message?: string;
+      }>('/auth/send-otp-email', {
         method: 'POST',
-        body: { email: payload.contact, intent: payload.intent },
+        body: { email: payload.contact.trim().toLowerCase(), intent: payload.intent },
         auth: false,
         timeoutMs: 15000,
       });
     }
-    return request<{ ok?: boolean; smsDelivered?: boolean }>('/auth/send-otp', {
+    return request<{
+      ok?: boolean;
+      smsDelivered?: boolean;
+      deliveryStatus?: 'sent' | 'failed' | 'pending';
+    }>('/auth/send-otp', {
       method: 'POST',
       body: {
         phone: payload.contact,
@@ -26,14 +35,23 @@ export const authApi = {
 
   resendOtp(payload: { channel: LoginChannel; contact: string; intent: 'login' | 'signup' }) {
     if (payload.channel === 'email') {
-      return request<{ ok?: boolean; smsDelivered?: boolean }>('/auth/resend-otp-email', {
+      return request<{
+        ok?: boolean;
+        smsDelivered?: boolean;
+        deliveryStatus?: 'sent' | 'failed' | 'pending';
+        message?: string;
+      }>('/auth/resend-otp-email', {
         method: 'POST',
-        body: { email: payload.contact, intent: payload.intent },
+        body: { email: payload.contact.trim().toLowerCase(), intent: payload.intent },
         auth: false,
         timeoutMs: 15000,
       });
     }
-    return request<{ ok?: boolean; smsDelivered?: boolean }>('/auth/resend-otp', {
+    return request<{
+      ok?: boolean;
+      smsDelivered?: boolean;
+      deliveryStatus?: 'sent' | 'failed' | 'pending';
+    }>('/auth/resend-otp', {
       method: 'POST',
       body: { phone: payload.contact, intent: payload.intent },
       auth: false,

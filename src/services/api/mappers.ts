@@ -273,12 +273,11 @@ export function mapApplicationSnapshot(dto: OnboardingStateDto | null | undefine
 export type PostAuthDestination = 'Main' | 'Onboarding' | 'Bank' | 'Status';
 
 /**
- * Route after OTP verify or session restore, decided only by the backend
+ * Route after OTP verify or session restore, decided by the backend
  * onboarding state (`GET /onboarding/state`):
- * - Main only for an approved account whose backend `nextAction` is `enter_app`.
- * - Approved without usable bank details → Bank step; device pending → Status.
- * - Submitted (complete) applications → Status (pending approval).
- * - Incomplete onboarding → Onboarding at the backend's first missing step.
+ * - An approved account opens Home. Bank details are collected from Payouts.
+ * - Submitted applications stay on Status. Unfinished registration stays on the wizard,
+ *   even if an older face upload stamped a review time.
  * - No state (fetch failed) → Status, which retries; never Main.
  */
 export function resolvePostAuthDestination(opts: {
@@ -290,15 +289,12 @@ export function resolvePostAuthDestination(opts: {
   const gate = mapApplicationStatus(dto);
   if (gate === 'rejected' || gate === 'blocked' || gate === 'suspended' || gate === 'docs_required') return 'Status';
 
-  if (gate === 'approved') {
-    if (dto.nextAction === 'enter_app') return 'Main';
-    if (dto.nextAction === 'bank_details') return 'Bank';
-    // Unknown action with payout details on file: nothing left to collect here.
-    if (dto.bankDetailsComplete) return 'Main';
-    return 'Status';
-  }
+  if (gate === 'approved') return 'Main';
 
-  if (dto.submittedForReviewAt) return 'Status';
+  // A stamped review time only counts once the backend says the picker
+  // wizard is actually complete. `onboardingComplete: false` is an unfinished
+  // account (including older face uploads that stamped submission early).
+  if (dto.submittedForReviewAt && dto.onboardingComplete !== false) return 'Status';
   return 'Onboarding';
 }
 

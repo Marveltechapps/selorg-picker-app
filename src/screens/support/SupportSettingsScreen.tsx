@@ -18,6 +18,7 @@ import { useSettings } from '../../hooks/useSettings';
 import { useUI } from '../../hooks/useUI';
 import { useAuth } from '../../hooks/useAuth';
 import { config } from '../../constants/config';
+import { openLegalPage } from '../../constants/legal';
 import { helpActions, settingsRows, deletionReasons } from '../../constants/support';
 import { profileApi } from '../../services/api/profileApi';
 import { ApiError } from '../../services/api/client';
@@ -134,6 +135,28 @@ export const SupportSettingsScreen: React.FC = () => {
               <Text style={[styles.faqQ, weight(800)]}>?</Text>
             </View>
             <Text style={[styles.helpLabel, weight(700), styles.flex1]}>FAQs</Text>
+            <Icon name="chevronRight" size={18} color={colors.inkDisabled} strokeWidth={2} />
+          </Pressable>
+        </View>
+
+        <SectionLabel>Legal</SectionLabel>
+        <View style={styles.card}>
+          <Pressable
+            style={[styles.helpRow, styles.divider]}
+            onPress={() => {
+              void openLegalPage('terms');
+            }}>
+            <IconChip name="file" color="#1E8E43" bg="#EAF5EC" />
+            <Text style={[styles.helpLabel, weight(700), styles.flex1]}>Terms of Service</Text>
+            <Icon name="chevronRight" size={18} color={colors.inkDisabled} strokeWidth={2} />
+          </Pressable>
+          <Pressable
+            style={styles.helpRow}
+            onPress={() => {
+              void openLegalPage('privacy');
+            }}>
+            <IconChip name="shield" color="#0E8F8A" bg="#E0F2F0" />
+            <Text style={[styles.helpLabel, weight(700), styles.flex1]}>Privacy Policy</Text>
             <Icon name="chevronRight" size={18} color={colors.inkDisabled} strokeWidth={2} />
           </Pressable>
         </View>

@@ -13,7 +13,6 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../../theme';
-import { CONTENT_MAX_WIDTH } from '../../hooks/useLayout';
 
 interface Props {
   visible: boolean;
@@ -33,8 +32,7 @@ export const BottomSheet: React.FC<Props> = ({
 }) => {
   const anim = useRef(new Animated.Value(0)).current;
   const insets = useSafeAreaInsets();
-  const { height: windowHeight, width: windowWidth } = useWindowDimensions();
-  const isWide = windowWidth >= 768;
+  const { height: windowHeight } = useWindowDimensions();
 
   useEffect(() => {
     Animated.timing(anim, {
@@ -65,7 +63,6 @@ export const BottomSheet: React.FC<Props> = ({
               styles.dialog,
               {
                 maxHeight: windowHeight * 0.8,
-                maxWidth: isWide ? CONTENT_MAX_WIDTH : undefined,
                 transform: [{ translateY }],
                 opacity: anim,
               },
@@ -96,7 +93,6 @@ export const BottomSheet: React.FC<Props> = ({
             styles.sheet,
             {
               maxHeight: maxSheetHeight,
-              maxWidth: isWide ? CONTENT_MAX_WIDTH : undefined,
               paddingBottom: bottomInset,
               transform: [{ translateY }],
               opacity: anim,

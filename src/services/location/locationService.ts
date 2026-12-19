@@ -6,6 +6,7 @@ import {
   isFreshFix,
   toDeviceFix,
   type DeviceFix,
+  type LocationFailure,
   type LocationResult,
   type PermissionLevel,
 } from '../../utils/locationFix';
@@ -46,7 +47,11 @@ export async function ensureLocationPermission(request: boolean): Promise<Permis
       if (fine) return 'precise';
       if (!request) return coarse ? 'approximate' : 'denied';
 
-      const result = await PermissionsAndroid.requestMultiple([FINE, COARSE]);
+      const result = await Promise.race([
+        PermissionsAndroid.requestMultiple([FINE, COARSE]),
+        new Promise<null>(resolve => setTimeout(() => resolve(null), 12000)),
+      ]);
+      if (!result) return 'denied';
       const { GRANTED, NEVER_ASK_AGAIN } = PermissionsAndroid.RESULTS;
       if (result[FINE] === GRANTED) return 'precise';
       if (result[COARSE] === GRANTED || coarse) return 'approximate';
@@ -111,7 +116,7 @@ async function runAcquisition(opts: AcquireOptions): Promise<LocationResult> {
     targetAccuracyM = 25,
     settleMs = 6000,
     deadlineMs = 20000,
-    maxFixAgeMs = 15000,
+    maxFixAgeMs = 45000,
   } = opts;
 
   const permission = await ensureLocationPermission(request);
@@ -200,6 +205,68 @@ export async function openLocationSettings(): Promise<void> {
 
 export async function openAppSettings(): Promise<void> {
   await Linking.openSettings().catch(() => undefined);
+}
+
+/**
+ * Keep a GPS watch while Home is open. The callback receives real device fixes
+ * only. Caller must stop the watch (it shares the native observer with shift start).
+ */
+export function watchDeviceFix(
+  onFix: (fix: DeviceFix) => void,
+  onError: (reason: LocationFailure) => void,
+  request = true,
+): () => void {
+  let stopped = false;
+  let watchId: number | null = null;
+
+  ensureLocationPermission(request).then(permission => {
+    if (stopped) return;
+    if (permission === 'denied') {
+      onError('permission_denied');
+      return;
+    }
+    if (permission === 'blocked') {
+      onError('permission_blocked');
+      return;
+    }
+    const precise = permission === 'precise';
+    const deliver = (position: Parameters<typeof toDeviceFix>[0]) => {
+      const fix = toDeviceFix(position, precise, Date.now());
+      if (!fix || !isFreshFix(fix, Date.now(), 120_000)) return;
+      onFix(fix);
+    };
+    const onPositionError = (error: { code?: number; message?: string }) => {
+      const kind = classifyPositionError(error);
+      if (kind === 'permission_denied') onError('permission_denied');
+      else if (kind === 'gps_off') onError('gps_off');
+      else if (kind === 'timeout') onError('timeout');
+    };
+    try {
+      Geolocation.getCurrentPosition(deliver, onPositionError, {
+        enableHighAccuracy: precise,
+        timeout: 15000,
+        maximumAge: 20_000,
+      });
+      watchId = Geolocation.watchPosition(deliver, onPositionError, {
+        enableHighAccuracy: precise,
+        distanceFilter: 25,
+        interval: 5000,
+        fastestInterval: 2000,
+        maximumAge: 20_000,
+      });
+    } catch {
+      onError('unavailable');
+    }
+  }).catch(() => {
+    if (!stopped) onError('unavailable');
+  });
+
+  return () => {
+    stopped = true;
+    if (watchId != null) {
+      try { Geolocation.clearWatch(watchId); } catch { /* already cleared */ }
+    }
+  };
 }
 
 /** Best-effort coordinates for non-gating calls (e.g. checkout). */

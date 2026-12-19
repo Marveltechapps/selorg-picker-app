@@ -7,6 +7,7 @@ import { Icon } from '../components/icons/Icon';
 import { colors, weight } from '../theme';
 import type { IconName } from '../types';
 import { useStore } from '../store/AppStore';
+import { tabBarSideInset, useLayout } from '../hooks/useLayout';
 import { HomeScreen } from '../screens/dashboard/HomeScreen';
 import { AttendanceScreen } from '../screens/attendance/AttendanceScreen';
 import { PerformanceScreen } from '../screens/performance/PerformanceScreen';
@@ -36,6 +37,8 @@ export const BottomTabNavigator: React.FC = () => {
   const hideTabBar =
     state.shift.step !== 'none' || state.ui.deviceSheet || state.wallet.wdSheet;
 
+  const layout = useLayout();
+  const side = tabBarSideInset(layout.width);
   const bottomPad = Math.max(insets.bottom, 8);
   const barStyle = hideTabBar
     ? styles.barHidden
@@ -43,6 +46,7 @@ export const BottomTabNavigator: React.FC = () => {
         ...styles.bar,
         height: TAB_CONTENT_HEIGHT + bottomPad,
         paddingBottom: bottomPad,
+        ...(side ? {marginHorizontal: side} : null),
       };
 
   return (

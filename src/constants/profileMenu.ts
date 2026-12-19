@@ -3,6 +3,7 @@ import type { MainStackParamList } from '../navigation/navigationTypes';
 /** Keys of `menu` in GET /user/profile/overview. */
 export type ProfileMenuKey =
   | 'device'
+  | 'hub'
   | 'personalInfo'
   | 'workHistory'
   | 'documents'
@@ -25,6 +26,7 @@ export const profileMenu: ReadonlyArray<{
   target: keyof MainStackParamList;
 }> = [
   { key: 'device', icon: 'phone', color: '#1E8E43', bg: '#EAF5EC', title: 'Device Status', emptySub: 'No device assigned', target: 'DeviceStatus' },
+  { key: 'hub', icon: 'pin', color: '#1E8E43', bg: '#EAF5EC', title: 'Hub', emptySub: 'Request a move to another hub', target: 'HubChange' },
   { key: 'personalInfo', icon: 'user', color: '#0E8F8A', bg: '#E0F2F0', title: 'Personal Information', emptySub: 'Phone, address & emergency', target: 'PersonalInfo' },
   { key: 'workHistory', icon: 'clock', color: '#1E8E43', bg: '#EAF5EC', title: 'Work History', emptySub: 'Attendance & shift records', target: 'WorkHistory' },
   { key: 'documents', icon: 'file', color: '#E8A317', bg: '#FCF2DC', title: 'Documents', emptySub: 'No verified documents yet', target: 'Documents' },

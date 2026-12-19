@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>SelorgPickerApp</string>
+	<string>Picker Pro</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -28,7 +28,6 @@
 	<true/>
 	<key>NSAppTransportSecurity</key>
 	<dict>
-	  <!-- Do not change NSAllowsArbitraryLoads to true, or you will risk app rejection! -->
 		<key>NSAllowsArbitraryLoads</key>
 		<false/>
 		<key>NSAllowsLocalNetworking</key>
@@ -37,7 +36,7 @@
 	<key>NSCameraUsageDescription</key>
 	<string>Selorg needs camera access for KYC documents, your profile photo and scanning items.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Selorg needs your location to confirm you are at the hub when starting or ending a shift.</string>
+	<string>Selorg needs your location to show where you are and to confirm you are at the hub when starting or ending a shift.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Selorg needs photo library access to upload your KYC documents.</string>
 	<key>UILaunchStoryboardName</key>

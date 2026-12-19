@@ -32,6 +32,7 @@ export type MainStackParamList = {
   UpiDetails: undefined;
   Notifications: undefined;
   EditProfile: undefined;
+  HubChange: undefined;
   PersonalInfo: undefined;
   DeviceStatus: undefined;
   WorkHistory: undefined;

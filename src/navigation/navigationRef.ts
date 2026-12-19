@@ -80,12 +80,13 @@ export function navigate<Name extends keyof RootStackParamList>(
   params?: RootStackParamList[Name],
 ): void {
   if (!navigationRef.isReady()) return;
-  navigationRef.dispatch(
-    CommonActions.navigate({
-      name,
-      ...(params !== undefined ? { params } : {}),
-    }),
-  );
+  // String form. The object form is deprecated in React Navigation 7 and does not
+  // push a nested screen when that parent (Auth) is already focused.
+  if (params === undefined) {
+    navigationRef.dispatch(CommonActions.navigate(name));
+    return;
+  }
+  navigationRef.dispatch(CommonActions.navigate(name, params));
 }
 
 export function goBack(): void {
