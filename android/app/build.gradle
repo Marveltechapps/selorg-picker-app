@@ -248,7 +248,11 @@ afterEvaluate {
 // (unless -PallowDebugReleaseSigning is set for local 16 KB verification).
 // Each brand is checked only for its own release variant.
 gradle.taskGraph.whenReady { graph ->
+    // pre<Variant>Build tasks are excluded: they do no work, and the shared CMake
+    // configure task depends on the pre-build task of every release variant, so
+    // a Selorg-only release graph also lists preSodakkuReleaseBuild.
     def names = graph.allTasks.findAll { it.project == project }.collect { it.name.toLowerCase() }
+            .findAll { !(it ==~ /pre.*build/) }
     def isSelorgRelease = names.any { it.contains("selorgrelease") }
     def isSodakkuRelease = names.any { it.contains("sodakkurelease") }
     if (isSelorgRelease && !hasReleaseKeystore && !allowDebugReleaseSigning) {
