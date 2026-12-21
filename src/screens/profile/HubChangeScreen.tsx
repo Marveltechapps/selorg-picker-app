@@ -218,14 +218,14 @@ const styles = StyleSheet.create({
   },
   button: {
     marginTop: 6,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.primaryFill,
     borderRadius: 16,
     minHeight: 48,
     alignItems: 'center',
     justifyContent: 'center',
   },
   buttonBusy: { opacity: 0.7 },
-  buttonText: { color: colors.white, fontSize: 15 },
+  buttonText: { color: colors.onPrimaryFill, fontSize: 15 },
   error: { color: colors.danger },
   sent: { color: colors.primary },
   changed: {

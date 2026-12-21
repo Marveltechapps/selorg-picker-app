@@ -8,6 +8,7 @@ import {
   type PhotoQuality,
 } from 'react-native-image-picker';
 import { ensureImageBase64, type EnsuredImage } from './ensureImageBase64';
+import { brand } from '../../brand';
 
 const PICKER_OPTS: ImageLibraryOptions = {
   mediaType: 'photo',
@@ -87,7 +88,7 @@ export async function ensureCameraPermission(): Promise<boolean> {
 
     const result = await PermissionsAndroid.request(permission, {
       title: 'Camera access',
-      message: 'Allow the camera so Selorg can verify your face and photograph your documents.',
+      message: `Allow the camera so ${brand.displayName} can verify your face and photograph your documents.`,
       buttonPositive: 'Allow',
       buttonNegative: 'Not now',
     });
@@ -103,7 +104,7 @@ export async function ensureCameraPermission(): Promise<boolean> {
     Alert.alert(
       'Camera access is off',
       blocked
-        ? 'Allow camera access for Selorg in Settings, then capture your photo.'
+        ? `Allow camera access for ${brand.displayName} in Settings, then capture your photo.`
         : 'Allow camera access to verify your face and photograph documents.',
       blocked
         ? [
@@ -179,7 +180,7 @@ async function fromCamera(cameraType: CameraType = 'back'): Promise<PickedDocume
       if (isCameraPermissionError(result.errorCode, result.errorMessage)) {
         Alert.alert(
           'Camera access is off',
-          'Allow camera access for Selorg in Settings, then capture your photo.',
+          `Allow camera access for ${brand.displayName} in Settings, then capture your photo.`,
           [
             { text: 'Not now', style: 'cancel' },
             { text: 'Open Settings', onPress: () => { void Linking.openSettings(); } },

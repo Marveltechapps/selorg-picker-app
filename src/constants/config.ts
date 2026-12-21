@@ -3,6 +3,7 @@ import { DEV_LAN_HOSTS } from './devHosts.generated';
 import { DEV_LAN_HOSTS_LOCAL } from './devHosts.local';
 import { APP_MODE, IS_PRODUCTION, PROD_API_BASE_URL, PROD_API_ORIGIN } from './env';
 import { getLegalUrls } from './legal';
+import { brand } from '../brand';
 
 /**
  * Dev API host:
@@ -140,14 +141,14 @@ export async function ensureReachableApiHost(): Promise<string> {
     if (await probeHost(host)) {
       pinApiHost(host);
       if (__DEV__) {
-        console.log('[SelorgPicker] API host:', host, 'base:', `http://${host}:${DEV_API_PORT}/api/v1/picker`);
+        console.log(`[${brand.logTag}] API host:`, host, 'base:', `http://${host}:${DEV_API_PORT}/api/v1/picker`);
       }
       return host;
     }
   }
   if (__DEV__) {
     console.warn(
-      '[SelorgPicker] No API host reachable. Tried:',
+      `[${brand.logTag}] No API host reachable. Tried:`,
       ordered.join(', '),
       '— start selorg-service and run: adb reverse tcp:3333 tcp:3333',
     );
@@ -157,7 +158,7 @@ export async function ensureReachableApiHost(): Promise<string> {
 
 /** App-wide configuration. `apiBaseUrl` follows the host pinned by `ensureReachableApiHost`. */
 export const config = {
-  appVersion: 'Selorg Picker v1.2 (build 5)',
+  appVersion: `${brand.appName} v1.2 (build 5)`,
   get apiBaseUrl() {
     if (IS_PRODUCTION) return PROD_API_BASE_URL;
     return `http://${getActiveApiHost()}:${DEV_API_PORT}/api/v1/picker`;
@@ -167,8 +168,8 @@ export const config = {
   resendCooldownSec: 24,
   minWithdrawal: 100,
   geofenceMeters: 150,
-  supportPhone: '+91 9444183378',
-  supportEmail: 'selorginfo@gmail.com',
+  supportPhone: brand.support.phone,
+  supportEmail: brand.support.email,
   /** Resolved from shared legal helpers (production webapp by default). */
   get termsUrl() {
     return getLegalUrls().terms;
@@ -179,5 +180,5 @@ export const config = {
 };
 
 if (__DEV__) {
-  console.log('[SelorgPicker] APP_MODE:', APP_MODE, 'API base URL:', config.apiBaseUrl);
+  console.log(`[${brand.logTag}] APP_MODE:`, APP_MODE, 'API base URL:', config.apiBaseUrl);
 }

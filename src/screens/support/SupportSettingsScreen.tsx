@@ -146,7 +146,7 @@ export const SupportSettingsScreen: React.FC = () => {
             onPress={() => {
               void openLegalPage('terms');
             }}>
-            <IconChip name="file" color="#1E8E43" bg="#EAF5EC" />
+            <IconChip name="file" color={colors.primary} bg={colors.primarySoftBg} />
             <Text style={[styles.helpLabel, weight(700), styles.flex1]}>Terms of Service</Text>
             <Icon name="chevronRight" size={18} color={colors.inkDisabled} strokeWidth={2} />
           </Pressable>

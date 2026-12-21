@@ -27,7 +27,7 @@ export const RootNavigator: React.FC = () => {
       </Stack.Navigator>
       {!ready && (
         <View style={styles.splash} pointerEvents="auto">
-          <ActivityIndicator color={colors.primary} size="large" />
+          <ActivityIndicator color={colors.splashSpinner} size="large" />
           <Text style={[styles.splashLabel, weight(600)]}>Loading…</Text>
         </View>
       )}
@@ -38,7 +38,7 @@ export const RootNavigator: React.FC = () => {
 const styles = StyleSheet.create({
   splash: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: colors.screenBg,
+    backgroundColor: colors.splashBackground,
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 100,

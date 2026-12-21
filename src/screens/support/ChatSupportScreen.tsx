@@ -15,8 +15,9 @@ import { Icon } from '../../components/icons/Icon';
 import { colors, weight } from '../../theme';
 import { useSupport } from '../../hooks/useSupport';
 import { useLayout } from '../../hooks/useLayout';
+import { brand } from '../../brand';
 
-const logo = require('../../assets/images/selorg-logo.jpg');
+const logo = brand.assets.logo;
 const QUICK = ['My shift didn’t start', 'Payout not received', 'Device issue'];
 
 export const ChatSupportScreen: React.FC = () => {
@@ -36,7 +37,7 @@ export const ChatSupportScreen: React.FC = () => {
         <Image source={logo} style={styles.logo} />
         <View style={styles.flex1}>
           <Text style={[styles.name, weight(800)]} numberOfLines={1}>
-            Selorg Support
+            {brand.displayName} Support
           </Text>
           <Text style={styles.status} numberOfLines={1}>
             Replies appear here automatically

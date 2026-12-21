@@ -14,6 +14,7 @@ import { onboardingApi } from '../../services/api/onboardingApi';
 import { ApiError } from '../../services/api/client';
 import { useStore } from '../../store/AppStore';
 import type { IconName, StatusGate } from '../../types';
+import { brand } from '../../brand';
 
 type ReviewPhase = 'under_review' | 'pending' | 'successful';
 
@@ -136,7 +137,7 @@ const GateBody: React.FC<{
           title={pending ? 'Application pending' : 'Application under review'}>
           <Text style={styles.copy}>
             Your profile, KYC, face verification and bank details were submitted.{' '}
-            <Text style={weight(700)}>A Selorg admin must approve your account</Text> before you can start picking.
+            <Text style={weight(700)}>A {brand.displayName} admin must approve your account</Text> before you can start picking.
           </Text>
         </StatusHero>
         {verification.length > 0 ? (

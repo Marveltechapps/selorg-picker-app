@@ -10,6 +10,7 @@ import { colors, weight, shadows } from '../../theme';
 import { useShiftBooking } from '../../hooks/useShiftBooking';
 import { breakLabel, deriveShiftCardState, durationLabel } from '../../utils/shiftState';
 import type { ShiftSlotDto } from '../../types/api';
+import { brand } from '../../brand';
 
 const MY_KINDS = new Set(['started', 'booked_ready', 'booked_waiting', 'completed', 'expired']);
 
@@ -147,7 +148,7 @@ export const ShiftSection: React.FC = () => {
       <EmptyState
         icon="shield"
         title="Shifts are only available for Pickers"
-        subtitle="This account is not registered as a Picker. Please use the correct Selorg app."
+        subtitle={`This account is not registered as a Picker. Please use the correct ${brand.displayName} app.`}
       />
     );
   }

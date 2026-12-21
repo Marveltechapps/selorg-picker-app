@@ -1,3 +1,4 @@
+import { brand } from '../brand';
 /**
  * Pure helpers for the Start My Shift location check. The native acquisition
  * lives in `services/location/locationService`; the geofence decision itself is
@@ -39,11 +40,11 @@ export type PresenceKind =
 
 export const LOCATION_MESSAGES = {
   permissionDenied: 'Location permission is required to start your shift.',
-  permissionBlocked: 'Location permission is required to start your shift. Allow location for Selorg Picker in Settings.',
+  permissionBlocked: `Location permission is required to start your shift. Allow location for ${brand.appName} in Settings.`,
   gpsOff: 'Turn on Location/GPS to start your shift.',
   locating: 'Getting your current location...',
   poorAccuracy: 'GPS accuracy is too low. Please wait a few seconds and try again.',
-  approximateOnly: 'Precise location is off. Allow precise location for Selorg Picker to start your shift.',
+  approximateOnly: `Precise location is off. Allow precise location for ${brand.appName} to start your shift.`,
   unavailable: "Couldn't get your current location. Move near a door or window and try again.",
   timeout: 'Location request timed out. Try again.',
   lookupFailed: 'Could not look up this place. Check your connection and try again.',

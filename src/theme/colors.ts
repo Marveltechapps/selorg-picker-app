@@ -1,20 +1,28 @@
+import { brand } from '../brand';
 /**
  * Colour tokens — extracted verbatim from the source HTML inline styles.
  * See PICKER_UI_AUDIT.md § "Design system / Colour".
  */
 export const colors = {
-  // brand green
-  primary: '#1E8E43',
-  primaryDark: '#14672F',
-  primaryDeep: '#0E4A22',
-  inkGreen: '#123B22', // dark green cards (balance, profile, chat header, device)
-  primarySoftBg: '#EAF5EC', // success pill / selected radio / icon chip
-  primaryTintBorder: '#CFE7D5',
-  neutralGreenBg: '#EFF3EE',
-  neutralGreenBg2: '#F6F9F5',
-  neutralGreenBg3: '#F6F8F5',
-  mint: '#8CE0A3',
-  railTint: '#BFE6C9',
+  // brand colours: from the build's brand profile (src/brand/profiles).
+  // Selorg values are unchanged (green #1E8E43 family).
+  primary: brand.colors.primary,
+  primaryDark: brand.colors.primaryDark,
+  primaryDeep: brand.colors.primaryDeep,
+  inkGreen: brand.colors.inkGreen, // dark brand cards (balance, profile, chat header, device)
+  primarySoftBg: brand.colors.primarySoftBg, // success pill / selected radio / icon chip
+  primaryTintBorder: brand.colors.primaryTintBorder,
+  neutralGreenBg: brand.colors.neutralGreenBg,
+  neutralGreenBg2: brand.colors.neutralGreenBg2,
+  neutralGreenBg3: brand.colors.neutralGreenBg3,
+  mint: brand.colors.mint,
+  railTint: brand.colors.railTint,
+  /** Main call-to-action fill (Selorg: = primary). */
+  primaryFill: brand.colors.primaryFill,
+  /** Text / spinner on primaryFill (Selorg: white). */
+  onPrimaryFill: brand.colors.onPrimaryFill,
+  splashBackground: brand.colors.splashBackground,
+  splashSpinner: brand.colors.splashSpinner,
 
   // teal (secondary flows / orders icon)
   teal: '#0E8F8A',
@@ -59,12 +67,12 @@ export const colors = {
 
   // inputs
   inputBorder: '#D8E0D8',
-  inputBorderFocus: '#1E8E43',
+  inputBorderFocus: brand.colors.inputBorderFocus,
   inputBorderError: '#D64545',
   inputFill: '#FFFFFF',
 
   // disabled button
-  buttonDisabled: '#B7C9BC',
+  buttonDisabled: brand.colors.buttonDisabled,
   toggleOff: '#CBD5CD',
 
   // status bar / phone chrome

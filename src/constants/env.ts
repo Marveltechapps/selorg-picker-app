@@ -13,6 +13,7 @@ import {
   APP_MODE as ENV_APP_MODE,
   PROD_API_BASE_URL as ENV_PROD_API_BASE_URL,
 } from '@env';
+import { brand } from '../brand';
 
 export type AppMode = 'development' | 'production';
 
@@ -59,12 +60,27 @@ export const APP_MODE: AppMode = resolveAppMode(
 
 export const IS_PRODUCTION = APP_MODE === 'production';
 
-const PROD_ORIGIN_FALLBACK = 'https://api.selorg.com';
+// Selorg: https://api.selorg.com (unchanged). Other brands use their own host.
+const PROD_ORIGIN_FALLBACK = brand.api.prodOriginFallback;
+
+const SELORG_HOST = /(^|[/.@])selorg\.com\b/i;
+
+/**
+ * A non-Selorg build must never call Selorg infrastructure, whatever its env
+ * file says. Throws at startup instead of sending a request.
+ */
+export function assertBrandApiIsolation(url: string, brandId: string = brand.id): string {
+  if (brandId !== 'selorg' && SELORG_HOST.test(url)) {
+    throw new Error(`${brandId} build is configured to call a Selorg host: ${url}`);
+  }
+  return url;
+}
 const PROD_BASE_FALLBACK = `${PROD_ORIGIN_FALLBACK}/api/v1/picker`;
 
 /** Picker routes are mounted at /api/v1/picker. */
-export const PROD_API_BASE_URL =
-  trimUrl(ENV_PROD_API_BASE_URL) || trimUrl(ENV_API_BASE_URL) || PROD_BASE_FALLBACK;
+export const PROD_API_BASE_URL = assertBrandApiIsolation(
+  trimUrl(ENV_PROD_API_BASE_URL) || trimUrl(ENV_API_BASE_URL) || PROD_BASE_FALLBACK,
+);
 
 /** Production backend origin (selorg-service behind https://api.selorg.com). */
 export const PROD_API_ORIGIN = (() => {

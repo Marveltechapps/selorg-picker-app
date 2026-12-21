@@ -9,8 +9,9 @@ import { useAuth } from '../../hooks/useAuth';
 import { useUI } from '../../hooks/useUI';
 import { config } from '../../constants/config';
 import { isLoginOtp } from '../../utils/validators';
+import { brand } from '../../brand';
 
-const logo = require('../../assets/images/selorg-logo.jpg');
+const logo = brand.assets.logo;
 
 export const OtpScreen: React.FC = () => {
   const auth = useAuth();

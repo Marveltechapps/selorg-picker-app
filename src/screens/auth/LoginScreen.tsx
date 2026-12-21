@@ -22,8 +22,9 @@ import { Checkbox } from '../../components/inputs/Checkbox';
 import { PrimaryButton } from '../../components/buttons/PrimaryButton';
 import { config } from '../../constants/config';
 import { openLegalPage } from '../../constants/legal';
+import { brand } from '../../brand';
 
-const logo = require('../../assets/images/selorg-logo.jpg');
+const logo = brand.assets.logo;
 
 function openUrl(url: string, fallback: (msg: string) => void) {
   void Linking.openURL(url).catch(() => fallback('Unable to open link'));
@@ -63,7 +64,7 @@ export const LoginScreen: React.FC = () => {
                 <View style={[styles.logoWrap, { width: logoSize, height: logoSize, borderRadius: logoSize * 0.25 }]}>
                   <Image source={logo} style={styles.logo} />
                 </View>
-                <Text style={[styles.title, weight(800)]}>Selorg Picker</Text>
+                <Text style={[styles.title, weight(800)]}>{brand.appName}</Text>
                 <Text style={styles.subtitle}>
                   {isSignup ? 'Create your workforce account' : 'Sign in to your workforce account'}
                 </Text>

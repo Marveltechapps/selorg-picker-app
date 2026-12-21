@@ -31,12 +31,12 @@ export const PrimaryButton: React.FC<Props> = ({
     loading
       ? danger
         ? colors.danger
-        : colors.primary
+        : colors.primaryFill
       : disabled
         ? colors.buttonDisabled
         : danger
           ? colors.danger
-          : colors.primary;
+          : colors.primaryFill;
   return (
     <Pressable
       testID={testID}
@@ -50,9 +50,9 @@ export const PrimaryButton: React.FC<Props> = ({
       accessibilityState={{ disabled: blocked }}
       style={[styles.btn, { backgroundColor: bg, height }, pressed && !blocked && styles.pressed, style]}>
       {loading ? (
-        <ActivityIndicator color={colors.white} />
+        <ActivityIndicator color={danger ? colors.white : colors.onPrimaryFill} />
       ) : (
-        <Text style={[styles.label, weight(800), { fontSize }]}>{label}</Text>
+        <Text style={[styles.label, weight(800), { fontSize }, !danger && { color: colors.onPrimaryFill }]}>{label}</Text>
       )}
     </Pressable>
   );

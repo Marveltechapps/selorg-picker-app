@@ -1,3 +1,4 @@
+import { brand } from '../../brand';
 /**
  * SCANNER — intentionally a stub.
  *
@@ -21,6 +22,6 @@ export const scannerService = {
     return false;
   },
   async scan(): Promise<ScanResult> {
-    throw new Error('Scanner is not part of the Selorg Picker workforce app (HHD-only feature).');
+    throw new Error(`Scanner is not part of the ${brand.appName} workforce app (HHD-only feature).`);
   },
 };

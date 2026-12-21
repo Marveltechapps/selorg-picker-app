@@ -1,9 +1,10 @@
 import {Alert, Linking} from 'react-native';
 import {WEB_APP_URL as ENV_WEB_APP_URL} from '@env';
 import {IS_PRODUCTION} from './env';
+import { brand } from '../brand';
 
-/** Published Selorg webapp origin used by all apps for legal pages. */
-export const PROD_WEB_APP_URL = 'https://www.selorg.com';
+/** Published webapp origin of the build's brand (Selorg: https://www.selorg.com). */
+export const PROD_WEB_APP_URL = brand.web.appUrl;
 
 /** Route paths on the Selorg webapp (single source of truth). */
 export const LEGAL_PATHS = {
