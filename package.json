@@ -4,16 +4,21 @@
   "private": true,
   "scripts": {
     "android": "node scripts/run-android-devices.js",
+    "android:sodakku": "node scripts/brand-exec.js sodakku scripts/run-android-devices.js",
     "ios": "react-native run-ios --port 8083",
+    "ios:sodakku": "node scripts/brand-exec.js sodakku node_modules/react-native/cli.js run-ios --port 8083 --scheme Sodakku --mode Debug-Sodakku",
     "lint": "eslint .",
     "prestart": "node scripts/ensure-dev-hosts.js",
     "start": "node scripts/adb-reverse-api.js && react-native start --port 8083",
+    "start:sodakku": "node scripts/adb-reverse-api.js && node scripts/brand-exec.js sodakku node_modules/react-native/cli.js start --port 8083",
     "pretest": "node scripts/ensure-dev-hosts.js",
     "pretypecheck": "node scripts/ensure-dev-hosts.js",
     "typecheck": "tsc --noEmit",
     "test": "jest",
+    "test:sodakku": "node scripts/brand-exec.js sodakku node_modules/jest/bin/jest.js src/brand",
     "postinstall": "node scripts/ensure-dev-hosts.js && patch-package",
-    "android:bundle:release": "cd android && gradlew.bat :app:bundleRelease",
+    "android:bundle:release": "cd android && gradlew.bat :app:bundleSelorgRelease",
+    "android:bundle:release:sodakku": "cd android && gradlew.bat :app:bundleSodakkuRelease",
     "verify:16kb": "node scripts/verify-16kb-alignment.js"
   },
   "dependencies": {
