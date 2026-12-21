@@ -24,7 +24,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     window = UIWindow(frame: UIScreen.main.bounds)
 
     factory.startReactNative(
-      withModuleName: "SelorgPickerApp",
+      // Sodakku configurations set RNMainComponent in Sodakku/Info-Sodakku.plist.
+      // Selorg's Info.plist has none, so Selorg keeps "SelorgPickerApp".
+      withModuleName: Bundle.main.object(forInfoDictionaryKey: "RNMainComponent") as? String ?? "SelorgPickerApp",
       in: window,
       launchOptions: launchOptions
     )

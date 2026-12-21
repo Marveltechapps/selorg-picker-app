@@ -14,6 +14,9 @@ if linkage != nil
   use_frameworks! :linkage => linkage.to_sym
 end
 
+# Sodakku configurations map to the same pod build types as Selorg.
+project 'SelorgPickerApp', 'Debug' => :debug, 'Release' => :release, 'Debug-Sodakku' => :debug, 'Release-Sodakku' => :release
+
 target 'SelorgPickerApp' do
   config = use_native_modules!
 
