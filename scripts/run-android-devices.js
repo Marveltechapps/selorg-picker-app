@@ -10,11 +10,21 @@ const path = require('path');
 require('./adb-reverse-api');
 
 const root = path.resolve(__dirname, '..');
-const apk = path.join(root, 'android', 'app', 'build', 'outputs', 'apk', 'debug', 'app-debug.apk');
+// Build-time brand (APP_BRAND, unset = selorg) picks the Gradle flavor and the
+// installed application id. Selorg keeps com.selorg.picker.
+const { resolveBuildBrand } = require('../brand.config');
+const BRAND = resolveBuildBrand();
+const VARIANTS = {
+  selorg: { flavor: 'selorg', appId: 'com.selorg.picker' },
+  sodakku: { flavor: 'sodakku', appId: 'com.sodakku.picker' },
+};
+const { flavor } = VARIANTS[BRAND];
+const Flavor = flavor[0].toUpperCase() + flavor.slice(1);
+const apk = path.join(root, 'android', 'app', 'build', 'outputs', 'apk', flavor, 'debug', `app-${flavor}-debug.apk`);
 const gradlew = path.join(root, 'android', process.platform === 'win32' ? 'gradlew.bat' : 'gradlew');
 // applicationId (what gets installed) differs from the Kotlin namespace, so the
 // activity has to be named with its fully-qualified class, not the `/.` shorthand.
-const pkg = 'com.selorg.picker';
+const pkg = VARIANTS[BRAND].appId;
 const activity = `${pkg}/com.selorgpickerapp.MainActivity`;
 
 function deviceIds() {
@@ -47,7 +57,7 @@ if (!devices.length) {
 
 const assemble = spawnSync(
   `"${gradlew}"`,
-  ['assembleDebug', '-PreactNativeArchitectures=arm64-v8a,x86_64'],
+  [`assemble${Flavor}Debug`, '-PreactNativeArchitectures=arm64-v8a,x86_64'],
   {
     cwd: path.join(root, 'android'),
     stdio: 'inherit',

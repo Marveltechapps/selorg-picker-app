@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Sodakku yellow, from the approved picker logo. -->
+    <color name="ic_launcher_background">#FACA02</color>
+    <color name="splash_background">#FACA02</color>
+</resources>

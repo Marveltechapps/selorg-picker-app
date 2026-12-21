@@ -12,7 +12,8 @@ class MainActivity : ReactActivity() {
    * Returns the name of the main component registered from JavaScript. This is used to schedule
    * rendering of the component.
    */
-  override fun getMainComponentName(): String = "SelorgPickerApp"
+  // Set per brand flavor in build.gradle (Selorg: "SelorgPickerApp", unchanged).
+  override fun getMainComponentName(): String = BuildConfig.RN_MAIN_COMPONENT
 
   /**
    * Pass null to super to avoid a crash on state restore with react-native-screens
