@@ -48,6 +48,8 @@ export const sodakkuProfile: BrandProfile = {
     neutralGreenBg3: '#FAF8F1',
     mint: '#FFD84D',
     railTint: '#FBE9A6',
+    dashedBorder: '#FFD84D',
+    trackMuted: '#FBE9A6',
     inputBorderFocus: '#173966',
     buttonDisabled: '#F1E3AC',
     primaryFill: '#FACA02',

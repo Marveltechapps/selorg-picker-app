@@ -17,6 +17,8 @@ export const colors = {
   neutralGreenBg3: brand.colors.neutralGreenBg3,
   mint: brand.colors.mint,
   railTint: brand.colors.railTint,
+  dashedBorder: brand.colors.dashedBorder, // upload / capture boxes
+  trackMuted: brand.colors.trackMuted, // muted bars, progress-ring track
   /** Main call-to-action fill (Selorg: = primary). */
   primaryFill: brand.colors.primaryFill,
   /** Text / spinner on primaryFill (Selorg: white). */

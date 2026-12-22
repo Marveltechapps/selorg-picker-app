@@ -13,7 +13,7 @@ import { useLiveRefresh } from '../../hooks/useLiveRefresh';
 import { performanceApi } from '../../services/api/performanceApi';
 import type { PerformancePeriodKey } from '../../types/api';
 
-const BAR_MUTED = '#CDE7D5';
+const BAR_MUTED = colors.trackMuted;
 
 const PERIODS: { key: PerformancePeriodKey; label: string }[] = [
   { key: 'today', label: 'Today' },

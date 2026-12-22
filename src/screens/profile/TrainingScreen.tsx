@@ -55,7 +55,7 @@ export const TrainingScreen: React.FC = () => {
         {data && (
           <>
             <View style={styles.banner}>
-              <ProgressRing size={66} stroke={7} pct={(count / Math.max(total, 1)) * 100} track="#CDE7D5" label={pct(count, total)} labelColor={colors.primaryDeep} labelSize={14} />
+              <ProgressRing size={66} stroke={7} pct={(count / Math.max(total, 1)) * 100} track={colors.trackMuted} label={pct(count, total)} labelColor={colors.primaryDeep} labelSize={14} />
               <View style={styles.flex1}>
                 <Text style={[styles.bannerTitle, weight(800)]}>
                   {!total ? 'No modules yet' : allDone ? 'All modules complete' : 'Complete your training'}

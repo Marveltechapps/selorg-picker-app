@@ -51,6 +51,10 @@ export interface BrandProfile {
     /** In-app loading screen background and spinner. */
     splashBackground: string;
     splashSpinner: string;
+    /** Dashed border of upload / capture boxes. */
+    dashedBorder: string;
+    /** Muted chart bars and progress-ring track next to primary. */
+    trackMuted: string;
   };
   assets: {
     logo: ImageSourcePropType;

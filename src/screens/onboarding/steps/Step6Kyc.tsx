@@ -198,7 +198,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     borderWidth: 1,
     borderStyle: 'dashed',
-    borderColor: '#9AC7A6',
+    borderColor: colors.dashedBorder,
     alignItems: 'center',
     justifyContent: 'center',
     flexDirection: 'row',
@@ -209,7 +209,7 @@ const styles = StyleSheet.create({
   previewCard: {
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#9AC7A6',
+    borderColor: colors.dashedBorder,
     overflow: 'hidden',
     backgroundColor: colors.primarySoftBg,
   },

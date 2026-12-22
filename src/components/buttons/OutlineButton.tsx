@@ -37,7 +37,7 @@ export const OutlineButton: React.FC<Props> = ({
       styles.btn,
       {
         height,
-        borderColor: dashed ? '#9AC7A6' : color,
+        borderColor: dashed ? colors.dashedBorder : color,
         borderStyle: dashed ? 'dashed' : 'solid',
         opacity: disabled ? 0.55 : pressed ? 0.85 : 1,
       },

@@ -226,7 +226,7 @@ const styles = StyleSheet.create({
     borderRadius: 44,
     backgroundColor: colors.primarySoftBg,
     borderWidth: 2,
-    borderColor: '#9AC7A6',
+    borderColor: colors.dashedBorder,
     borderStyle: 'dashed',
     alignItems: 'center',
     justifyContent: 'center',

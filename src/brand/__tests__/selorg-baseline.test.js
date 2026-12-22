@@ -37,6 +37,9 @@ describe('Selorg Picker profile (unchanged values)', () => {
       neutralGreenBg3: '#F6F8F5',
       mint: '#8CE0A3',
       railTint: '#BFE6C9',
+      // Hard-coded literals before Phase 6 (upload boxes, muted bars / ring track).
+      dashedBorder: '#9AC7A6',
+      trackMuted: '#CDE7D5',
       inputBorderFocus: '#1E8E43',
       buttonDisabled: '#B7C9BC',
       primaryFill: '#1E8E43',
