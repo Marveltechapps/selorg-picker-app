@@ -34,7 +34,7 @@ describe.each([
 });
 
 describe('sodakku colours (stricter: AA for normal text)', () => {
-  it('navy on yellow and white on navy pass 4.5:1', () => {
+  it('red on yellow and white on red pass 4.5:1', () => {
     const c = sodakkuProfile.colors;
     expect(contrast(c.onPrimaryFill, c.primaryFill)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(c.onPrimaryFill, c.buttonDisabled)).toBeGreaterThanOrEqual(4.5);

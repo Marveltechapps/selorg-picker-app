@@ -19,8 +19,12 @@ function deviceIds() {
   }
 }
 
+const apiPort = process.argv.includes('--sodakku') || String(process.env.APP_BRAND || '').trim().toLowerCase() === 'sodakku' || String(process.env.SELORG_API_PORT || '') === '3334'
+  ? '3334'
+  : '3333';
+
 for (const id of deviceIds()) {
-  for (const port of ['3333', '8083']) {
+  for (const port of [apiPort, '8083']) {
     try {
       execSync(`adb -s "${id}" reverse tcp:${port} tcp:${port}`, { stdio: 'inherit' });
     } catch {

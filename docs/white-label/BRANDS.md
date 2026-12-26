@@ -12,7 +12,7 @@ built**, never at runtime.
 | JS env file | `.env` | `.env.sodakku` |
 | Android signing | `android/keystore.properties` | `android/keystore-sodakku.properties` |
 | Launch splash | none on Android (as before); iOS text launch screen | approved logo on yellow `#FACA02` (Android flavor + iOS `LaunchScreen-Sodakku`) |
-| Theme | green `#1E8E43` | yellow `#FACA02` actions with navy `#173966` text |
+| Theme | green `#1E8E43` | yellow `#FACA02` actions with red `#A12702` text |
 
 The Picker app has no Firebase, deep links or Maps key, so there is nothing
 to separate there.

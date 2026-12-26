@@ -88,6 +88,7 @@ src/constants/devHosts.local.ts
 .env.bak
 !.env.example
 !.env.sodakku.example
+ios/Sodakku/Team-Sodakku.xcconfig
 
 # Local build artifacts
 *.apk

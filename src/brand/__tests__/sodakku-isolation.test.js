@@ -17,10 +17,10 @@ describe('Sodakku Picker profile', () => {
     expect(JSON.stringify(rest)).not.toContain('9444183378');
   });
 
-  it('uses its own component name and placeholder (reserved .invalid) hosts', () => {
+  it('uses its own component name and the documented Sodakku hosts', () => {
     expect(sodakkuProfile.rnComponentName).toBe('SodakkuPicker');
-    expect(sodakkuProfile.api.prodOriginFallback).toMatch(/\.invalid$/);
-    expect(sodakkuProfile.web.appUrl).toMatch(/\.invalid$/);
+    expect(sodakkuProfile.api.prodOriginFallback).toBe('https://api.sodakku.com');
+    expect(sodakkuProfile.web.appUrl).toBe('https://www.sodakku.com');
     expect(sodakkuProfile.support.phone).toBe('');
     expect(sodakkuProfile.pendingApprovals.length).toBeGreaterThan(0);
   });
@@ -29,7 +29,8 @@ describe('Sodakku Picker profile', () => {
     expect(read('src/brand/profiles/sodakku.ts')).toContain('assets/brand/sodakku/picker-logo.jpg');
     expect(exists('assets/brand/sodakku/picker-logo.jpg')).toBe(true);
     expect(sodakkuProfile.colors.primaryFill).toBe('#FACA02');
-    expect(sodakkuProfile.colors.onPrimaryFill).toBe('#173966');
+    expect(sodakkuProfile.colors.onPrimaryFill).toBe('#A12702');
+    expect(sodakkuProfile.colors.primary).toBe('#A12702');
     expect(sodakkuProfile.colors.splashBackground).toBe('#FACA02');
   });
 });
@@ -83,7 +84,22 @@ describe('Sodakku Picker iOS', () => {
     expect(pbx.match(/PRODUCT_BUNDLE_IDENTIFIER = com\.sodakku\.picker;/g)).toHaveLength(2);
     expect(pbx.match(/INFOPLIST_FILE = "Sodakku\/Info-Sodakku\.plist";/g)).toHaveLength(2);
     expect(pbx.match(/ASSETCATALOG_COMPILER_APPICON_NAME = "AppIcon-Sodakku";/g)).toHaveLength(2);
-    expect(pbx.match(/DEVELOPMENT_TEAM = "";/g)).toHaveLength(2);
+    expect(pbx.match(/DEVELOPMENT_TEAM = "\$\(SODAKKU_DEVELOPMENT_TEAM\)";/g)).toHaveLength(2);
+    expect(pbx.match(/DEVELOPMENT_TEAM = 387A8ZCB5C;/g)).toHaveLength(2);
+    for (const name of ['Debug-Sodakku', 'Release-Sodakku']) {
+      let from = 0;
+      let found = 0;
+      while (from < pbx.length) {
+        const start = pbx.indexOf(`/* ${name} */ = {`, from);
+        if (start < 0) break;
+        const end = pbx.indexOf(`name = "${name}";`, start);
+        expect(end).toBeGreaterThan(start);
+        expect(pbx.slice(start, end)).not.toContain('387A8ZCB5C');
+        found += 1;
+        from = end + 1;
+      }
+      expect(found).toBeGreaterThanOrEqual(1);
+    }
   });
 
   it('has its own name, component and launch screen', () => {

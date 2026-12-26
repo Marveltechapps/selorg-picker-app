@@ -1,3 +1,5 @@
 // Sodakku Picker Release configuration (own version train).
+#include? "Team-Sodakku.xcconfig"
+SODAKKU_DEVELOPMENT_TEAM =
 #include "../Pods/Target Support Files/Pods-SelorgPickerApp/Pods-SelorgPickerApp.release-sodakku.xcconfig"
 #include "Version-Sodakku.xcconfig"

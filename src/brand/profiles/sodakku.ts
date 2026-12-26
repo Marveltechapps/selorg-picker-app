@@ -10,9 +10,9 @@ const PD = SODAKKU_PLACEHOLDER_DOMAIN;
 /**
  * Sodakku Picker.
  *
- * Approved (2026-12-21): the picker logo (assets/brand/sodakku/picker-logo.jpg)
- * and the yellow theme. Colours are sampled from that logo: yellow #FACA02,
- * navy #173966.
+ * Approved: the picker logo (assets/brand/sodakku/picker-logo.jpg)
+ * and the yellow theme. Primary fill is yellow #FACA02. Secondary / ink is
+ * red #A12702.
  *
  * TODO(sodakku-asset): support contacts and domains are placeholders (see
  * pendingApprovals).
@@ -29,18 +29,18 @@ export const sodakkuProfile: BrandProfile = {
     email: `support@${PD}`,
   },
   web: {
-    appUrl: `https://www.${PD}`,
+    appUrl: 'https://www.sodakku.com',
   },
   api: {
-    prodOriginFallback: `https://api.${PD}`,
+    prodOriginFallback: 'https://api.sodakku.com',
   },
-  // Yellow call-to-action fills with navy text; navy replaces Selorg green
+  // Yellow call-to-action fills with red text; red replaces Selorg green
   // as ink, header band and dark cards. White text is never drawn on yellow.
   colors: {
-    primary: '#173966',
-    primaryDark: '#0F2747',
-    primaryDeep: '#0B1E38',
-    inkGreen: '#132C4F',
+    primary: '#A12702',
+    primaryDark: '#7A1D01',
+    primaryDeep: '#5C1501',
+    inkGreen: '#4A1101',
     primarySoftBg: '#FFF6CC',
     primaryTintBorder: '#F5E2A0',
     neutralGreenBg: '#F7F5EC',
@@ -50,20 +50,19 @@ export const sodakkuProfile: BrandProfile = {
     railTint: '#FBE9A6',
     dashedBorder: '#FFD84D',
     trackMuted: '#FBE9A6',
-    inputBorderFocus: '#173966',
+    inputBorderFocus: '#A12702',
     buttonDisabled: '#F1E3AC',
     primaryFill: '#FACA02',
-    onPrimaryFill: '#173966',
+    onPrimaryFill: '#A12702',
     splashBackground: '#FACA02',
-    splashSpinner: '#173966',
+    splashSpinner: '#A12702',
   },
   assets: {
     logo: require('../../../assets/brand/sodakku/picker-logo.jpg'),
   },
   pendingApprovals: [
     'support.phone / support.email (picker helpline)',
-    'web.appUrl (legal pages domain)',
-    'api.prodOriginFallback',
+    'api.sodakku.com DNS record and sodakku.com ownership confirmation',
   ],
 };
 

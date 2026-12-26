@@ -217,7 +217,7 @@ dependencies {
     }
 }
 
-def reverseApiPort() {
+def reverseApiPort(String apiPort) {
     try {
         def adb = android.adbExecutable.absolutePath
         def devices = new ProcessBuilder(adb, "devices").redirectErrorStream(true).start()
@@ -226,21 +226,21 @@ def reverseApiPort() {
         devicesOut.split("\\r?\\n").each { line ->
             def parts = line.trim().split("\\s+")
             if (parts.length >= 2 && parts[1] == "device") {
-                def reverse = new ProcessBuilder(adb, "-s", parts[0], "reverse", "tcp:3333", "tcp:3333")
+                def reverse = new ProcessBuilder(adb, "-s", parts[0], "reverse", "tcp:${apiPort}", "tcp:${apiPort}")
                         .redirectErrorStream(true).start()
                 reverse.inputStream.text
                 reverse.waitFor()
-                logger.lifecycle("adb reverse tcp:3333 -> ${parts[0]}")
+                logger.lifecycle("adb reverse tcp:${apiPort} -> ${parts[0]}")
             }
         }
     } catch (Exception ignored) {
-        logger.warn("adb reverse tcp:3333 skipped: ${ignored.message}")
+        logger.warn("adb reverse tcp:${apiPort} skipped: ${ignored.message}")
     }
 }
 
 afterEvaluate {
     tasks.matching { it.name.toLowerCase().contains("install") }.configureEach { t ->
-        t.doLast { reverseApiPort() }
+        t.doLast { reverseApiPort(t.name.toLowerCase().contains("sodakku") ? "3334" : "3333") }
     }
 }
 
