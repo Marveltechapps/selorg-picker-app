@@ -21,7 +21,8 @@ describe('Sodakku Picker profile', () => {
     expect(sodakkuProfile.rnComponentName).toBe('SodakkuPicker');
     expect(sodakkuProfile.api.prodOriginFallback).toBe('https://api.sodakku.com');
     expect(sodakkuProfile.web.appUrl).toBe('https://www.sodakku.com');
-    expect(sodakkuProfile.support.phone).toBe('');
+    expect(sodakkuProfile.support.phone).toBe('+919498050649');
+    expect(sodakkuProfile.support.email).toBe('support@sodakku.com');
     expect(sodakkuProfile.pendingApprovals.length).toBeGreaterThan(0);
   });
 

@@ -5,8 +5,6 @@ export const SODAKKU_PLACEHOLDER = 'SODAKKU_PLACEHOLDER';
 /** Reserved .invalid domain: a placeholder URL can never reach a real server. */
 export const SODAKKU_PLACEHOLDER_DOMAIN = 'sodakku-placeholder.invalid';
 
-const PD = SODAKKU_PLACEHOLDER_DOMAIN;
-
 /**
  * Sodakku Picker.
  *
@@ -24,9 +22,8 @@ export const sodakkuProfile: BrandProfile = {
   appName: 'Sodakku Picker',
   logTag: 'SodakkuPicker',
   support: {
-    // Empty: the app has no helpline to dial until one is approved.
-    phone: '',
-    email: `support@${PD}`,
+    phone: '+919498050649',
+    email: 'support@sodakku.com',
   },
   web: {
     appUrl: 'https://www.sodakku.com',
@@ -61,8 +58,7 @@ export const sodakkuProfile: BrandProfile = {
     logo: require('../../../assets/brand/sodakku/picker-logo.jpg'),
   },
   pendingApprovals: [
-    'support.phone / support.email (picker helpline)',
-    'api.sodakku.com DNS record and sodakku.com ownership confirmation',
+    'trusted HTTPS on api.sodakku.com and sodakku.com hosting',
   ],
 };
 
